@@ -15,6 +15,7 @@
     "icons": "node tools/icons/generate-icons.mjs"
   },
   "devDependencies": {
+    "fast-check": "5.0.1",
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"
