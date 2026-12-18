@@ -1,0 +1,205 @@
+# Reseptikirja – toteutussuunnitelma (B1–B8)
+
+Hyväksytty suunnittelussa 18.12.2026. Vaatimukset: `docs/REQUIREMENTS.md`. Tilanne: `PROGRESS.md`.
+
+## B1 Toteutuksen tavoite
+
+Reseptikirja on molempien käytössä vaiheen V2 jälkeen, ja kaikki ominaisuudet ovat valmiina vaiheen V5 jälkeen. Erillistä prototyyppiä ei tehdä, koska kaikki osat ovat vakiintunutta tekniikkaa: Supabase, PWA ja kuvan pakkaus selaimessa.
+
+Tuotokset:
+
+- sovellus omassa repositoriossa `Viggum/cookbook` PWA-pohjineen (A8)
+- tietokannan rakenne ja käyttöoikeudet SQL-tiedostoina (B3)
+- ydinlogiikka testeineen: ainesosarivien jäsennys, skaalaus ja haku (A5, A6)
+- `docs/DEVELOPMENT.md`, README ja päätösdokumentit (A11)
+
+## B2 Arkkitehtuuri ja teknologiat
+
+Sovellus on staattinen PWA, joka puhuu suoraan Supabaselle. Välissä ei ole omaa palvelinta. Avattaessa sovellus lataa kaikkien reseptien tekstit muistiin, joten haku, suodatus ja skaalaus tehdään puhelimessa. Kuvat ladataan erikseen tarpeen mukaan ja säilytetään laitteen välimuistissa.
+
+```text
+GitHub Pages ──(sovelluksen tiedostot)──► iPhone: Reseptikirja-PWA
+                                           ├─ Käyttöliittymä (TypeScript, 5 näkymää)
+                                           ├─ Ydinlogiikka (jäsennys, skaalaus, haku muistissa)
+                                           ├─ Kuvien pakkaus (1600 px ja 400 px JPEG)
+                                           └─ Kuvavälimuisti (ladatut kuvat laitteella)
+                                                   │
+          ┌────────────────────────────────────────┘
+          ▼
+Supabase (EU-alue)
+  ├─ Auth: sähköposti ja salasana, ei rekisteröitymistä
+  ├─ Tietokanta: recipes, members — RLS: vain jäsenet
+  └─ Tallennustila: recipe-images, yksityinen — RLS: vain jäsenet
+```
+
+Kaikki pääsy resepteihin ja kuviin kulkee Supabasen käyttöoikeussääntöjen kautta.
+
+### Teknologiat
+
+| Osa | Valinta | Peruste |
+| --- | --- | --- |
+| Kieli ja koonti | TypeScript, Vite | Sama kuin `pwa-apps`-repositoriossa |
+| Käyttöliittymä | Ei kehystä (TypeScript ja DOM) | Sama ratkaisu kuin kuittilaskurissa. Tarvittavat apufunktiot kopioidaan `pwa-apps`-repositoriosta, eikä uusia riippuvuuksia tule. |
+| Reititys | Oma pieni #-reititin | Muutama näkymä; toimii GitHub Pagesissa ilman lisäasetuksia |
+| Taustapalvelu | `@supabase/supabase-js` v2 | Kirjautuminen, tietokanta ja kuvat samalla kirjastolla |
+| Kuvankäsittely | Selaimen `createImageBitmap` ja canvas → JPEG | Ei lisäkirjastoja; kääntää kuvan oikein päin ja lukee iPhonen kuvamuodot |
+| Varmuuskopio | `fflate` (ZIP) | Pieni kirjasto ZIP-tiedoston tekoon ja lukemiseen (V5) |
+| Näyttö päällä | Screen Wake Lock -rajapinta | VR-07 ilman lisäkirjastoja |
+| Testit | Vitest, fast-check | Esimerkki- ja ominaisuustestit (A5) |
+| Julkaisu | GitHub Actions → GitHub Pages | Push päähaaraan julkaisee automaattisesti |
+
+**Tallennuksen kulku.** Kuva pakataan puhelimessa kahteen kokoon ja lähetetään uudella, yksilöllisellä nimellä. Sen jälkeen reseptitietue tallennetaan. Muokkaus tallentuu vain, jos tietueen muokkausaika on sama kuin muokkausta aloitettaessa, muuten näytetään VR-15:n valinta. Vaihdettu tai poistettu kuva poistetaan tallennustilasta vasta onnistuneen tallennuksen jälkeen.
+
+## B3 Tietokanta ja käyttöoikeudet
+
+Tietokannassa on kaksi taulua ja yksi kuvasäiliö. Ainesosat ja tagit ovat reseptitaulun sisällä, koska ne luetaan ja tallennetaan aina yhdessä reseptin kanssa. Kaikki oikeudet riippuvat yhdestä tarkistuksesta: onko kirjautunut käyttäjä jäsenluettelossa.
+
+Alla oleva SQL on luonnos, jonka Claude Code viimeistelee vaiheessa V0. Käyttäjä ajaa tiedostot Supabasen SQL-editorissa.
+
+```sql
+-- supabase/migrations/001_schema.sql
+create table public.members (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null
+);
+
+create table public.recipes (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (length(title) between 1 and 200),
+  servings int not null default 4 check (servings between 1 and 99),
+  ingredients jsonb not null default '[]',
+  instructions text not null default '',
+  tags text[] not null default '{}',
+  source text,
+  image_path text,
+  thumb_path text,
+  created_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_by uuid not null default auth.uid() references auth.users(id),
+  updated_at timestamptz not null default now()
+);
+
+create function public.is_member() returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.members where user_id = auth.uid()) $$;
+
+create function public.touch_recipe() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at := now();
+  new.updated_by := auth.uid();
+  return new;
+end $$;
+
+create trigger recipes_touch before update on public.recipes
+for each row execute function public.touch_recipe();
+
+alter table public.members enable row level security;
+alter table public.recipes enable row level security;
+
+create policy members_read on public.members
+  for select to authenticated using (public.is_member());
+
+create policy recipes_all on public.recipes
+  for all to authenticated
+  using (public.is_member()) with check (public.is_member());
+
+-- supabase/migrations/002_storage.sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('recipe-images', 'recipe-images', false, 1048576, array['image/jpeg']);
+
+create policy images_read on storage.objects for select to authenticated
+  using (bucket_id = 'recipe-images' and public.is_member());
+create policy images_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'recipe-images' and public.is_member());
+create policy images_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'recipe-images' and public.is_member());
+
+-- supabase/migrations/003_members.sql: repositoriossa vain tämä pohja.
+-- Oikeat arvot ajetaan SQL-editorissa, eikä niitä commitoida.
+insert into public.members (user_id, display_name) values
+  ('<käyttäjän 1 uuid>', '<nimi>'),
+  ('<käyttäjän 2 uuid>', '<nimi>');
+```
+
+- Kuvatiedostoja ei koskaan korvata: vaihdettu kuva saa uuden nimen (`<resepti-id>/<uuid>.jpg` ja `<resepti-id>/<uuid>_thumb.jpg`). Siksi päivitysoikeutta ei tarvita, eikä laitteen välimuistia tarvitse tyhjentää.
+- Ristiriitatarkistus (VR-15) tehdään ehdollisella päivityksellä: `update … where id = :id and updated_at = :ladattu`. Jos yksikään rivi ei muutu, toinen käyttäjä on ehtinyt tallentaa ensin.
+- `members`-tauluun lisätään rivejä vain SQL-editorissa; sovelluksella ei ole siihen kirjoitusoikeutta.
+
+## B4 Näkymät
+
+Sovelluksessa on viisi näkymää, ja etusivu on reseptilista. Muokkaus ja lisäys käyttävät samaa lomaketta.
+
+| Näkymä | Sisältö | Vaatimukset |
+| --- | --- | --- |
+| Kirjautuminen | Sähköposti, salasana, Kirjaudu | VR-01, VR-02 |
+| Reseptilista | Hakukenttä, valitut tagit, tagivalikko, järjestys, osumien määrä, reseptikortit (pikkukuva, nimi, tagit), Lisää resepti -painike | VR-03, VR-04, A6 |
+| Resepti | Kuva, nimi, annosvalitsin, ainesosat ryhmittäin, numeroidut vaiheet, tagit, lähde, muokkaustiedot, Muokkaa-painike | VR-05–VR-07 |
+| Muokkaus ja lisäys | Nimi, annokset, ainesosat tekstikenttänä ja jäsennetty esikatselu, ohje, tagit ehdotuksineen, kuva, lähde, Tallenna, Poista | VR-08–VR-17 |
+| Asetukset | Kirjautunut käyttäjä, uloskirjautuminen, varmuuskopion vienti ja palautus, sovelluksen versio | VR-02, VR-18 |
+
+## B5 Toteutusvaiheet
+
+Sovellus otetaan käyttöön heti V2:n jälkeen, ja V3–V5 tuovat lisää sen päälle. Jokainen vaihe päättyy tarkistettavaan lopputulokseen, code-reviewer-katselmointiin ja käyttäjän hyväksyntään.
+
+1. **V0 Supabase ja sovelluspohja.**
+    - Claude Code: PWA-pohja kopioituna `pwa-apps`-repositoriosta (manifest, kuvakkeet, service worker, CSP, PWA- ja CSP-testit, GitHub Actions -julkaisu), base-polku `/cookbook/`, #-reititin, kirjautumisnäkymä, Supabase-asiakas (`storageKey` alkaa `cookbook`), SQL-tiedostot 001–003, `docs/DEVELOPMENT.md`, linkki portaaliin (`pwa-apps`-repositorioon tehtävä muutos vasta käyttäjän luvalla).
+    - Käyttäjä: Supabase-projekti EU-alueelle, rekisteröitymisen esto, salasanan vähimmäispituus, kaksi käyttäjää, SQL-tiedostojen ajo, osoite ja julkinen avain asetustiedostoon, GitHub Pagesin lähde "GitHub Actions".
+    - Valmis, kun: molemmat kirjautuvat kotinäytölle asennetussa sovelluksessa, kirjautuminen säilyy sovelluksen sulkemisen yli, ja kirjautumaton pyyntö ei palauta tietoja.
+2. **V1 Ydinlogiikka.** Ainesosarivien jäsennys, skaalaus ja haku puhtaina funktioina A5:n ja A6:n esimerkki- ja ominaisuustesteineen.
+    - Valmis, kun: kaikki testit menevät läpi.
+3. **V2 Reseptit ilman kuvia.** Lista, reseptinäkymä skaalauksineen, lisäys, muokkaus, poisto, tagit, ristiriitatarkistus, keskeneräisen lomakkeen säilytys ja virheilmoitukset.
+    - Valmis, kun: toisen lisäämä resepti näkyy toiselle. Sovellus otetaan tässä vaiheessa käyttöön.
+4. **V3 Kuvat.** Kamera ja kuvakirjasto, pakkaus kahteen kokoon, tallennusjärjestys (EV-01), kuvan vaihto ja poisto, laiska lataus ja välimuisti.
+    - Valmis, kun: iPhonella otettu kuva näkyy molemmilla ja kuvakoot ovat EV-04:n rajoissa.
+5. **V4 Haku ja suodatus.** Hakukenttä, tagivalikko, järjestyksen valinta ja hakutilan säilytys (A6).
+    - Valmis, kun: HS-01–HS-09 on testattu iPhonella.
+6. **V5 Viimeistely.** Varmuuskopion vienti ja palautus, näytön päällä pito, ulkoasu ja tumma tila, README ja päätösdokumentit.
+    - Valmis, kun: kaikki B6:n kriteerit täyttyvät.
+
+## B6 Hyväksymiskriteerit
+
+Sovellus on valmis, kun kaikki alla olevat kohdat on todennettu molemmilla iPhoneilla.
+
+| Kriteeri | Miten todennetaan |
+| --- | --- |
+| Kirjautuminen säilyy | Kotinäytön sovellus avataan uudelleen muutaman päivän kuluttua ilman uutta kirjautumista |
+| Reseptit ovat yhteisiä | Toisen lisäämä ja muokkaama resepti näkyy toiselle listan päivityksen jälkeen |
+| Rekisteröityminen on estetty | Uuden tilin luonti julkisella avaimella palauttaa virheen |
+| Ulkopuolinen ei näe tietoja | Kirjautumaton pyyntö ja jäsenluettelon ulkopuolinen testitunnus eivät saa reseptejä eivätkä kuvia; testitunnus poistetaan |
+| Laskenta on oikein | A5:n ja A6:n testit menevät 100-prosenttisesti läpi |
+| Kuvat toimivat | Kameralla otettu kuva näkyy molemmilla, ja koot ovat EV-04:n rajoissa |
+| Ristiriita havaitaan | Kaksi samanaikaista muokkausta: jälkimmäinen tallentaja saa VR-15:n valinnan |
+| Varmuuskopio toimii | Vienti ja palautus tyhjään testiprojektiin tuottavat samat reseptit ja kuvat |
+| Nopeus | Lista näkyy alle 2 sekunnissa 200 testireseptillä (EV-02) |
+
+## B7 Riskit
+
+| Riski | Vaikutus | Hallinta |
+| --- | --- | --- |
+| Projekti pysähtyy viikon käyttämättömyyden jälkeen | Sovellus ei toimi ennen herätystä | Hyväksytty. Supabase lähettää varoituksen sähköpostilla, sovellus näyttää virheilmoituksen (VR-19), ja herätysohje on `docs/DEVELOPMENT.md`:ssä. |
+| Pysähtynyttä projektia ei herätetä vuoden kuluessa (Supabasen ohje, tarkistettu 18.12.2026; aiemmin 90 päivää) | Palautus hallintapaneelista ei enää onnistu | Varmuuskopio (VR-18) kuukausittain ja ennen pitkää taukoa; projekti herätetään heti, kun ilmoitus tulee. |
+| Ilmaistason ehdot muuttuvat | Rajat pienenevät tai palvelu muuttuu maksulliseksi | Maksutapaa ei lisätä. Varmuuskopio on tavallista JSONia ja JPEG-kuvia, joten tiedot voi siirtää muualle. |
+| Ainesosarivi jäsentyy väärin | Väärä määrä skaalatessa | Alkuperäinen rivi säilyy, esikatselu ennen tallennusta, ja rivin voi korjata. |
+| Samanaikainen muokkaus | Toisen muutos katoaa | Ehdollinen tallennus ja valinta (VR-15). |
+| Kuvan pakkaus epäonnistuu iPhonen kuvamuodolla | Kuvaa ei voi lisätä | Testataan V3:ssa iPhonen omilla kameran ja kuvakirjaston kuvilla. |
+| Siirtokiintiö (5 Gt kuukaudessa) täyttyy | Palvelua rajoitetaan | Pikkukuvat listassa, laiska lataus ja laitteen välimuisti (EV-05). |
+| Kaikki viggum.github.io-sivut jakavat alkuperän | Muu sovellus voisi lukea istunnon | Hyväksytty, koska kaikki sovellukset ovat omaa koodia (TS-07). |
+
+## B8 Oletukset ja ratkaistut kysymykset
+
+Seuraavat oletukset ovat voimassa, kunnes ne vahvistetaan tai käyttö osoittaa toisin:
+
+- Reseptissä on yksi kuva.
+- Molemmat voivat poistaa minkä tahansa reseptin. Poistettua reseptiä ei voi palauttaa muuten kuin varmuuskopiosta.
+- Useampi valittu tagi suodattaa JA-logiikalla (reseptillä on oltava kaikki).
+- Annosmäärä on pakollinen, oletuksena 4.
+- Tagit syntyvät vapaasti käytössä, eikä valmista tagiluetteloa ole.
+- Haku tehdään puhelimessa. Tietokantahakuun siirrytään vasta, jos reseptejä on yli 2 000.
+- Käyttöliittymä tehdään ilman kehystä kuten kuittilaskurissa. Kehys (esim. Preact) otetaan käyttöön vain, jos lomakkeiden teko osoittautuu hitaaksi.
+
+Ratkaistut kysymykset (18.12.2026):
+
+- Toisen käyttäjän sähköpostiosoite on käyttäjän tiedossa. Se syötetään vain Supabaseen vaiheessa V0, eikä sitä kirjata repositorioon (TS-04).
+- Vanhoja reseptejä ei siirretä, joten tuontityökalua ei tehdä.
+- Repositorio ja osoite: `Viggum/cookbook`, `https://viggum.github.io/cookbook/`.

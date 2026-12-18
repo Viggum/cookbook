@@ -1,0 +1,29 @@
+# Tekniset päätökset
+
+Merkittävät tekniset päätökset kirjataan tähän hakemistoon lyhyinä päätösdokumentteina. Suunnitteluvaiheen päätökset ovat myös `docs/REQUIREMENTS.md`- ja `docs/IMPLEMENTATION_PLAN.md`-tiedostoissa sekä `PROGRESS.md`:n päätöstaulukossa.
+
+Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöksiä poisteta: korvattu päätös merkitään tilaan "Korvattu" ja siihen viitataan uudesta.
+
+| Nro | Päätös | Tila |
+| --- | --- | --- |
+| [0001](0001-backend-supabase.md) | Taustapalvelu: Supabase Free | Hyväksytty |
+| [0002](0002-repository-and-pwa-structure.md) | Oma repositorio ja PWA-rakenne | Ehdotettu (V0) |
+
+## Pohja
+
+```markdown
+# NNNN Otsikko
+
+- Päivä: VVVV-KK-PP
+- Tila: Ehdotettu | Hyväksytty | Korvattu (→ NNNN)
+- Vaihe: V0–V5
+- Vaatimukset: esim. VR-01, TS-04
+
+## Tilanne
+## Päätös
+## Vaihtoehdot
+| Vaihtoehto | Hyödyt | Haitat |
+| --- | --- | --- |
+## Perusteet
+## Seuraukset
+```

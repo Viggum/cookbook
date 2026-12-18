@@ -1,0 +1,112 @@
+# Kehitys, testaus ja julkaisu
+
+Kehittäjän ohjeet. Tilanne: [PROGRESS.md](../PROGRESS.md) · Vaatimukset: [REQUIREMENTS.md](REQUIREMENTS.md) · Suunnitelma: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · Päätökset: [decisions/](decisions/)
+
+## Rakenne
+
+```text
+index.html                sovelluksen ainoa sivu (CSP, manifest-linkki, näkymien runko)
+src/main.ts               käynnistys, näkymien vaihto ja kirjautuminen
+src/config.ts             Supabasen projektin osoite ja julkinen avain (EI salaista avainta)
+src/backend/              Supabase-asiakas, asetusten tarkistus, suomenkieliset virheilmoitukset
+src/pwa/                  service workerin rekisteröinti sekä PWA-, CSP- ja service worker -testit
+src/views/                DOM-apufunktiot (teksti aina textContentilla, TS-05)
+public/                   manifest, service worker (sw.js) ja kuvakkeet
+supabase/migrations/      tietokannan rakenne ja käyttöoikeudet, ajetaan SQL-editorissa
+tools/icons/              kuvakkeiden generointi
+.github/workflows/        julkaisu GitHub Pagesiin
+```
+
+PWA-pohja on kopioitu repositoriosta [Viggum/pwa-apps](https://github.com/Viggum/pwa-apps). Perustelut: [päätös 0002](decisions/0002-repository-and-pwa-structure.md).
+
+## Komennot
+
+| Komento | Tekee |
+| --- | --- |
+| `npm ci` | Asentaa riippuvuudet lukkotiedoston mukaan |
+| `npm run dev` | Kehityspalvelin: <http://localhost:5173/cookbook/> (service worker ei käytössä) |
+| `npm test` | Yksikkötestit (Vitest) |
+| `npm run typecheck` | TypeScript-tarkistus |
+| `npm run build` | Tyyppitarkistus ja tuotantokoonti hakemistoon `dist/` |
+| `npm run preview` | Tuotantokoonnin esikatselu: <http://localhost:4173/cookbook/> (service worker käytössä) |
+| `npm run icons` | Generoi kuvakkeet uudelleen |
+
+## Paikallinen kehitys ja testaus tietokoneella
+
+Vaatimukset: Node.js 24 LTS (`.nvmrc`), npm, Git.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Kehityspalvelimella CSP sallii lisäksi sisäiset tyylit, koska Vite syöttää CSS:n niin; tuotantokoonnissa CSP on täsmälleen `index.html`:n mukainen. Koonti kirjoittaa CSP:n `connect-src`-kohtaan Supabase-projektin osoitteen tiedostosta `src/config.ts`. Service workeria ja päivitysilmoitusta voi kokeilla vain esikatselussa (`npm run build && npm run preview`).
+
+Kirjautumista voi kokeilla tietokoneella, kun `src/config.ts` on täytetty. Kirjautuminen käyttää oikeaa Supabase-projektia; testikantaa ei ole.
+
+## Supabase-projektin asetukset (kerran, vaihe V0)
+
+Tee nämä Supabasen hallintapaneelissa (<https://supabase.com/dashboard>). Hallintapaneelin valikot muuttuvat välillä; jos jokin kohta ei näytä tältä, kerro siitä, niin ohje korjataan.
+
+1. **Projekti EU-alueelle (TS-09).** New project → nimi `cookbook` → Region: jokin EU-alue (esim. Stockholm tai Frankfurt). Ilmaistaso, älä lisää maksutapaa (A10). Jos luonnissa kysytään Data API:sta, jätä se päälle (sovellus käyttää sitä); taulujen oikeudet annetaan SQL-tiedostoissa. Tallenna tietokannan salasana salasanamanageriin, ei repositorioon.
+2. **Rekisteröitymisen esto (TS-01).** Authentication → Sign In / Providers (<https://supabase.com/dashboard/project/_/auth/providers>): **Allow new users to sign up** pois päältä → Save.
+3. **Salasanan vähimmäispituus 12 (TS-08).** Samalla sivulla Email-palveluntarjoajan asetuksissa (<https://supabase.com/dashboard/project/_/auth/providers?provider=Email>): Minimum password length = **12** → Save.
+4. **Kaksi käyttäjää.** Authentication → Users → **Add user → Create new user**: sähköposti ja vähintään 12 merkin salasana, **Auto Confirm User** päälle. Toista toiselle käyttäjälle. Huom: Supabasen ohjeissa mainitaan vain kutsu (Send invitation); jos Create new user puuttuu, kerro, niin ratkaistaan toinen tapa.
+5. **SQL-tiedostot.** SQL Editor → New query → liitä tiedoston sisältö → Run. Järjestys:
+    1. `supabase/migrations/001_schema.sql`
+    2. `supabase/migrations/002_storage.sql`
+    3. `supabase/migrations/003_members.sql`: korvaa editorissa `<nimi 1>`, `<sähköposti 1>`, `<nimi 2>` ja `<sähköposti 2>` oikeilla arvoilla. Lopun tarkistuskyselyn pitää palauttaa 2 riviä. **Älä tallenna täytettyä versiota repositorioon.**
+6. **Osoite ja julkinen avain.** Projektin Connect-painike tai Settings → API Keys (<https://supabase.com/dashboard/project/_/settings/api-keys>): kopioi Project URL ja **Publishable key** (`sb_publishable_…`) tiedostoon `src/config.ts`. **Älä koskaan kopioi Secret keytä** (`sb_secret_…`); testit ja koonti hylkäävät sen.
+
+**Tarkistus: kirjautumaton ei saa reseptejä (TS-02).** Git Bashissa, omilla arvoilla:
+
+```sh
+curl -s "https://<projekti>.supabase.co/rest/v1/recipes?select=id" -H "apikey: <julkinen avain>"
+```
+
+Vastauksen pitää olla virhe, jonka koodi on `42501` (`permission denied for table recipes`): kirjautumattomalla roolilla ei ole tauluun mitään oikeuksia, joten virhe tulee jo ennen RLS:ää. Tyhjä lista `[]` **ei** kelpaa todisteeksi, koska tietokannassa ei vielä ole reseptejä: se tarkoittaisi, että `001_schema.sql`:n `revoke`-lauseet eivät ole voimassa. Kuvasäiliön vastaava tarkistus tehdään vaiheessa V3, kun säiliössä on kuvia.
+
+**Tarkistus: rekisteröityminen on estetty (TS-01).**
+
+```sh
+curl -s -X POST "https://<projekti>.supabase.co/auth/v1/signup" -H "apikey: <julkinen avain>" \
+  -H "Content-Type: application/json" -d '{"email":"testi@example.com","password":"Testisalasana-1234"}'
+```
+
+Vastauksen pitää olla virhe (`signup_disabled`). Jos tili kuitenkin syntyi, poista se kohdasta Authentication → Users ja tarkista kohta 2.
+
+## Pysähtyneen projektin herättäminen
+
+Supabase pysäyttää ilmaisprojektin, jota ei ole käytetty 7 päivään, ja lähettää siitä sähköpostin. Sovellus näyttää silloin ilmoituksen "Palvelu ei vastaa" (VR-19). Herätys: hallintapaneeli → organisaatio → pysähtynyt projekti → **Resume project** ja vahvista. Herääminen kestää muutaman minuutin; tiedot säilyvät. Supabasen ohjeen mukaan pysähtyneen projektin voi palauttaa vuoden ajan ([free-project-pausing](https://supabase.com/docs/guides/platform/free-project-pausing), tarkistettu 18.12.2026), mutta herätä projekti heti, kun ilmoitus tulee.
+
+## Julkaisu ja päivitys
+
+**Kertaluonteiset asetukset GitHubissa:**
+
+1. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+2. Settings → Advanced Security: **Dependabot alerts** päälle (TS-10).
+
+**Julkaisu:** push `main`-haaraan käynnistää työnkulun [.github/workflows/deploy.yml](../.github/workflows/deploy.yml): `npm ci` → `npm test` → `npm run build` → julkaisu osoitteeseen <https://viggum.github.io/cookbook/>. Epäonnistunut testi estää julkaisun.
+
+**Uusi versio:** kasvata `VERSION` tiedostossa `public/sw.js` ja `APP_VERSION` tiedostossa `src/app-version.ts` (testi pitää ne samoina). Sivu haetaan aina ensin verkosta, joten koodimuutos näkyy ilman versionnostoakin, mutta vain versionnosto siivoaa vanhat koontitiedostot välimuistista ja näyttää uuden versionumeron. Päivitys otetaan käyttöön sovelluksen Päivitä-painikkeesta. GitHub Pagesin HTTP-välimuisti voi viivästää muutosta noin 10 minuuttia.
+
+**Ennen jokaista committia:** `git status` ja `git diff --cached`: ei salaista avainta, sähköposteja, nimiä, käyttäjätunnisteita (UUID), reseptejä, kuvia eikä varmuuskopioita (TS-04).
+
+## Testaus iPhonella
+
+Testaus tehdään aina julkaistusta versiosta kotinäytöltä avattuna. Kotinäytön sovelluksella on omat, Safarista erilliset tietonsa, joten kirjautuminen tehdään asennetussa sovelluksessa.
+
+1. Julkaise ja odota, että Actions-ajo on valmis.
+2. Avaa Safarissa <https://viggum.github.io/cookbook/> → Jaa → **Lisää Koti-valikkoon**.
+3. Avaa sovellus kotinäytöltä ja kirjaudu.
+
+**V0:n hyväksymistesti:**
+
+1. Molemmat kirjautuvat omalla iPhonellaan kotinäytön sovelluksessa: näkymässä lukee "Kirjautunut: <oma sähköposti>".
+2. Sulje sovellus kokonaan (pyyhkäise pois sovellusvalitsimesta) ja avaa uudelleen: kirjautuminen säilyy ilman salasanaa.
+3. Väärä salasana näyttää "Väärä sähköposti tai salasana." Lentokonetilassa kirjautuminen näyttää "Palvelu ei vastaa…".
+
+## Varmuuskopio
+
+Vienti ja palautus (VR-18) toteutetaan vaiheessa V5; ohje lisätään tähän silloin.

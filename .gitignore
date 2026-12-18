@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+
+# Ei koskaan julkiseen repositorioon (TS-04)
+backups/
+*.zip
+supabase/*.local.sql

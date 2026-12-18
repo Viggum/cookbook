@@ -1,0 +1,139 @@
+# Projektin tilanne
+
+Päivitetty: 18.12.2026 · Päivittäjä: Claude Code (V0)
+
+## Yhteenveto
+
+| Osa-alue | Tila |
+| --- | --- |
+| Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
+| Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
+| Ohjelmointi | 🔄 V0: Claude Coden osuus toteutettu, odottaa käyttäjän tehtäviä ja iPhone-testiä |
+| **Seuraava vaihe** | **V0 Supabase ja sovelluspohja** |
+
+Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
+
+Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = testattu iPhonella kotinäytön PWA:na.
+
+## Vaiheet
+
+| Vaihe | Nimi | Tila | Hyväksytty |
+| --- | --- | --- | --- |
+| V0 | Supabase ja sovelluspohja | 🔄 | – |
+| V1 | Ydinlogiikka | ⏳ | – |
+| V2 | Reseptit ilman kuvia (käyttöönotto) | ⏳ | – |
+| V3 | Kuvat | ⏳ | – |
+| V4 | Haku ja suodatus | ⏳ | – |
+| V5 | Viimeistely | ⏳ | – |
+
+## Vaiheiden tarkistuslistat
+
+Yksityiskohdat: `docs/IMPLEMENTATION_PLAN.md`, kohta B5.
+
+### V0 Supabase ja sovelluspohja
+
+Claude Code:
+
+- [x] Kehitysympäristö tarkistettu (Node.js 24.16.0, npm 11.13.0, Git 2.54.0) ja `pwa-apps` kloonattu kansioon `../pwa-apps` lukemista varten
+- [x] Repositorion pohja: `package.json` tarkoin versioin (supabase-js 2.120.1, vite 8.4.4, vitest 5.1.2, typescript 7.1.2), lukkotiedosto, TypeScript, Vite (base `/cookbook/`), Vitest (**T**: typecheck, 52 testiä, build)
+- [x] PWA-pohja: manifest (`id`, `start_url`, `scope` = `/cookbook/`), kuvakkeet, service worker, CSP, PWA- ja CSP-testit (**T**: testit; koonnin polut ja CSP tarkistettu `dist/index.html`:stä)
+- [ ] 🟡 GitHub Actions -julkaisu: työnkulku kopioitu, ei vielä ajettu (vaatii pushin ja Pages-asetuksen)
+- [x] Supabase-asiakas (`storageKey` = `cookbook:auth`), asetustiedosto `src/config.ts`; koonti kirjoittaa projektin osoitteen CSP:hen ja hylkää salaisen avaimen (**T**: testit ja koonti keksityllä osoitteella)
+- [ ] 🟡 #-reititin ja kirjautumisnäkymä (VR-01, VR-02, VR-19): toteutettu, reititys ja virheilmoitukset yksikkötestattu; kirjautumista ei ole kokeiltu, koska Supabase-projektia ei vielä ole
+- [ ] 🟡 SQL-tiedostot `supabase/migrations/001–003` (B3): kirjoitettu, ei ajettu Postgresia vasten
+- [x] `docs/DEVELOPMENT.md` ja ohjeet käyttäjän tehtäviin
+- [x] Päätösdokumentit: 0001 taustapalvelu (Supabase), 0002 repositorio ja PWA-rakenne
+- [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: curl-tarkistus vaatii virheen 42501, `touch_recipe` toimii SQL-editorissa, kopioiden vieraat tunnisteet ja käyttämätön apufunktio poistettu
+- [ ] 🟡 Linkki sovellusportaaliin: tehty `pwa-apps`-repoon käyttäjän luvalla (**T**: sen PWA-testit ja koonti), commit ja push odottavat lupaa
+
+Käyttäjä:
+
+- [ ] Supabase-projekti EU-alueelle (TS-09)
+- [ ] Rekisteröityminen pois ja salasanan vähimmäispituus 12 (TS-01, TS-08)
+- [ ] Kaksi käyttäjää luotu hallintapaneelista
+- [ ] SQL 001–003 ajettu SQL-editorissa (003 oikeilla arvoilla vain editorissa)
+- [ ] Projektin osoite ja julkinen avain asetustiedostoon
+- [ ] GitHub Pagesin lähde "GitHub Actions" ja Dependabot-hälytykset päällä (TS-10)
+
+Hyväksyminen:
+
+- [ ] **Hyväksymiskriteeri (i):** molemmat kirjautuvat kotinäytölle asennetussa sovelluksessa
+- [ ] **Hyväksymiskriteeri (i):** kirjautuminen säilyy sovelluksen sulkemisen yli
+- [ ] **Hyväksymiskriteeri (T):** kirjautumaton pyyntö julkisella avaimella ei palauta reseptejä
+- [ ] Käyttäjän hyväksyntä
+
+### V1 Ydinlogiikka
+
+- [ ] Ainesosarivien jäsennys (A5) ja yksikköluettelo JSON-datana
+- [ ] Skaalaus ja muotoilu (A5)
+- [ ] Haku ja tagisuodatus (A6)
+- [ ] A5:n ja A6:n esimerkkitestit ja ominaisuustestit (fast-check)
+- [ ] **Hyväksymiskriteeri (T):** kaikki testit läpi
+- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [ ] Käyttäjän hyväksyntä
+
+### V2 Reseptit ilman kuvia
+
+- [ ] Lista (VR-03, VR-04), reseptinäkymä ja skaalaus (VR-05, VR-06)
+- [ ] Lisäys ja muokkaus (VR-08–VR-11, VR-14), tagit (VR-17)
+- [ ] Ristiriitatarkistus (VR-15) ja keskeneräisen lomakkeen säilytys (VR-16)
+- [ ] Virheilmoitukset (VR-19)
+- [ ] **Hyväksymiskriteeri (i):** toisen lisäämä resepti näkyy toiselle
+- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [ ] Käyttäjän hyväksyntä ja käyttöönotto
+
+### V3 Kuvat
+
+- [ ] Kamera ja kuvakirjasto, pakkaus kahteen kokoon (VR-12, EV-04)
+- [ ] Tallennusjärjestys (EV-01), vaihto ja poisto (VR-13)
+- [ ] Laiska lataus ja laitteen välimuisti (EV-05)
+- [ ] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa
+- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [ ] Käyttäjän hyväksyntä
+
+### V4 Haku ja suodatus
+
+- [ ] Hakukenttä, tagivalikko, järjestyksen valinta, hakutilan säilytys (HS-01–HS-09)
+- [ ] **Hyväksymiskriteeri (i):** HS-01–HS-09 testattu iPhonella
+- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [ ] Käyttäjän hyväksyntä
+
+### V5 Viimeistely
+
+- [ ] Varmuuskopion vienti ja palautus (VR-18)
+- [ ] Näyttö päällä reseptinäkymässä (VR-07)
+- [ ] Ulkoasu ja tumma tila, saavutettavuus (EV-06)
+- [ ] README projektin esittelynä, `docs/DEVELOPMENT.md` täydennetty
+- [ ] **Hyväksymiskriteeri:** kaikki B6:n kriteerit täyttyvät
+- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [ ] Käyttäjän hyväksyntä
+
+## Päätökset
+
+| Päivä | Päätös | Viite |
+| --- | --- | --- |
+| 18.12.2026 | Taustapalvelu Supabase Free; Firebase ja Cloudflare D1 hylätty; viikon käyttämättömyyden pysähdys hyväksytty ilman hereillä pitoa | REQUIREMENTS A10 |
+| 18.12.2026 | Oma repositorio `Viggum/cookbook`; yhteistä koodia jakavat sovellukset samaan repositorioon, itsenäiset omiinsa | REQUIREMENTS A8 |
+| 18.12.2026 | Ei käyttöliittymäkehystä; PWA-pohja kopioidaan `pwa-apps`-repositoriosta | IMPLEMENTATION_PLAN B2 |
+| 18.12.2026 | Vanhoja reseptejä ei siirretä; ei tuontityökalua | REQUIREMENTS A2 |
+| 18.12.2026 | B3:n SQL viimeistelty: oikeudet `grant`-lauseilla vain roolille `authenticated` (Supabasen uudet projektit eivät enää avaa tauluja automaattisesti), `touch_recipe` säilyttää `created_*`-kentät, `003_members.sql` hakee käyttäjät sähköpostilla UUID:n kopioinnin sijaan | decisions/0001, IMPLEMENTATION_PLAN B3 |
+| 18.12.2026 | GitHub-repositorio nimetty uudelleen `CookBook` → `cookbook`, koska GitHub Pages erottelee kirjainkoon ja osoite on `/cookbook/` | REQUIREMENTS A8 |
+| 18.12.2026 | B7 päivitetty: pysähtyneen projektin palautusaika 1 vuosi (Supabasen ohje), ei 90 päivää | IMPLEMENTATION_PLAN B7 |
+| 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
+
+## Avoimet kysymykset
+
+- **Käyttäjän luonti:** Supabasen ohje mainitsee vain kutsun; DEVELOPMENT.md olettaa valinnan "Create new user". Varmistuu, kun käyttäjä luo tilit.
+
+## Huomiot myöhemmille vaiheille
+
+- V2 (VR-15): `updated_at` on mikrosekunnin tarkkuudella. Säilytä haettu arvo merkkijonona ehdollista päivitystä varten; JS:n `Date` pyöristää millisekunteihin, jolloin ehto ei koskaan täsmää.
+- V3: CSP:n `img-src 'self'` estää `blob:`-kuvat; lisäys ja testin päivitys kuvavaiheessa. Kuvasäiliön kirjautumaton tarkistus tehdään V3:ssa.
+- V5 (VR-18): `created_by`/`updated_by` viittaavat `auth.users`-tauluun, joten palautus tyhjään testiprojektiin (B6) vaatii käyttäjätunnisteiden vastaavuuden ratkaisun.
+
+## Muutosloki
+
+| Päivä | Muutos |
+| --- | --- |
+| 18.12.2026 | Suunnittelu valmis: vaatimukset, toteutussuunnitelma, CLAUDE.md, code-reviewer ja PROGRESS.md |
+| 18.12.2026 | V0: sovelluspohja, kirjautumisnäkymä, SQL 001–003, DEVELOPMENT.md ja päätökset 0001–0002; katselmoitu |

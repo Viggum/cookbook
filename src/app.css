@@ -1,0 +1,46 @@
+@import './base.css';
+
+/* Styles of the app (base.css is copied from Viggum/pwa-apps). */
+[hidden] {
+  display: none !important;
+}
+
+.stack > * {
+  margin: 0;
+}
+
+.stack > * + * {
+  margin-top: 12px;
+}
+
+button {
+  min-height: 44px; /* EV-06 */
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--secondary);
+}
+
+.field input {
+  font: inherit;
+  font-size: 1.0625rem; /* 17 px: iOS does not zoom on focus (EV-06) */
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.field-error {
+  color: #ff3b30;
+  font-size: 0.9rem;
+}
+
+.field-error:empty {
+  display: none;
+}

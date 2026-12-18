@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The build writes the Supabase project origin in place of __SUPABASE_ORIGIN__ (src/config.ts, TS-06). -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' __SUPABASE_ORIGIN__; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Reseptikirja" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <title>Reseptikirja</title>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Reseptikirja</h1>
+
+      <p id="loading" class="muted">Ladataan…</p>
+
+      <!-- Backend unreachable or settings missing (VR-19). -->
+      <section id="view-error" class="card stack" hidden>
+        <p id="error-text" role="alert"></p>
+        <button id="error-retry" type="button">Yritä uudelleen</button>
+      </section>
+
+      <!-- VR-01: email and password; there is no sign-up. The form is never submitted anywhere (CSP form-action 'none'). -->
+      <section id="view-login" hidden>
+        <form id="login-form" class="card stack" novalidate>
+          <label class="field">Sähköposti
+            <input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </label>
+          <label class="field">Salasana
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </label>
+          <p id="login-error" class="field-error" role="alert"></p>
+          <button id="login-submit" type="submit">Kirjaudu</button>
+        </form>
+      </section>
+
+      <!-- Placeholder until V2 brings the recipe list. -->
+      <section id="view-home" class="stack" hidden>
+        <div class="card stack">
+          <p>Kirjautunut: <strong id="home-user"></strong></p>
+          <p class="muted">Reseptilista tulee tähän vaiheessa V2.</p>
+        </div>
+
+        <h2>Asetukset</h2>
+        <div class="card stack">
+          <button id="sign-out" type="button" class="secondary">Kirjaudu ulos</button>
+        </div>
+      </section>
+
+      <h2>Versio</h2>
+      <div class="card stack">
+        <p id="version" class="muted"></p>
+        <p id="sw-status" class="muted">Tarkistetaan…</p>
+        <button id="update" type="button" hidden>Uusi versio saatavilla – päivitä</button>
+      </div>
+    </main>
+  </body>
+</html>
