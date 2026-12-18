@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 18.12.2026 · Päivittäjä: Claude Code (V0)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V0)
 
 ## Yhteenveto
 
@@ -8,8 +8,8 @@ Päivitetty: 18.12.2026 · Päivittäjä: Claude Code (V0)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0: Claude Coden osuus toteutettu, odottaa käyttäjän tehtäviä ja iPhone-testiä |
-| **Seuraava vaihe** | **V0 Supabase ja sovelluspohja** |
+| Ohjelmointi | 🔄 V0 hyväksytty, V1 seuraavaksi |
+| **Seuraava vaihe** | **V1 Ydinlogiikka** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -19,7 +19,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 
 | Vaihe | Nimi | Tila | Hyväksytty |
 | --- | --- | --- | --- |
-| V0 | Supabase ja sovelluspohja | 🔄 | – |
+| V0 | Supabase ja sovelluspohja | ✅ | 19.12.2026 |
 | V1 | Ydinlogiikka | ⏳ | – |
 | V2 | Reseptit ilman kuvia (käyttöönotto) | ⏳ | – |
 | V3 | Kuvat | ⏳ | – |
@@ -39,8 +39,8 @@ Claude Code:
 - [x] PWA-pohja: manifest (`id`, `start_url`, `scope` = `/cookbook/`), kuvakkeet, service worker, CSP, PWA- ja CSP-testit (**T**: testit; koonnin polut ja CSP tarkistettu `dist/index.html`:stä)
 - [x] GitHub Actions -julkaisu: ajo onnistui 18.12.2026, sivu, manifest, sw.js ja kuvakkeet vastaavat osoitteessa https://viggum.github.io/cookbook/ (HTTP 200)
 - [x] Supabase-asiakas (`storageKey` = `cookbook:auth`), asetustiedosto `src/config.ts`; koonti kirjoittaa projektin osoitteen CSP:hen ja hylkää salaisen avaimen (**T**: testit ja koonti keksityllä osoitteella)
-- [ ] 🟡 #-reititin ja kirjautumisnäkymä (VR-01, VR-02, VR-19): toteutettu, reititys ja virheilmoitukset yksikkötestattu; kirjautumista ei ole kokeiltu, koska Supabase-projektia ei vielä ole
-- [ ] 🟡 SQL-tiedostot `supabase/migrations/001–003` (B3): kirjoitettu, ei ajettu Postgresia vasten
+- [x] #-reititin ja kirjautumisnäkymä (VR-01, VR-02, VR-19): **T** yksikkötestit, **i** kirjautuminen, sen säilyminen ja virheilmoitukset 19.12.2026
+- [x] SQL-tiedostot `supabase/migrations/001–003` (B3): ajettu Supabasessa 19.12.2026, RLS ja säännöt tarkistettu
 - [x] `docs/DEVELOPMENT.md` ja ohjeet käyttäjän tehtäviin
 - [x] Päätösdokumentit: 0001 taustapalvelu (Supabase), 0002 repositorio ja PWA-rakenne
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: curl-tarkistus vaatii virheen 42501, `touch_recipe` toimii SQL-editorissa, kopioiden vieraat tunnisteet ja käyttämätön apufunktio poistettu
@@ -57,10 +57,10 @@ Käyttäjä:
 
 Hyväksyminen:
 
-- [ ] **Hyväksymiskriteeri (i):** molemmat kirjautuvat kotinäytölle asennetussa sovelluksessa
-- [ ] **Hyväksymiskriteeri (i):** kirjautuminen säilyy sovelluksen sulkemisen yli
+- [x] **Hyväksymiskriteeri (i):** molemmat kirjautuvat kotinäytölle asennetussa sovelluksessa (käyttäjän raportti 19.12.2026)
+- [x] **Hyväksymiskriteeri (i):** kirjautuminen säilyy sovelluksen sulkemisen yli (käyttäjän raportti 19.12.2026; myös väärän salasanan ja lentokonetilan virheilmoitukset)
 - [x] **Hyväksymiskriteeri (T):** kirjautumaton pyyntö julkisella avaimella ei palauta reseptejä: 19.12.2026 `recipes`, `members` ja `rpc/is_member` → HTTP 401, koodi 42501
-- [ ] Käyttäjän hyväksyntä
+- [x] Käyttäjän hyväksyntä 19.12.2026
 
 ### V1 Ydinlogiikka
 
@@ -121,6 +121,10 @@ Hyväksyminen:
 | 18.12.2026 | B7 päivitetty: pysähtyneen projektin palautusaika 1 vuosi (Supabasen ohje), ei 90 päivää | IMPLEMENTATION_PLAN B7 |
 | 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
 
+## Seuraava askel (V1)
+
+Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` A5 ja A6 sekä `docs/IMPLEMENTATION_PLAN.md` B5. Ensimmäinen toimenpide: lisää hyväksytty `fast-check` tarkalla versiolla (`npm install --save-dev --save-exact fast-check`) ja kirjoita A5:n esimerkkitaulukot testeiksi ennen jäsennintä. Yksikköluettelo JSON-tiedostona (A5 sääntö 3). Puhtaat funktiot, ei Supabasea eikä DOMia.
+
 ## Avoimet kysymykset
 
 - **Rekisteröitymisen esto (TS-01):** rajapintatesti ei todista: Supabase hylkää testiosoitteet (`email_address_invalid`) ennen eston tarkistusta. Varmistus hallintapaneelista (Allow new users to sign up = pois) tai B6:n lopputestissä oikealla osoitteella.
@@ -138,3 +142,4 @@ Hyväksyminen:
 | --- | --- |
 | 18.12.2026 | Suunnittelu valmis: vaatimukset, toteutussuunnitelma, CLAUDE.md, code-reviewer ja PROGRESS.md |
 | 18.12.2026 | V0: sovelluspohja, kirjautumisnäkymä, SQL 001–003, DEVELOPMENT.md ja päätökset 0001–0002; katselmoitu |
+| 19.12.2026 | V0: Supabase-projekti käyttöön, kirjautumaton pääsy estetty (42501), iPhone-testi läpi; V0 hyväksytty |

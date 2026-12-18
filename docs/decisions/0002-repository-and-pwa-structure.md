@@ -1,7 +1,7 @@
 # 0002 Oma repositorio ja PWA-rakenne
 
 - Päivä: 2026-12-18
-- Tila: Ehdotettu (hyväksytään V0:n hyväksynnän yhteydessä)
+- Tila: Hyväksytty 2026-12-19 (V0:n hyväksynnän yhteydessä)
 - Vaihe: V0
 - Vaatimukset: A8, A11, TS-04, TS-06, TS-07, TS-10
 
