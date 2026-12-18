@@ -37,29 +37,29 @@ Claude Code:
 - [x] Kehitysympäristö tarkistettu (Node.js 24.16.0, npm 11.13.0, Git 2.54.0) ja `pwa-apps` kloonattu kansioon `../pwa-apps` lukemista varten
 - [x] Repositorion pohja: `package.json` tarkoin versioin (supabase-js 2.120.1, vite 8.4.4, vitest 5.1.2, typescript 7.1.2), lukkotiedosto, TypeScript, Vite (base `/cookbook/`), Vitest (**T**: typecheck, 52 testiä, build)
 - [x] PWA-pohja: manifest (`id`, `start_url`, `scope` = `/cookbook/`), kuvakkeet, service worker, CSP, PWA- ja CSP-testit (**T**: testit; koonnin polut ja CSP tarkistettu `dist/index.html`:stä)
-- [ ] 🟡 GitHub Actions -julkaisu: työnkulku kopioitu, ei vielä ajettu (vaatii pushin ja Pages-asetuksen)
+- [x] GitHub Actions -julkaisu: ajo onnistui 18.12.2026, sivu, manifest, sw.js ja kuvakkeet vastaavat osoitteessa https://viggum.github.io/cookbook/ (HTTP 200)
 - [x] Supabase-asiakas (`storageKey` = `cookbook:auth`), asetustiedosto `src/config.ts`; koonti kirjoittaa projektin osoitteen CSP:hen ja hylkää salaisen avaimen (**T**: testit ja koonti keksityllä osoitteella)
 - [ ] 🟡 #-reititin ja kirjautumisnäkymä (VR-01, VR-02, VR-19): toteutettu, reititys ja virheilmoitukset yksikkötestattu; kirjautumista ei ole kokeiltu, koska Supabase-projektia ei vielä ole
 - [ ] 🟡 SQL-tiedostot `supabase/migrations/001–003` (B3): kirjoitettu, ei ajettu Postgresia vasten
 - [x] `docs/DEVELOPMENT.md` ja ohjeet käyttäjän tehtäviin
 - [x] Päätösdokumentit: 0001 taustapalvelu (Supabase), 0002 repositorio ja PWA-rakenne
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: curl-tarkistus vaatii virheen 42501, `touch_recipe` toimii SQL-editorissa, kopioiden vieraat tunnisteet ja käyttämätön apufunktio poistettu
-- [ ] 🟡 Linkki sovellusportaaliin: tehty `pwa-apps`-repoon käyttäjän luvalla (**T**: sen PWA-testit ja koonti), commit ja push odottavat lupaa
+- [x] Linkki sovellusportaaliin: `pwa-apps`-repoon käyttäjän luvalla, julkaistu 18.12.2026
 
 Käyttäjä:
 
-- [ ] Supabase-projekti EU-alueelle (TS-09)
-- [ ] Rekisteröityminen pois ja salasanan vähimmäispituus 12 (TS-01, TS-08)
-- [ ] Kaksi käyttäjää luotu hallintapaneelista
-- [ ] SQL 001–003 ajettu SQL-editorissa (003 oikeilla arvoilla vain editorissa)
-- [ ] Projektin osoite ja julkinen avain asetustiedostoon
-- [ ] GitHub Pagesin lähde "GitHub Actions" ja Dependabot-hälytykset päällä (TS-10)
+- [x] Supabase-projekti EU-alueelle (TS-09) (käyttäjän ilmoitus 19.12.2026)
+- [x] Rekisteröityminen pois ja salasanan vähimmäispituus 12 (TS-01, TS-08) (käyttäjän ilmoitus; rekisteröitymisen estoa ei saatu todennettua rajapinnasta, ks. avoimet kysymykset)
+- [x] Kaksi käyttäjää luotu hallintapaneelista
+- [x] SQL 001–003 ajettu SQL-editorissa; RLS ja 5 sääntöä tarkistettu kyselyillä
+- [x] Projektin osoite ja julkinen avain asetustiedostoon (`src/config.ts`)
+- [ ] GitHub Pagesin lähde "GitHub Actions" (✅ tehty 18.12.2026) ja Dependabot-hälytykset päällä (TS-10)
 
 Hyväksyminen:
 
 - [ ] **Hyväksymiskriteeri (i):** molemmat kirjautuvat kotinäytölle asennetussa sovelluksessa
 - [ ] **Hyväksymiskriteeri (i):** kirjautuminen säilyy sovelluksen sulkemisen yli
-- [ ] **Hyväksymiskriteeri (T):** kirjautumaton pyyntö julkisella avaimella ei palauta reseptejä
+- [x] **Hyväksymiskriteeri (T):** kirjautumaton pyyntö julkisella avaimella ei palauta reseptejä: 19.12.2026 `recipes`, `members` ja `rpc/is_member` → HTTP 401, koodi 42501
 - [ ] Käyttäjän hyväksyntä
 
 ### V1 Ydinlogiikka
@@ -123,6 +123,7 @@ Hyväksyminen:
 
 ## Avoimet kysymykset
 
+- **Rekisteröitymisen esto (TS-01):** rajapintatesti ei todista: Supabase hylkää testiosoitteet (`email_address_invalid`) ennen eston tarkistusta. Varmistus hallintapaneelista (Allow new users to sign up = pois) tai B6:n lopputestissä oikealla osoitteella.
 - **Käyttäjän luonti:** Supabasen ohje mainitsee vain kutsun; DEVELOPMENT.md olettaa valinnan "Create new user". Varmistuu, kun käyttäjä luo tilit.
 
 ## Huomiot myöhemmille vaiheille

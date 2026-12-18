@@ -6,5 +6,5 @@
  * Fill in from the Supabase dashboard (docs/DEVELOPMENT.md, "Supabase-projektin
  * asetukset"). NEVER put the secret key (sb_secret_… / service_role) here.
  */
-export const SUPABASE_URL = '';
-export const SUPABASE_PUBLISHABLE_KEY = '';
+export const SUPABASE_URL = 'https://siqnovgriqgsstsfurwg.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_MxS9UEpytPdDztveWQo0Ug_nAvmX6BB';
