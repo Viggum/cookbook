@@ -1,0 +1,189 @@
+/**
+ * The recipe as the app uses it, its database row form, and the small pure
+ * helpers of the recipe and edit views (A5, VR-05, VR-08–VR-11, TS-05).
+ */
+import { parseIngredientLine, parseIngredients, type IngredientLine } from './ingredients.ts';
+import { normalizeTag } from './search.ts';
+
+export interface Recipe {
+  id: string;
+  title: string;
+  servings: number;
+  ingredients: IngredientLine[];
+  instructions: string;
+  tags: string[];
+  source: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedBy: string;
+  /** Kept exactly as the database gave it (microseconds): the VR-15 check compares it as text. */
+  updatedAt: string;
+}
+
+/** What the edit form produces and the database stores (the rest is set by the database). */
+export interface RecipeInput {
+  title: string;
+  servings: number;
+  ingredients: IngredientLine[];
+  instructions: string;
+  tags: string[];
+  source: string | null;
+}
+
+export const TITLE_MAX = 200;
+export const SERVINGS_MIN = 1;
+export const SERVINGS_MAX = 99;
+export const DEFAULT_SERVINGS = 4;
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isNumberOrNull = (value: unknown): value is number | null => value === null || (typeof value === 'number' && Number.isFinite(value));
+
+/**
+ * One stored ingredient line. A line of an unexpected shape (e.g. written by a
+ * newer or older version) is parsed again from its original text, so it is
+ * never lost (A5).
+ */
+function ingredientFromJson(value: unknown): IngredientLine | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const line = value as Record<string, unknown>;
+  if (!isString(line.original)) return null;
+  const group = isString(line.group) ? line.group : '';
+  if (
+    typeof line.heading === 'boolean' &&
+    isNumberOrNull(line.amount) &&
+    isNumberOrNull(line.amountMax) &&
+    isString(line.unit) &&
+    isString(line.name)
+  ) {
+    return { original: line.original, heading: line.heading, group, amount: line.amount, amountMax: line.amountMax, unit: line.unit, name: line.name };
+  }
+  return parseIngredientLine(line.original, group);
+}
+
+/** A database row (snake_case, untyped) → Recipe. Throws if a required field is missing. */
+export function recipeFromRow(row: unknown): Recipe {
+  if (typeof row !== 'object' || row === null) throw new Error('Recipe row is not an object');
+  const r = row as Record<string, unknown>;
+  for (const key of ['id', 'title', 'created_by', 'created_at', 'updated_by', 'updated_at'] as const) {
+    if (!isString(r[key])) throw new Error(`Recipe row: ${key} missing`);
+  }
+  return {
+    id: r.id as string,
+    title: r.title as string,
+    servings: typeof r.servings === 'number' ? r.servings : DEFAULT_SERVINGS,
+    ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(ingredientFromJson).filter((line) => line !== null) : [],
+    instructions: isString(r.instructions) ? r.instructions : '',
+    tags: Array.isArray(r.tags) ? r.tags.filter(isString) : [],
+    source: isString(r.source) && r.source !== '' ? r.source : null,
+    createdBy: r.created_by as string,
+    createdAt: r.created_at as string,
+    updatedBy: r.updated_by as string,
+    updatedAt: r.updated_at as string,
+  };
+}
+
+export function recipeToRow(input: RecipeInput): Record<string, unknown> {
+  return {
+    title: input.title,
+    servings: input.servings,
+    ingredients: input.ingredients,
+    instructions: input.instructions,
+    tags: input.tags,
+    source: input.source,
+  };
+}
+
+/** The ingredients text area of the edit form, rebuilt from the stored lines. */
+export function ingredientsText(lines: readonly IngredientLine[]): string {
+  return lines.map((line) => line.original).join('\n');
+}
+
+/** VR-11: paragraphs separated by an empty line are the numbered steps. */
+export function instructionSteps(text: string): string[] {
+  return text
+    .split(/\r?\n\s*\r?\n/)
+    .map((step) => step.trim())
+    .filter((step) => step !== '');
+}
+
+/** TS-05: the source is a link only when it starts with https:// or http://; otherwise it is plain text. */
+export function sourceLink(source: string | null): string | null {
+  if (source === null || !/^https?:\/\//i.test(source.trim())) return null;
+  try {
+    const url = new URL(source.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The fields of the edit form as typed. */
+export interface RecipeForm {
+  title: string;
+  servings: string;
+  ingredients: string;
+  instructions: string;
+  tags: string[];
+  source: string;
+}
+
+export type FormErrors = Partial<Record<'title' | 'servings', string>>;
+
+/** VR-08: checks the form and builds the stored recipe; title and servings are required. */
+export function recipeInputFromForm(form: RecipeForm): { input: RecipeInput; errors: {} } | { input: null; errors: FormErrors } {
+  const errors: FormErrors = {};
+  const title = form.title.trim();
+  if (title === '') errors.title = 'Anna reseptille nimi.';
+  else if (title.length > TITLE_MAX) errors.title = `Nimi on liian pitkä (enintään ${TITLE_MAX} merkkiä).`;
+
+  const servingsText = form.servings.trim();
+  const servings = Number(servingsText);
+  if (!/^\d+$/.test(servingsText) || servings < SERVINGS_MIN || servings > SERVINGS_MAX) {
+    errors.servings = `Annosmäärä on kokonaisluku ${SERVINGS_MIN}–${SERVINGS_MAX}.`;
+  }
+  if (Object.keys(errors).length > 0) return { input: null, errors };
+
+  return {
+    input: {
+      title,
+      servings,
+      ingredients: parseIngredients(form.ingredients),
+      instructions: form.instructions.trim(),
+      tags: uniqueTags(form.tags),
+      source: form.source.trim() === '' ? null : form.source.trim(),
+    },
+    errors: {},
+  };
+}
+
+/** Tags in stored form: lower case, trimmed, no empties or repeats, in the order given (A5, VR-17). */
+export function uniqueTags(tags: readonly string[]): string[] {
+  return [...new Set(tags.map(normalizeTag).filter((tag) => tag !== ''))];
+}
+
+export function formFromRecipe(recipe: Recipe): RecipeForm {
+  return {
+    title: recipe.title,
+    servings: String(recipe.servings),
+    ingredients: ingredientsText(recipe.ingredients),
+    instructions: recipe.instructions,
+    tags: [...recipe.tags],
+    source: recipe.source ?? '',
+  };
+}
+
+export function emptyForm(): RecipeForm {
+  return { title: '', servings: String(DEFAULT_SERVINGS), ingredients: '', instructions: '', tags: [], source: '' };
+}
+
+/** Same content, so leaving the form loses nothing. */
+export function sameForm(a: RecipeForm, b: RecipeForm): boolean {
+  return (
+    a.title === b.title &&
+    a.servings === b.servings &&
+    a.ingredients === b.ingredients &&
+    a.instructions === b.instructions &&
+    a.source === b.source &&
+    a.tags.join('\n') === b.tags.join('\n')
+  );
+}

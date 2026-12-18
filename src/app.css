@@ -44,3 +44,334 @@ button {
 .field-error:empty {
   display: none;
 }
+
+/* --- V2: list, recipe, form --- */
+
+.field textarea,
+#edit-tag-input {
+  font: inherit;
+  font-size: 1.0625rem; /* 17 px: no zoom on focus (EV-06) */
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  padding: 10px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.field textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.field input.short {
+  width: 6em;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  color: var(--secondary);
+}
+
+/* Top bar of a view: back or cancel on the left, an action on the right. */
+.app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.app-bar h1 {
+  margin: 8px 0;
+}
+
+.app-bar .app-bar-title {
+  font-size: 1.05rem;
+  flex: 1;
+  text-align: center;
+}
+
+.app-bar-spacer {
+  width: 72px; /* balances the cancel button so the title stays centred */
+}
+
+.back,
+button.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 1.05rem;
+  color: var(--accent);
+  text-decoration: none;
+  background: none;
+  padding: 0;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+
+.icon-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* A link that looks like a button. */
+a.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 1.05rem;
+  border-radius: 10px;
+  padding: 10px 18px;
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+a.button.secondary {
+  background: var(--separator);
+  color: var(--text);
+}
+
+a.button.small {
+  display: inline-flex;
+  padding: 6px 14px;
+}
+
+button.danger {
+  background: #ff3b30;
+  color: #ffffff;
+}
+
+#edit-delete {
+  margin-top: 32px;
+}
+
+.notice {
+  border-left: 4px solid var(--accent);
+}
+
+.alert {
+  border-left: 4px solid #ff3b30;
+}
+
+.pull-indicator {
+  text-align: center;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.pull-indicator:empty {
+  display: none;
+}
+
+/* Recipe list */
+.recipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.recipe-list > li + li {
+  border-top: 1px solid var(--separator);
+}
+
+.recipe-list > li.muted {
+  padding: 16px;
+}
+
+.recipe-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.recipe-card-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Tags */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips:empty {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+.chips.small .chip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+
+button.chip {
+  min-height: 44px; /* EV-06 */
+  font-size: 0.95rem;
+  padding: 4px 12px;
+}
+
+button.chip.removable {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+button.chip.suggestion {
+  background: var(--background);
+  color: var(--accent);
+  border: 1px solid var(--separator);
+}
+
+/* Recipe */
+.recipe h1 {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.card h2.section-heading {
+  margin: 0;
+}
+
+.recipe-text,
+.recipe-source {
+  font-size: 1.0625rem; /* 17 px, readable at arm's length while cooking */
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.group-heading {
+  font-size: 1.0625rem; /* EV-06: recipe text at least 17 pt */
+  margin: 12px 0 0;
+}
+
+ul.ingredients {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+ul.ingredients li + li {
+  margin-top: 4px;
+}
+
+ol.steps {
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+ol.steps li {
+  white-space: pre-wrap; /* single line breaks inside a step are kept */
+}
+
+ol.steps li + li {
+  margin-top: 12px;
+}
+
+.servings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.servings-label {
+  color: var(--secondary);
+}
+
+button.round {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.servings-input {
+  font: inherit;
+  font-size: 1.0625rem;
+  width: 3.2em;
+  min-height: 44px;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+}
+
+/* Parse preview in the form (VR-09) */
+.preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.preview:empty {
+  display: none;
+}
+
+.preview li {
+  padding: 4px 0;
+  border-top: 1px solid var(--separator);
+  overflow-wrap: anywhere;
+}
+
+.preview strong {
+  color: var(--accent);
+}
+
+.preview .preview-heading {
+  font-weight: 600;
+}
+
+/* Questions (delete, discard, conflict) */
+dialog.ask {
+  border: none;
+  border-radius: 14px;
+  padding: 20px;
+  width: min(90vw, 400px);
+  background: var(--surface);
+  color: var(--text);
+}
+
+dialog.ask::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+dialog.ask button {
+  width: 100%;
+}

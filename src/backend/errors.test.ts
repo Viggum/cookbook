@@ -10,6 +10,9 @@ describe('backendErrorMessage (VR-19)', () => {
     ['gateway error', { name: 'AuthRetryableFetchError', status: 503 }, MESSAGES.unreachable],
     ['unknown server error', { name: 'AuthUnknownError', status: 540 }, MESSAGES.unreachable],
     ['expired session', { name: 'AuthApiError', code: 'refresh_token_not_found', status: 400 }, MESSAGES.sessionExpired],
+    ['database: JWT expired', { code: 'PGRST301', status: 401 }, MESSAGES.sessionExpired],
+    ['database: no response', { code: '', status: 0 }, MESSAGES.unreachable],
+    ['database: row-level security', { code: '42501', status: 403 }, MESSAGES.forbidden],
   ])('%s', (_label, error, expected) => {
     expect(backendErrorMessage(error)).toBe(expected);
   });

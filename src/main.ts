@@ -1,24 +1,42 @@
 import './app.css';
 import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+import { APP_ID } from './app-id.ts';
 import { APP_VERSION } from './app-version.ts';
 import { createBackend } from './backend/client.ts';
 import { checkSupabaseConfig } from './backend/config-check.ts';
 import { backendErrorMessage, MESSAGES } from './backend/errors.ts';
+import { createRecipeApi } from './backend/recipes.ts';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.ts';
 import { setupServiceWorker } from './pwa/service-worker-client.ts';
-import { HOME_HASH, LOGIN_HASH, parseRoute } from './router.ts';
-import { byId } from './views/dom.ts';
+import { hashes, parseRoute } from './router.ts';
+import { listDrafts } from './state/drafts.ts';
+import { createStore } from './state/store.ts';
+import { byId, closeQuestion } from './views/dom.ts';
+import { closeEditor, openEditor } from './views/edit.ts';
+import { renderList, setupPullToRefresh, showRefreshing } from './views/list.ts';
+import { renderRecipe } from './views/recipe-view.ts';
 
 const views = {
   loading: byId('loading'),
   error: byId('view-error'),
   login: byId('view-login'),
-  home: byId('view-home'),
+  list: byId('view-list'),
+  recipe: byId('view-recipe'),
+  edit: byId('view-edit'),
+  settings: byId('view-settings'),
 };
 type ViewName = keyof typeof views;
 
+let current: ViewName = 'loading';
+let listScroll = 0;
+
 function show(name: ViewName): void {
+  if (name === current) return;
+  if (current === 'list') listScroll = window.scrollY;
   for (const [key, view] of Object.entries(views)) view.hidden = key !== name;
+  current = name;
+  // Back to the list returns to where it was; any other view opens at its top.
+  window.scrollTo(0, name === 'list' ? listScroll : 0);
 }
 
 /** VR-19: a clear message instead of an empty page. */
@@ -36,20 +54,60 @@ function startApp(backend: SupabaseClient): void {
   const password = byId<HTMLInputElement>('login-password');
   const loginError = byId('login-error');
   const submit = byId<HTMLButtonElement>('login-submit');
+  const api = createRecipeApi(backend);
+  const store = createStore(api);
   let signedInEmail: string | null = null;
   let signingOut = false;
+
+  // Never inside onAuthStateChange: a Supabase request there would wait for the auth lock forever.
+  const refresh = (): void => void setTimeout(() => void store.refresh(), 0);
 
   function render(): void {
     const route = parseRoute(location.hash);
     if (signedInEmail === null) {
-      if (route.name !== 'login') return void location.replace(LOGIN_HASH);
+      closeQuestion();
+      closeEditor();
+      if (route.name !== 'login') return void location.replace(hashes.login);
       show('login');
       return;
     }
-    if (route.name === 'login') return void location.replace(HOME_HASH);
-    byId('home-user').textContent = signedInEmail;
-    show('home');
+    if (route.name === 'login') return void location.replace(hashes.list);
+    if (route.name !== 'edit' && route.name !== 'new') closeEditor();
+
+    const state = store.state();
+    switch (route.name) {
+      case 'list':
+        renderList(state, listDrafts(localStorage), { refresh });
+        showRefreshing(state.refreshing);
+        show('list');
+        break;
+      case 'recipe':
+        renderRecipe(state, route.id);
+        show('recipe');
+        break;
+      // The form is filled once; later store changes do not touch what is being typed.
+      case 'new':
+        openEditor(null, api, store);
+        show('edit');
+        break;
+      case 'edit':
+        if (openEditor(route.id, api, store)) {
+          show('edit');
+        } else {
+          renderRecipe(state, route.id); // still loading, or not found
+          show('recipe');
+        }
+        break;
+      case 'settings':
+        byId('settings-user').textContent = signedInEmail;
+        show('settings');
+        break;
+    }
   }
+
+  store.subscribe(() => {
+    if (signedInEmail !== null) render();
+  });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -80,11 +138,19 @@ function startApp(backend: SupabaseClient): void {
     signedInEmail = session?.user.email ?? null;
     if (event === 'SIGNED_OUT' && wasSignedIn && !signingOut) loginError.textContent = MESSAGES.sessionExpired;
     if (event === 'SIGNED_OUT') signingOut = false;
+    if (signedInEmail === null) store.clear();
+    else if (!wasSignedIn && event !== 'INITIAL_SESSION') refresh();
     // Never await Supabase calls inside this callback (supabase-js would deadlock); render is synchronous.
     if (event !== 'INITIAL_SESSION') render();
   });
 
   window.addEventListener('hashchange', render);
+
+  // VR-04: the list is fetched again whenever the app comes back to the screen.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && signedInEmail !== null) refresh();
+  });
+  setupPullToRefresh(() => signedInEmail !== null && current === 'list', refresh);
 
   const restore = (): void => {
     show('loading');
@@ -96,6 +162,7 @@ function startApp(backend: SupabaseClient): void {
         if (error && isAuthRetryableFetchError(error)) return showError(backendErrorMessage(error), restore);
         if (error) loginError.textContent = backendErrorMessage(error);
         signedInEmail = data.session?.user.email ?? null;
+        if (signedInEmail !== null) refresh();
         render();
       })
       .catch((error: unknown) => showError(backendErrorMessage(error as object), restore));
@@ -104,7 +171,15 @@ function startApp(backend: SupabaseClient): void {
 }
 
 byId('version').textContent = `Versio ${APP_VERSION}`;
-setupServiceWorker({ appDir: '', status: byId('sw-status'), updateButton: byId<HTMLButtonElement>('update') });
+setupServiceWorker({
+  appDir: '',
+  status: byId('sw-status'),
+  updateButton: byId<HTMLButtonElement>('update'),
+  currentVersion: APP_VERSION,
+  appId: APP_ID,
+  checkButton: byId<HTMLButtonElement>('check-update'),
+  reinstallButton: byId<HTMLButtonElement>('reinstall'),
+});
 
 try {
   const check = checkSupabaseConfig(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);

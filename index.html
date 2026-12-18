@@ -19,18 +19,20 @@
   </head>
   <body>
     <main>
-      <h1>Reseptikirja</h1>
-
       <p id="loading" class="muted">Ladataan…</p>
 
       <!-- Backend unreachable or settings missing (VR-19). -->
-      <section id="view-error" class="card stack" hidden>
-        <p id="error-text" role="alert"></p>
-        <button id="error-retry" type="button">Yritä uudelleen</button>
+      <section id="view-error" class="stack" hidden>
+        <h1>Reseptikirja</h1>
+        <div class="card stack">
+          <p id="error-text" role="alert"></p>
+          <button id="error-retry" type="button">Yritä uudelleen</button>
+        </div>
       </section>
 
       <!-- VR-01: email and password; there is no sign-up. The form is never submitted anywhere (CSP form-action 'none'). -->
-      <section id="view-login" hidden>
+      <section id="view-login" class="stack" hidden>
+        <h1>Reseptikirja</h1>
         <form id="login-form" class="card stack" novalidate>
           <label class="field">Sähköposti
             <input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
@@ -43,25 +45,114 @@
         </form>
       </section>
 
-      <!-- Placeholder until V2 brings the recipe list. -->
-      <section id="view-home" class="stack" hidden>
-        <div class="card stack">
-          <p>Kirjautunut: <strong id="home-user"></strong></p>
-          <p class="muted">Reseptilista tulee tähän vaiheessa V2.</p>
-        </div>
+      <!-- Recipe list (VR-03, VR-04). Filled by src/views/list.ts. -->
+      <section id="view-list" class="stack" hidden>
+        <header class="app-bar">
+          <h1>Reseptikirja</h1>
+          <a class="icon-button" href="#/asetukset" aria-label="Asetukset">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>
+          </a>
+        </header>
+        <p id="pull-indicator" class="pull-indicator muted" aria-hidden="true"></p>
+        <div id="list-notices" class="stack"></div>
+        <a class="button primary-action" href="#/uusi">+ Lisää resepti</a>
+        <ul id="recipe-list" class="recipe-list"></ul>
+      </section>
 
-        <h2>Asetukset</h2>
+      <!-- One recipe (VR-05, VR-06). Filled by src/views/recipe-view.ts. -->
+      <section id="view-recipe" class="stack" hidden>
+        <header class="app-bar">
+          <a class="back" href="#/">‹ Reseptit</a>
+          <a id="recipe-edit" class="button secondary small" href="#/">Muokkaa</a>
+        </header>
+        <article id="recipe-content" class="stack recipe"></article>
+      </section>
+
+      <!-- Add and edit (VR-08–VR-17). Filled by src/views/edit.ts. -->
+      <section id="view-edit" class="stack" hidden>
+        <header class="app-bar">
+          <button id="edit-cancel" type="button" class="link">Peruuta</button>
+          <h1 id="edit-title" class="app-bar-title"></h1>
+          <span class="app-bar-spacer"></span>
+        </header>
+        <div id="edit-notice" class="card notice stack" hidden>
+          <p id="edit-notice-text"></p>
+          <button id="edit-discard" type="button" class="secondary">Hylkää muutokset</button>
+        </div>
+        <form id="edit-form" class="stack" novalidate>
+          <div class="card stack">
+            <label class="field">Nimi
+              <input id="edit-name" type="text" maxlength="200" autocomplete="off" required />
+              <span class="field-error" data-error="title"></span>
+            </label>
+            <label class="field">Annokset
+              <input id="edit-servings" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="short" />
+              <span class="field-error" data-error="servings"></span>
+            </label>
+          </div>
+
+          <div class="card stack">
+            <label class="field">Ainekset, yksi rivi kerrallaan
+              <textarea id="edit-ingredients" rows="8" autocomplete="off" spellcheck="false" placeholder="Taikina:&#10;5 dl maitoa&#10;2 kananmunaa"></textarea>
+            </label>
+            <p class="muted">Kaksoispisteeseen päättyvä rivi on väliotsikko. Esikatselu näyttää, miten rivit luettiin: vain rivit, joilla on määrä, skaalautuvat.</p>
+            <ul id="edit-preview" class="preview"></ul>
+          </div>
+
+          <div class="card stack">
+            <label class="field">Ohje
+              <textarea id="edit-instructions" rows="8" placeholder="Tyhjä rivi aloittaa uuden vaiheen."></textarea>
+            </label>
+          </div>
+
+          <div class="card stack">
+            <span class="field-label">Tagit</span>
+            <div id="edit-tags" class="chips"></div>
+            <input id="edit-tag-input" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Kirjoita tagi ja paina rivinvaihtoa tai pilkkua" aria-label="Uusi tagi" />
+            <div id="edit-tag-suggestions" class="chips"></div>
+          </div>
+
+          <div class="card stack">
+            <label class="field">Lähde
+              <input id="edit-source" type="text" autocomplete="off" autocapitalize="none" placeholder="Kirja, sivu tai linkki (https://…)" />
+            </label>
+          </div>
+
+          <p id="edit-error" class="card alert" role="alert" hidden></p>
+          <button id="edit-save" type="button">Tallenna</button>
+          <button id="edit-delete" type="button" class="danger">Poista resepti</button>
+        </form>
+      </section>
+
+      <!-- Settings (B4): user, sign out, version. -->
+      <section id="view-settings" class="stack" hidden>
+        <header class="app-bar">
+          <a class="back" href="#/">‹ Reseptit</a>
+        </header>
+        <h1>Asetukset</h1>
         <div class="card stack">
+          <p>Kirjautunut: <strong id="settings-user"></strong></p>
           <button id="sign-out" type="button" class="secondary">Kirjaudu ulos</button>
+        </div>
+        <h2>Versio</h2>
+        <div class="card stack">
+          <p id="version" class="muted"></p>
+          <p id="sw-status" class="muted">Tarkistetaan…</p>
+          <button id="update" type="button" hidden>Uusi versio saatavilla – päivitä</button>
+          <button id="check-update" type="button" class="secondary" hidden>Tarkista päivitys</button>
+          <button id="reinstall" type="button" class="secondary" hidden>Asenna uusin versio uudelleen</button>
+          <p class="muted">Uudelleenasennus lataa sovelluksen uudelleen verkosta. Kirjautuminen ja tallentamattomat muokkaukset säilyvät.</p>
         </div>
       </section>
 
-      <h2>Versio</h2>
-      <div class="card stack">
-        <p id="version" class="muted"></p>
-        <p id="sw-status" class="muted">Tarkistetaan…</p>
-        <button id="update" type="button" hidden>Uusi versio saatavilla – päivitä</button>
-      </div>
+      <!-- Questions with two answers: delete, discard, conflict (VR-14, VR-15). -->
+      <dialog id="ask" class="ask" aria-labelledby="ask-text">
+        <div class="stack">
+          <p id="ask-text"></p>
+          <button id="ask-yes" type="button"></button>
+          <button id="ask-no" type="button" class="secondary"></button>
+        </div>
+      </dialog>
     </main>
   </body>
 </html>

@@ -9,6 +9,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0001](0001-backend-supabase.md) | Taustapalvelu: Supabase Free | Hyväksytty |
 | [0002](0002-repository-and-pwa-structure.md) | Oma repositorio ja PWA-rakenne | Hyväksytty |
 | [0003](0003-parsing-scaling-search-details.md) | Jäsennyksen, skaalauksen ja haun tarkennukset | Hyväksytty |
+| [0004](0004-editing-drafts-conflicts.md) | Muokkaus, luonnokset ja ristiriidat | Ehdotettu |
 
 ## Pohja
 
