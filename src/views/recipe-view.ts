@@ -1,6 +1,6 @@
 /**
- * One recipe (VR-05–VR-07, V6): the photo from edge to edge with the back and
- * edit buttons on it (or the initial tile when there is no photo), the name,
+ * One recipe (VR-05–VR-07, V6): the photo from edge to edge with the back,
+ * favourite (VR-24) and edit buttons on it (or the initial tile when there is no photo), the name,
  * category and tags, the time and the servings stepper with scaling, ingredients by group with the
  * amounts in their own column, numbered steps, source and who changed it
  * last. All recipe text is set as text, never HTML (TS-05).
@@ -12,7 +12,7 @@ import { scaleIngredientParts } from '../core/scale.ts';
 import { hashes } from '../router.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
 import type { StoreState } from '../state/store.ts';
-import { cookTime, recipeTile } from './cards.ts';
+import { cookTime, heartButton, keepHeartFocus, recipeTile, type Favorites } from './cards.ts';
 import { byId, element, formatTime, icon } from './dom.ts';
 
 /** Chosen servings, kept while the same recipe stays open (VR-06: never stored). */
@@ -88,7 +88,7 @@ function ingredientList(recipe: Recipe, servings: number): HTMLElement {
 }
 
 /** The full-size image (EV-05: from the device when it is there). */
-function hero(recipe: Recipe, images: ImageUrls, backHash: string): HTMLElement {
+function hero(recipe: Recipe, images: ImageUrls, backHash: string, favorites: Favorites): HTMLElement {
   const box = element('div', '', recipe.image ? 'hero' : 'hero no-photo');
   if (recipe.image) {
     const image = element('img');
@@ -107,7 +107,9 @@ function hero(recipe: Recipe, images: ImageUrls, backHash: string): HTMLElement 
     box.append(recipeTile(recipe));
   }
   const bar = element('div', '', 'hero-bar');
-  bar.append(roundLink('back', 'Takaisin', backHash), roundLink('edit', 'Muokkaa', hashes.edit(recipe.id)));
+  const actions = element('div', '', 'hero-actions');
+  actions.append(heartButton(recipe.id, favorites, 'Suosikki', 'round-button heart-round'), roundLink('edit', 'Muokkaa', hashes.edit(recipe.id)));
+  bar.append(roundLink('back', 'Takaisin', backHash), actions);
   box.append(bar);
   return box;
 }
@@ -121,16 +123,21 @@ let rendered = '';
 
 function signature(state: StoreState, id: string, recipe: Recipe | undefined, backHash: string): string {
   const names = [...state.names].map(([key, name]) => `${key}=${name}`).join(',');
-  return JSON.stringify([id, recipe?.updatedAt ?? null, recipe?.image?.imagePath ?? null, state.status, state.error, names, shown?.id === id ? shown.servings : null, backHash]);
+  const favorite = state.favorites.has(id);
+  return JSON.stringify([id, recipe?.updatedAt ?? null, recipe?.image?.imagePath ?? null, state.status, state.error, names, shown?.id === id ? shown.servings : null, backHash, favorite]);
 }
 
-/** backHash: the tab the recipe was opened from (Koti or Reseptit). */
-export function renderRecipe(state: StoreState, id: string, images: ImageUrls, backHash: string): void {
+/** backHash: the tab the recipe was opened from (Koti, Reseptit or Suosikit). */
+export function renderRecipe(state: StoreState, id: string, images: ImageUrls, backHash: string, favorites: Favorites): void {
   const content = byId('recipe-content');
   const recipe = state.recipes.get(id);
   const now = signature(state, id, recipe, backHash);
   if (now === rendered) return;
   rendered = now;
+  keepHeartFocus(content, () => draw(content, state, id, recipe, images, backHash, favorites));
+}
+
+function draw(content: HTMLElement, state: StoreState, id: string, recipe: Recipe | undefined, images: ImageUrls, backHash: string, favorites: Favorites): void {
   content.replaceChildren();
 
   if (!recipe) {
@@ -146,7 +153,7 @@ export function renderRecipe(state: StoreState, id: string, images: ImageUrls, b
   if (shown?.id !== id) shown = { id, servings: recipe.servings };
   const rerender = (servings: number): void => {
     shown = { id, servings };
-    renderRecipe(state, id, images, backHash);
+    renderRecipe(state, id, images, backHash, favorites);
   };
 
   const head = element('div', '', 'recipe-head');
@@ -157,7 +164,7 @@ export function renderRecipe(state: StoreState, id: string, images: ImageUrls, b
   const facts = servingsControl(recipe, shown.servings, rerender);
   if (recipe.totalMinutes !== null) facts.prepend(cookTime(recipe.totalMinutes)); // VR-22
   head.append(facts);
-  content.append(hero(recipe, images, backHash), head, ingredientList(recipe, shown.servings));
+  content.append(hero(recipe, images, backHash, favorites), head, ingredientList(recipe, shown.servings));
 
   const steps = instructionSteps(recipe.instructions);
   if (steps.length > 0) {

@@ -9,7 +9,7 @@ import { BENCHMARK_STEPS, sampleRecipes } from '../core/sample-recipes.ts';
 import { buildSearchIndex, searchRecipes } from '../core/search.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
 import { byId } from './dom.ts';
-import { createThumbLoader, recipeCard, type ThumbLoader } from './cards.ts';
+import { createThumbLoader, recipeCard, type Favorites, type ThumbLoader } from './cards.ts';
 
 const RECIPES = 500;
 const ROUNDS = 3;
@@ -57,6 +57,9 @@ function sampleThumbs(url: string): ImageUrls {
   };
 }
 
+/** Three test recipes in ten show a filled heart, so the hearts cost as much as on the real cards; a tap does nothing. */
+const SAMPLE_FAVORITES: Favorites = { has: (id) => id.endsWith('0') || id.endsWith('3') || id.endsWith('6'), toggle: () => undefined };
+
 export function setupSearchBenchmark(): void {
   const button = byId<HTMLButtonElement>('benchmark');
   const result = byId('benchmark-result');
@@ -96,7 +99,7 @@ export function setupSearchBenchmark(): void {
         const results = searchRecipes(index, step);
         tagChoices(recipes, step.tags); // the real list computes the tag menu on every update too
         thumbs.reset(); // as the real list does before replacing its cards
-        list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, 'grid')));
+        list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, 'grid', SAMPLE_FAVORITES)));
         void list.offsetHeight; // lay the list out now, as the browser must before drawing it
         work.push(performance.now() - start);
         await afterNextFrame();

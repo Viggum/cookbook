@@ -9,6 +9,8 @@ it.each([
   [hashes.home, { name: 'home' }],
   [hashes.list, { name: 'list' }],
   [`${hashes.list}/`, { name: 'list' }],
+  [hashes.favorites, { name: 'favorites' }],
+  ['#/suosikit', { name: 'favorites' }],
   [hashes.login, { name: 'login' }],
   [`${hashes.login}/`, { name: 'login' }],
   [hashes.newRecipe, { name: 'new' }],

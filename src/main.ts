@@ -5,6 +5,7 @@ import { APP_VERSION } from './app-version.ts';
 import { createBackend } from './backend/client.ts';
 import { checkSupabaseConfig } from './backend/config-check.ts';
 import { backendErrorMessage, MESSAGES } from './backend/errors.ts';
+import { createFavoriteApi } from './backend/favorites.ts';
 import { createImageApi } from './backend/images.ts';
 import { createRecipeApi } from './backend/recipes.ts';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.ts';
@@ -15,7 +16,9 @@ import { listDrafts } from './state/drafts.ts';
 import { createImageStore, createImageUrls, IMAGE_CACHE, openNamedCache } from './state/image-cache.ts';
 import { createStore } from './state/store.ts';
 import { byId, closeQuestion } from './views/dom.ts';
+import type { Favorites } from './views/cards.ts';
 import { closeEditor, openEditor, type EditDeps } from './views/edit.ts';
+import { renderFavorites } from './views/favorites-view.ts';
 import { renderHome } from './views/home.ts';
 import { focusListSearch, renderList, resetListFilter, setupListFilter, setupPullToRefresh, showRefreshing } from './views/list.ts';
 import { renderRecipe } from './views/recipe-view.ts';
@@ -25,6 +28,7 @@ import { createScreenWakeLock } from './views/wake-lock.ts';
 import { listDrawText, startupTimeText } from './core/startup-time.ts';
 import { readRecent, rememberRecent } from './state/preferences.ts';
 import { setupTheme } from './views/theme.ts';
+import { hideToast, showToast } from './views/toast.ts';
 
 setupTheme(); // VR-25: before anything is drawn
 
@@ -40,26 +44,30 @@ const views = {
   login: byId('view-login'),
   home: byId('view-home'),
   list: byId('view-list'),
+  favorites: byId('view-favorites'),
   recipe: byId('view-recipe'),
   edit: byId('view-edit'),
   settings: byId('view-settings'),
 };
 type ViewName = keyof typeof views;
 
-/** The tabs of the tab bar (VR-20); V9 adds Suosikit. */
-const TABS: readonly ViewName[] = ['home', 'list', 'settings'];
+/** The tabs of the tab bar (VR-20). */
+const TABS: readonly ViewName[] = ['home', 'list', 'favorites', 'settings'];
+/** The tabs with recipe cards: a recipe opened from one returns to it, and its scroll position is kept. */
+type CardTab = 'home' | 'list' | 'favorites';
+const isCardTab = (name: ViewName): name is CardTab => name === 'home' || name === 'list' || name === 'favorites';
 const tabLinks = [...document.querySelectorAll<HTMLAnchorElement>('#tabbar a[data-tab]')];
 
 let current: ViewName = 'loading';
-/** Where Koti and Reseptit were scrolled when left (HS-09: back from a recipe returns there). */
+/** Where Koti, Reseptit and Suosikit were scrolled when left (HS-09: back from a recipe returns there). */
 const scrolls = new Map<ViewName, number>();
 /** The tab a recipe was opened from: its back button and the form's Peruuta return there. */
-let lastTab: 'home' | 'list' = 'home';
-const tabHash = (): string => (lastTab === 'list' ? hashes.list : hashes.home);
+let lastTab: CardTab = 'home';
+const tabHash = (): string => (lastTab === 'list' ? hashes.list : lastTab === 'favorites' ? hashes.favorites : hashes.home);
 
 function show(name: ViewName): void {
   if (name === current) return;
-  if (current === 'home' || current === 'list') scrolls.set(current, window.scrollY);
+  if (isCardTab(current)) scrolls.set(current, window.scrollY);
   for (const [key, view] of Object.entries(views)) view.hidden = key !== name;
   current = name;
   screenLock.setWanted(name === 'recipe'); // VR-07
@@ -71,9 +79,9 @@ function show(name: ViewName): void {
     if (link.dataset.tab === name) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (name === 'home' || name === 'list') lastTab = name;
-  else showRefreshing(false); // "Päivitetään…" belongs to Koti and Reseptit (it sits above the views)
-  // Back to Koti or Reseptit returns to where it was; any other view opens at its top.
+  if (isCardTab(name)) lastTab = name;
+  else showRefreshing(false); // "Päivitetään…" belongs to the card tabs (it sits above the views)
+  // Back to a card tab returns to where it was; any other view opens at its top.
   window.scrollTo(0, scrolls.get(name) ?? 0);
 }
 
@@ -93,7 +101,8 @@ function startApp(backend: SupabaseClient): void {
   const loginError = byId('login-error');
   const submit = byId<HTMLButtonElement>('login-submit');
   const api = createRecipeApi(backend);
-  const store = createStore(api);
+  const favoriteApi = createFavoriteApi(backend);
+  const store = createStore(api, favoriteApi);
   const images = createImageApi(backend);
   const imageStore = createImageStore(openNamedCache(IMAGE_CACHE), (path) => images.download(path));
   // EV-05: every thumbnail of the list stays in memory; full-size images only a few at a time.
@@ -117,6 +126,12 @@ function startApp(backend: SupabaseClient): void {
   /** EV-02: how long the Reseptit tab took to draw its cards the first time (decision 0009). */
   let listDraw: { ms: number; recipes: number } | null = null;
   let listDrawPending = false;
+  /** VR-24: the hearts show the store's favourites; a failed save returns the heart and says why. */
+  const favorites: Favorites = {
+    has: (id) => store.state().favorites.has(id),
+    toggle: (id) =>
+      void store.toggleFavorite(id).catch((error: unknown) => showToast(`Suosikkia ei tallennettu. ${error instanceof Error ? error.message : String(error)}`)),
+  };
   /** VR-21: the recipe last recorded as viewed, so a background refresh does not record it again. */
   let viewed: string | null = null;
 
@@ -158,7 +173,7 @@ function startApp(backend: SupabaseClient): void {
     if ((route.name !== 'home' && route.name !== 'list') || state.error !== null) measureStartup = false;
     switch (route.name) {
       case 'home':
-        renderHome(state, listDrafts(localStorage), readRecent(localStorage), { refresh, thumbs });
+        renderHome(state, listDrafts(localStorage), readRecent(localStorage), { refresh, thumbs, favorites });
         showRefreshing(state.refreshing);
         show('home');
         timeStartup(state);
@@ -167,7 +182,7 @@ function startApp(backend: SupabaseClient): void {
         // EV-02 (decision 0009): the first drawing of all the cards is timed once per app run.
         const timeDraw = listDraw === null && !listDrawPending && state.status === 'ready' && state.error === null;
         const drawStart = performance.now();
-        renderList(state, listDrafts(localStorage), { refresh, thumbs });
+        renderList(state, listDrafts(localStorage), { refresh, thumbs, favorites });
         showRefreshing(state.refreshing);
         show('list');
         timeStartup(state);
@@ -178,8 +193,13 @@ function startApp(backend: SupabaseClient): void {
         }
         break;
       }
+      case 'favorites':
+        renderFavorites(state, listDrafts(localStorage), { refresh, thumbs, favorites });
+        showRefreshing(state.refreshing);
+        show('favorites');
+        break;
       case 'recipe':
-        renderRecipe(state, route.id, fullImages, tabHash());
+        renderRecipe(state, route.id, fullImages, tabHash(), favorites);
         show('recipe');
         if (viewed !== route.id && state.recipes.has(route.id)) {
           viewed = route.id;
@@ -195,7 +215,7 @@ function startApp(backend: SupabaseClient): void {
         if (openEditor(route.id, editDeps, store)) {
           show('edit');
         } else {
-          renderRecipe(state, route.id, fullImages, tabHash()); // still loading, or not found
+          renderRecipe(state, route.id, fullImages, tabHash(), favorites); // still loading, or not found
           show('recipe');
         }
         break;
@@ -248,6 +268,7 @@ function startApp(backend: SupabaseClient): void {
       fullImages.clear();
       resetListFilter();
       resetBackup();
+      hideToast();
       scrolls.clear();
       measureStartup = false;
     }
@@ -263,7 +284,7 @@ function startApp(backend: SupabaseClient): void {
     if (document.visibilityState === 'visible' && signedInEmail !== null) refresh();
   });
   // Not while the filter sheet or a question is open: the sheet scrolls on its own (review V6).
-  const pullActive = (): boolean => signedInEmail !== null && (current === 'home' || current === 'list') && document.querySelector('dialog[open]') === null;
+  const pullActive = (): boolean => signedInEmail !== null && isCardTab(current) && document.querySelector('dialog[open]') === null;
   setupPullToRefresh(pullActive, refresh);
   setupListFilter();
   // The home view's search field opens Reseptit with the keyboard: the focus must happen within the tap (iOS).
@@ -282,8 +303,11 @@ function startApp(backend: SupabaseClient): void {
   }
   setupSearchBenchmark();
   setupBackup({
-    exportDeps: { api, image: (path) => imageStore.blob(path), appVersion: APP_VERSION },
-    restoreDeps: () => (signedInUserId === null ? null : { api, images, currentUserId: signedInUserId }),
+    exportDeps: () =>
+      signedInUserId === null
+        ? null
+        : { api, image: (path) => imageStore.blob(path), appVersion: APP_VERSION, favorites: favoriteApi, currentUserId: signedInUserId },
+    restoreDeps: () => (signedInUserId === null ? null : { api, images, favorites: favoriteApi, currentUserId: signedInUserId }),
     refresh,
   });
 

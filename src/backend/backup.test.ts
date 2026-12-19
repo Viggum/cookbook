@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BackupFormatError, readBackupZip } from '../core/backup.ts';
+import { BackupFormatError, readBackupZip, writeBackupZip, type BackupJson } from '../core/backup.ts';
 import { imageFilesFor, type ImageFiles } from '../core/images.ts';
 import { parseIngredients } from '../core/ingredients.ts';
 import type { Recipe } from '../core/recipe.ts';
@@ -38,13 +38,25 @@ function recipe(id: string, image: ImageFiles | null = null, title = `Resepti ${
   };
 }
 
-/** One Supabase project in memory: rows, members and image files; `log` records writes in order. */
-function fakeProject(members: Map<string, string>, rows: Recipe[] = [], files = new Map<string, Uint8Array>()) {
+/**
+ * One Supabase project in memory: rows, members, image files and the favourites
+ * of the signed-in user (the first member); `log` records writes in order.
+ */
+function fakeProject(members: Map<string, string>, rows: Recipe[] = [], files = new Map<string, Uint8Array>(), favorites = new Set<string>()) {
   const stored = new Map(rows.map((r) => [r.id, r]));
   const log: string[] = [];
   let failRestoreOf: string | null = null;
+  let failFavorites = false;
+  const currentUserId = [...members.keys()][0] ?? U1;
   const deps: RestoreDeps = {
-    currentUserId: [...members.keys()][0]!,
+    currentUserId,
+    favorites: {
+      add: async (id) => {
+        log.push(`favorite ${id}`);
+        if (failFavorites) throw new Error(MESSAGES.unreachable);
+        favorites.add(id);
+      },
+    },
     api: {
       loadAll: async () => [...stored.values()],
       loadMemberNames: async () => members,
@@ -80,11 +92,22 @@ function fakeProject(members: Map<string, string>, rows: Recipe[] = [], files = 
       return new Blob([bytes as Uint8Array<ArrayBuffer>]);
     },
     appVersion: '0.5.0',
+    favorites: { load: async () => [...favorites] },
+    currentUserId,
   };
-  return { deps, exportDeps, stored, files, log, failRestore: (id: string | null) => (failRestoreOf = id) };
+  return {
+    deps,
+    exportDeps,
+    stored,
+    files,
+    favorites,
+    log,
+    failRestore: (id: string | null) => (failRestoreOf = id),
+    failFavorites: () => (failFavorites = true),
+  };
 }
 
-/** The original project: two members, three recipes, two of them with an image. */
+/** The original project: two members, three recipes, two of them with an image; Anna (U1) has marked R1 and R2. */
 function source() {
   const img1 = imageFilesFor(R1, IMG1);
   const img3 = imageFilesFor(R3, IMG3);
@@ -98,7 +121,7 @@ function source() {
     [U1, 'Anna'],
     [U2, 'Ville'],
   ]);
-  return fakeProject(members, [recipe(R1, img1), recipe(R2), recipe(R3, img3)], files);
+  return fakeProject(members, [recipe(R1, img1), recipe(R2), recipe(R3, img3)], files, new Set([R1, R2]));
 }
 
 async function backupOf(project: ReturnType<typeof source>): Promise<Uint8Array> {
@@ -135,7 +158,7 @@ describe('restore (VR-18, decision 0007)', () => {
     const plan = await planRestore(target.deps, await backupOf(original));
     expect(plan).toMatchObject({ total: 3, invalid: 0 });
     const result = await runRestore(target.deps, plan, () => undefined);
-    expect(result).toEqual({ restored: 3, withoutImage: 0, error: null });
+    expect(result).toEqual({ restored: 3, withoutImage: 0, favorites: 2, favoritesFailed: 0, error: null });
     const expected = [...original.stored.values()].map((r) => ({ ...r, createdBy: N1, updatedBy: N2 }));
     expect([...target.stored.values()]).toEqual(expected);
     expect(target.files).toEqual(original.files);
@@ -150,7 +173,7 @@ describe('restore (VR-18, decision 0007)', () => {
     const plan = await planRestore(original.deps, bytes);
     expect(plan.missing.map((r) => r.id)).toEqual([R2]);
     await runRestore(original.deps, plan, () => undefined);
-    expect(original.log).toEqual([`row ${R2}`]);
+    expect(original.log).toEqual([`row ${R2}`, `favorite ${R2}`]);
     expect(original.stored.get(R1)!.title).toBe('Muokattu');
     expect(original.stored.get(R2)).toEqual(recipe(R2));
   });
@@ -158,7 +181,7 @@ describe('restore (VR-18, decision 0007)', () => {
   it('stores the image files before the row (EV-01)', async () => {
     const target = fakeProject(new Map([[U1, 'Anna']]));
     await runRestore(target.deps, await planRestore(target.deps, await backupOf(source())), () => undefined);
-    expect(target.log).toEqual([`files ${R1}/${IMG1}.jpg`, `row ${R1}`, `row ${R2}`, `files ${R3}/${IMG3}.jpg`, `row ${R3}`]);
+    expect(target.log).toEqual([`files ${R1}/${IMG1}.jpg`, `row ${R1}`, `favorite ${R1}`, `row ${R2}`, `favorite ${R2}`, `files ${R3}/${IMG3}.jpg`, `row ${R3}`]);
   });
 
   it('stops at the first failure, removes the files of the failed row, and continues when restored again', async () => {
@@ -166,14 +189,14 @@ describe('restore (VR-18, decision 0007)', () => {
     const bytes = await backupOf(source());
     target.failRestore(R3);
     const first = await runRestore(target.deps, await planRestore(target.deps, bytes), () => undefined);
-    expect(first).toEqual({ restored: 2, withoutImage: 0, error: `"Resepti dddd": ${MESSAGES.unreachable}` });
+    expect(first).toEqual({ restored: 2, withoutImage: 0, favorites: 2, favoritesFailed: 0, error: `"Resepti dddd": ${MESSAGES.unreachable}` });
     expect(target.log.slice(-2)).toEqual([`row ${R3}`, `remove ${R3}/${IMG3}.jpg`]);
     expect([...target.files.keys()].some((path) => path.startsWith(R3))).toBe(false);
 
     target.failRestore(null);
     const again = await planRestore(target.deps, bytes);
     expect(again.missing.map((r) => r.id)).toEqual([R3]);
-    expect(await runRestore(target.deps, again, () => undefined)).toEqual({ restored: 1, withoutImage: 0, error: null });
+    expect(await runRestore(target.deps, again, () => undefined)).toEqual({ restored: 1, withoutImage: 0, favorites: 0, favoritesFailed: 0, error: null });
     expect(target.stored.size).toBe(3);
   });
 
@@ -196,7 +219,7 @@ describe('restore (VR-18, decision 0007)', () => {
     const bytes = await backupOf(original);
     const target = fakeProject(new Map([[U1, 'Anna']]));
     const result = await runRestore(target.deps, await planRestore(target.deps, bytes), () => undefined);
-    expect(result).toEqual({ restored: 3, withoutImage: 1, error: null });
+    expect(result).toEqual({ restored: 3, withoutImage: 1, favorites: 2, favoritesFailed: 0, error: null });
     expect(target.stored.get(R3)!.image).toBeNull();
     expect(target.stored.get(R1)!.image).toEqual(imageFilesFor(R1, IMG1));
   });
@@ -204,5 +227,58 @@ describe('restore (VR-18, decision 0007)', () => {
   it('refuses a file that is not a backup before reading the database', async () => {
     const target = fakeProject(new Map([[U1, 'Anna']]));
     await expect(planRestore(target.deps, new Uint8Array([1, 2, 3]))).rejects.toThrow(BackupFormatError);
+  });
+});
+
+describe('favourites in the backup (VR-24, decision 0012)', () => {
+  it('the file holds the favourites of the user who made it, with their user id', async () => {
+    const contents = readBackupZip(await backupOf(source()));
+    expect(contents.json).toMatchObject({ version: 3, exported_by: U1, favorites: [R1, R2] });
+  });
+
+  it('gives the favourites back with the recipes into a new project, to the member with the same name', async () => {
+    const target = fakeProject(new Map([[N1, 'Anna'], [N2, 'Ville']]));
+    const plan = await planRestore(target.deps, await backupOf(source()));
+    expect(plan).toMatchObject({ favorites: new Set([R1, R2]), othersFavorites: false });
+    await runRestore(target.deps, plan, () => undefined);
+    expect(target.favorites).toEqual(new Set([R1, R2]));
+  });
+
+  it('gives back the heart of a deleted recipe, but not of a recipe still stored (its heart is the present choice)', async () => {
+    const original = source();
+    const bytes = await backupOf(original);
+    original.stored.delete(R2);
+    original.favorites.clear(); // R1 unmarked since; R2 went with its recipe
+    const plan = await planRestore(original.deps, bytes);
+    expect(plan.favorites).toEqual(new Set([R2]));
+    await runRestore(original.deps, plan, () => undefined);
+    expect(original.favorites).toEqual(new Set([R2]));
+  });
+
+  it('never gives the other member the favourites of a file someone else made', async () => {
+    const target = fakeProject(new Map([[N2, 'Ville'], [N1, 'Anna']])); // Ville restores Anna's file
+    const plan = await planRestore(target.deps, await backupOf(source()));
+    expect(plan).toMatchObject({ favorites: new Set(), othersFavorites: true });
+    const result = await runRestore(target.deps, plan, () => undefined);
+    expect(result).toMatchObject({ restored: 3, favorites: 0 });
+    expect(target.favorites.size).toBe(0);
+    expect(target.log.some((line) => line.startsWith('favorite'))).toBe(false);
+  });
+
+  it('restores the recipes although a favourite cannot be stored, and counts it', async () => {
+    const target = fakeProject(new Map([[U1, 'Anna']]));
+    target.failFavorites();
+    const result = await runRestore(target.deps, await planRestore(target.deps, await backupOf(source())), () => undefined);
+    expect(result).toEqual({ restored: 3, withoutImage: 0, favorites: 0, favoritesFailed: 2, error: null });
+  });
+
+  it('restores a file made before V9 without favourites', async () => {
+    const original = source();
+    const contents = readBackupZip(await backupOf(original));
+    const { exported_by: _by, favorites: _favorites, ...v2 } = contents.json as Record<string, unknown>;
+    const target = fakeProject(new Map([[U1, 'Anna']]));
+    const plan = await planRestore(target.deps, writeBackupZip({ ...v2, version: 2 } as unknown as BackupJson, contents.images));
+    expect(plan).toMatchObject({ favorites: new Set(), othersFavorites: false });
+    expect(await runRestore(target.deps, plan, () => undefined)).toMatchObject({ restored: 3, favorites: 0 });
   });
 });

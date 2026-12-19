@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# B6 "Rekisteröityminen on estetty" ja "Ulkopuolinen ei näe tietoja" (TS-01–TS-03).
-# Kysyy Supabasen rajapinnalta sovelluksen ohi, ettei kukaan muu kuin jäsen saa
-# reseptejä tai kuvia. Ohje: docs/DEVELOPMENT.md, V5:n hyväksymistesti, kohta 8.
+# B6 "Rekisteröityminen on estetty" ja "Ulkopuolinen ei näe tietoja" (TS-01–TS-03)
+# sekä V9:n suosikit (VR-24): kysyy Supabasen rajapinnalta sovelluksen ohi, ettei
+# kukaan muu kuin jäsen saa reseptejä tai kuvia, eikä jäsen näe tai muuta toisen
+# jäsenen suosikkeja. Ohje: docs/DEVELOPMENT.md, V5:n hyväksymistesti, kohta 8,
+# ja V9:n hyväksymistesti.
 #
 # Aja Git Bashissa repositorion juuresta:  bash tools/access-check.sh
 # Projektin osoite ja julkinen avain luetaan tiedostosta src/config.ts.
@@ -52,6 +54,18 @@ rest() { # $1 = token (tyhjä = kirjautumaton), $2 = polku
   if [ -n "$1" ]; then curl -s "$URL/rest/v1/$2" -H "apikey: $KEY" -H "Authorization: Bearer $1"
   else curl -s "$URL/rest/v1/$2" -H "apikey: $KEY"; fi
 }
+# Kirjoitus palauttaa muuttuneet rivit, joten tyhjä [] tarkoittaa, ettei mikään muuttunut.
+rest_write() { # $1 = token, $2 = POST/PATCH/DELETE, $3 = polku, $4 = JSON (tyhjä = ei runkoa)
+  if [ -n "$4" ]; then
+    curl -s -X "$2" "$URL/rest/v1/$3" -H "apikey: $KEY" -H "Authorization: Bearer $1" \
+      -H "Content-Type: application/json" -H "Prefer: return=representation" -d "$4"
+  else
+    curl -s -X "$2" "$URL/rest/v1/$3" -H "apikey: $KEY" -H "Authorization: Bearer $1" -H "Prefer: return=representation"
+  fi
+}
+user_id() { # $1 = token → kirjautuneen käyttäjän tunniste
+  curl -s "$URL/auth/v1/user" -H "apikey: $KEY" -H "Authorization: Bearer $1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4
+}
 image_status() { # $1 = token (tyhjä = kirjautumaton), $2 = polku → HTTP-tila
   if [ -n "$1" ]; then curl -s -o /dev/null -w "%{http_code}" "$URL/storage/v1/object/$2" -H "apikey: $KEY" -H "Authorization: Bearer $1"
   else curl -s -o /dev/null -w "%{http_code}" "$URL/storage/v1/object/$2" -H "apikey: $KEY"; fi
@@ -68,6 +82,11 @@ read -r -p "Oma sähköposti (jäsen): " member_email
 read -r -s -p "Oma salasana: " member_password; echo
 read -r -p "Testitunnuksen sähköposti (EI jäsen): " test_email
 read -r -s -p "Testitunnuksen salasana: " test_password; echo
+echo "Suosikkien tarkistus on vahvin, kun toinen jäsen kirjautuu myös (hänellä pitää olla"
+echo "vähintään yksi suosikki). Toinen jäsen voi kirjoittaa salasanansa itse. Enter ohittaa."
+read -r -p "Toisen jäsenen sähköposti (Enter = ohita): " second_email
+second_password=""
+[ -n "$second_email" ] && { read -r -s -p "Toisen jäsenen salasana: " second_password; echo; }
 echo
 
 # --- Vertailu: jäsen saa tiedot, joten alla olevat kiellot eivät johdu väärästä kyselystä.
@@ -87,6 +106,50 @@ else
   status=$(image_status "$member" "recipe-images/$image_path")
   [ "$status" = 200 ] && result 0 "Vertailu: jäsen saa kuvan" || result 1 "Vertailu: jäsen saa kuvan" "HTTP $status"
   expect "Vertailu: jäsen näkee kuvakansion" "$(image_list "$member" "$folder/")" '"name"'
+fi
+
+# --- VR-24: suosikit ovat jokaisen omia (SQL 005). Toisen jäsenen tunniste luetaan jäsenluettelosta.
+member_id=$(user_id "$member")
+other_id=$(rest "$member" "members?select=user_id" | grep -o '"user_id":"[^"]*"' | cut -d'"' -f4 | grep -v "^$member_id$" | head -1)
+recipe_id=$(rest "$member" "recipes?select=id&limit=1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+second=""
+if [ -n "$second_email" ]; then
+  second=$(sign_in "$second_email" "$second_password")
+  unset second_password
+  [ -z "$second" ] && result 1 "Toisen jäsenen kirjautuminen (tarkista sähköposti ja salasana)" "ei access tokenia"
+fi
+if [ -z "$member_id" ] || [ -z "$other_id" ] || [ -z "$recipe_id" ]; then
+  result 1 "Suosikkien tarkistus: oma tunniste, toinen jäsen ja yksi resepti löytyvät" "oma: ${member_id:-?}, toinen: ${other_id:-?}, resepti: ${recipe_id:-?}"
+else
+  answer=$(rest "$member" "favorites?select=recipe_id")
+  case "$answer" in '['*) result 0 "Vertailu: jäsen saa omat suosikkinsa" ;; *) result 1 "Vertailu: jäsen saa omat suosikkinsa (onko SQL 005 ajettu?)" "$answer" ;; esac
+  second_count=""
+  if [ -n "$second" ]; then
+    [ "$(user_id "$second")" = "$other_id" ] && result 0 "Toinen jäsen on jäsenluettelon toinen käyttäjä" ||
+      result 1 "Toinen jäsen on jäsenluettelon toinen käyttäjä (kirjauduitko kahdesti samalla tunnuksella?)" "$(user_id "$second")"
+    second_rows=$(rest "$second" "favorites?select=recipe_id")
+    second_count=$(printf '%s' "$second_rows" | grep -o '"recipe_id"' | wc -l | tr -d ' ')
+    # The delete attempt below targets a favourite the other member really has.
+    second_recipe=$(printf '%s' "$second_rows" | grep -o '"recipe_id":"[^"]*"' | head -1 | cut -d'"' -f4)
+    [ -n "$second_recipe" ] && recipe_id=$second_recipe
+    [ "$second_count" -gt 0 ] && result 0 "Vertailu: toisella jäsenellä on $second_count suosikkia" ||
+      result 1 "Vertailu: toisella jäsenellä on suosikki (merkitse sovelluksessa yksi ja aja uudelleen)" "0 suosikkia"
+  fi
+  answer=$(rest "$member" "favorites?select=user_id&user_id=neq.$member_id")
+  [ "$answer" = "[]" ] && result 0 "Jäsen ei näe toisen suosikkeja ([])" || result 1 "Jäsen ei näe toisen suosikkeja ([])" "$answer"
+  expect "Jäsen ei voi lisätä suosikkia toisen nimiin (42501)" \
+    "$(rest_write "$member" POST "favorites" "{\"user_id\":\"$other_id\",\"recipe_id\":\"$recipe_id\"}")" "42501"
+  expect "Suosikkia ei voi muuttaa (42501)" \
+    "$(rest_write "$member" PATCH "favorites?user_id=eq.$other_id" "{\"user_id\":\"$member_id\"}")" "42501"
+  # One recipe only: if the rule were broken, at most one of the other member's favourites would go.
+  refused_rows "Jäsen ei voi poistaa toisen suosikkia" "$(rest_write "$member" DELETE "favorites?user_id=eq.$other_id&recipe_id=eq.$recipe_id" "")"
+  [ -z "$second" ] && echo "       (Toinen jäsen ei kirjautunut: näkymättömyys ja poisto todistavat vain, jos hänellä on suosikki. Tarkista se hänen puhelimestaan.)"
+  if [ -n "$second_count" ]; then
+    after=$(rest "$second" "favorites?select=recipe_id" | grep -o '"recipe_id"' | wc -l | tr -d ' ')
+    [ "$after" = "$second_count" ] && result 0 "Toisen jäsenen suosikit ennallaan ($after)" ||
+      result 1 "Toisen jäsenen suosikit ennallaan" "ennen $second_count, jälkeen $after"
+  fi
+  expect "Kirjautumaton ei saa suosikkeja (42501)" "$(rest "" "favorites?select=recipe_id")" "42501"
 fi
 
 # --- TS-01: uutta tiliä ei voi luoda. Testitunnus on jo olemassa, joten tiliä ei synny missään tapauksessa.
@@ -112,6 +175,11 @@ else
   [ "$answer" = "[]" ] && result 0 "Testitunnus ei saa reseptejä ([])" || result 1 "Testitunnus ei saa reseptejä ([])" "$answer"
   answer=$(rest "$outsider" "members?select=user_id")
   [ "$answer" = "[]" ] && result 0 "Testitunnus ei näe jäsenluetteloa ([])" || result 1 "Testitunnus ei näe jäsenluetteloa ([])" "$answer"
+  answer=$(rest "$outsider" "favorites?select=recipe_id")
+  [ "$answer" = "[]" ] && result 0 "Testitunnus ei näe suosikkeja ([])" || result 1 "Testitunnus ei näe suosikkeja ([])" "$answer"
+  if [ -n "$recipe_id" ]; then
+    expect "Testitunnus ei voi lisätä suosikkia (42501)" "$(rest_write "$outsider" POST "favorites" "{\"recipe_id\":\"$recipe_id\"}")" "42501"
+  fi
   if [ -n "$image_path" ]; then
     refused_status "Testitunnus ei saa kuvaa" "$(image_status "$outsider" "recipe-images/$image_path")"
     refused_rows "Testitunnus ei näe kuvakansiota" "$(image_list "$outsider" "$folder/")"

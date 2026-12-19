@@ -8,7 +8,8 @@ import { backupFileName, formatFileSize } from '../core/backup.ts';
 import { ask, byId } from './dom.ts';
 
 export interface BackupViewDeps {
-  exportDeps: ExportDeps;
+  /** null when no one is signed in. */
+  exportDeps: () => ExportDeps | null;
   restoreDeps: () => RestoreDeps | null;
   /** Loads the list again after a restore. */
   refresh: () => void;
@@ -18,10 +19,19 @@ const recipesText = (n: number): string => (n === 1 ? '1 resepti' : `${n} resept
 const imagesText = (n: number): string => (n === 1 ? '1 kuva' : `${n} kuvaa`);
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** The status line after a restore. */
-export function restoreResultText(result: RestoreResult, total: number): string {
+/** The status line after a restore; othersFavorites: the file holds another user's favourites (not restored, decision 0012). */
+export function restoreResultText(result: RestoreResult, total: number, othersFavorites = false): string {
   const parts = [result.error === null ? `Palautettiin ${recipesText(result.restored)}.` : `Palautettiin ${result.restored}/${total} reseptiä.`];
   if (result.withoutImage > 0) parts.push(`${recipesText(result.withoutImage)} palautettiin ilman kuvaa, koska kuva puuttui tiedostosta.`);
+  if (result.favorites > 0) parts.push(`Suosikkeihisi palautettiin ${recipesText(result.favorites)}.`);
+  if (result.favoritesFailed > 0) {
+    parts.push(
+      result.favoritesFailed === 1
+        ? '1 suosikki jäi palauttamatta; merkitse se uudelleen sydämellä.'
+        : `${result.favoritesFailed} suosikkia jäi palauttamatta; merkitse ne uudelleen sydämellä.`,
+    );
+  }
+  if (othersFavorites) parts.push('Tiedoston suosikit ovat sen tehneen käyttäjän, joten niitä ei palautettu sinulle.');
   if (result.error !== null) parts.push(`Palautus keskeytyi: ${result.error} Palauta sama tiedosto uudelleen; jo palautetut ohitetaan.`);
   return parts.join(' ');
 }
@@ -75,13 +85,15 @@ export function setupBackup(deps: BackupViewDeps): void {
   };
 
   make.addEventListener('click', () => {
+    const exportDeps = deps.exportDeps();
+    if (exportDeps === null) return;
     const started = ++generation;
     file = null;
     save.hidden = true;
     setBusy(true);
     status.textContent = 'Luetaan reseptejä…';
     const now = new Date();
-    exportBackup(deps.exportDeps, now, (done, total) => {
+    exportBackup(exportDeps, now, (done, total) => {
       if (started === generation && total > 0) status.textContent = `Haetaan kuvia ${done}/${total}…`;
     })
       .then((result) => {
@@ -130,7 +142,7 @@ export function setupBackup(deps: BackupViewDeps): void {
           if (current()) status.textContent = `Palautetaan ${done}/${total}…`;
         });
         if (!current()) return;
-        status.textContent = restoreResultText(result, plan.missing.length);
+        status.textContent = restoreResultText(result, plan.missing.length, plan.othersFavorites);
         if (result.restored > 0) deps.refresh();
       } catch (error) {
         if (current()) status.textContent = `Palautus ei onnistunut: ${messageOf(error)}`;

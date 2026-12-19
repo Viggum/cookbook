@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8 hyväksytty, 0.8.1)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 toteutettu, 0.9.0, ei julkaistu)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8 hyväksytty, 0.8.1)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1) |
-| **Seuraava vaihe** | V9 käyttäjän luvalla; V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 toteutettu (0.9.0), odottaa SQL 005:tä, julkaisua ja iPhone-testiä |
+| **Seuraava vaihe** | V9: käyttäjä ajaa SQL 005:n, julkaisu käyttäjän luvalla, iPhone-testi; V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -29,7 +29,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
 | V7 | Lomake | ✅ | 19.12.2026 |
 | V8 | Valmistusaika ja kategoriat | ✅ | 19.12.2026 |
-| V9 | Suosikit | ⏳ | – |
+| V9 | Suosikit | 🟡 | – |
 
 ## Vaiheiden tarkistuslistat
 
@@ -140,7 +140,7 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Vaatimukset (A2, A3, VR-03, VR-08, VR-20–VR-25, A5, HS-10), suunnitelma (B3 SQL 004–005 luonnoksina, B4, B5) ja päätös 0008 päivitetty
 - [x] V7 Lomake (hyväksytty 19.12.2026, ks. alla)
 - [x] V8 Valmistusaika ja kategoriat (hyväksytty 19.12.2026, ks. alla)
-- [ ] V9 Suosikit
+- [ ] V9 Suosikit (toteutettu, ks. alla)
 
 ### V6 Ulkoasu ja navigaatio
 
@@ -207,6 +207,27 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Päätös 0011 hyväksytty 19.12.2026
 - [x] Käyttäjän hyväksyntä 19.12.2026 (versio 0.8.1)
 
+### V9 Suosikit
+
+- [x] SQL `supabase/migrations/005_favorites.sql`: taulu `favorites (user_id, recipe_id, created_at)`, sääntö `favorites_own` (jäsen ja oma rivi, `using` ja `with check`), oikeudet vain `select`, `insert`, `delete` roolille `authenticated`, ei mitään roolille `anon`; poistettu resepti poistaa suosikit (`on delete cascade`)
+- [x] Rajapinta (`src/backend/favorites.ts`): sovellus lähettää vain `recipe_id`:n eikä koskaan nimeä käyttäjää; jo olemassa oleva (23505) ja jo poistettu luetaan onnistumisiksi, poistettu resepti (23503) omalla ilmoituksellaan
+- [x] Tila (`src/state/store.ts`): suosikit ladataan reseptien kanssa; napautus näkyy heti, saman reseptin napautukset tallennetaan jonossa (viimeinen voimaan), virhe palauttaa sydämen; taustalataus ei kumoa tallennusta; uloskirjautuminen tyhjentää
+- [x] Sydän korteissa (ruudukko: kuvan kulmassa, lista: rivin lopussa) ja reseptinäkymän kuvan päällä; vaihtopainike `aria-pressed`, nimi "Suosikki: <nimi>"; linkin vieressä, ei sisällä; kohdistus säilyy uudelleenpiirrossa (`src/views/cards.ts`, `src/views/recipe-view.ts`)
+- [x] Suosikit-välilehti `#/suosikit` alavalikossa kolmantena (`src/views/favorites-view.ts`, `index.html`, `src/main.ts`): ruudukko A–Ö (`src/core/favorites.ts`), johdanto ja tyhjän tilan ohje, paluu ja vierityskohta, vedä alas; Koti: Suosikkisi ensimmäisenä vaakarivinä ja Kaikki-linkki (`src/views/home.ts`)
+- [x] Tallennusvirheen ilmoitus ruudun alareunassa 6 s (`src/views/toast.ts`)
+- [x] Varmuuskopion muoto 3: `exported_by` ja viejän suosikit; palautus antaa sydämen vain viejälle itselleen (tunniste tai sama näyttönimi, ei koskaan oletuksena palauttajalle) ja vain palautettaville resepteille; suosikin virhe ei keskeytä; muodot 1–2 luetaan (`src/core/backup.ts`, `src/backend/backup.ts`, `src/views/backup-view.ts`)
+- [x] `tools/access-check.sh`: jäsen ei näe, lisää toisen nimiin, muuta eikä poista toisen suosikkeja; kirjautumaton ja testitunnus eivät saa suosikkeja; valinnainen toisen jäsenen kirjautuminen todentaa, että toisella on suosikkeja ja ne ovat ennallaan
+- [x] Versio 0.9.0
+- [x] **T:** typecheck, 542/542 testiä (31 uutta) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 8 tilapäisellä rikkomisella (latauksen ja tallennuksen kilpa, jono, virheen palautus, 23505, omistajan oletus, vain palautettavien reseptien suosikit, tiedoston suosikkisuodatus, A–Ö); yksi rikkominen jäi aluksi kiinni jäämättä (päällekkäinen suodatus), ja testiin lisättiin suunnitelman tarkistus
+- [x] **T** (selain): tilapäinen esikatselusivu oikealla `main.ts`:llä ja muistissa toimivalla valepalvelimella (Edge headless, 390 × 844 mobiilina, poistettu). 23/23 (katselmoinnin jälkeen 25/25) automaattista tarkistusta: alavalikko, Kodin suosikit omat ja A–Ö karusellina, Kaikki-linkki, sydämet ja niiden tila, sydän linkin vieressä, ei sivuttaisvuotoa, napautus näkyy heti ja tallentuu, kohdistus säilyy, listarivin sydän, Suosikit-välilehti ja kortin poistuminen, reseptinäkymän sydän ja paluu Suosikkeihin, virhe palauttaa sydämen ja näyttää ilmoituksen, kaksi nopeaa napautusta, tyhjä tila, ei pyyntöjä sivun ulkopuolelle. Kyky kaatua: 2 tilapäistä rikkomista (kohdistuksen säilytys pois, sydän linkin sisään) jäivät kiinni. Ruutukaappaukset vaaleana ja tummana (Koti, Reseptit ruudukkona ja listana, Suosikit, tyhjä, resepti, ilmoitus). Ei ajettu oikeaa Supabasea vasten (SQL 005, RLS) eikä Safarissa
+- [x] Päätös 0012 (ehdotettu); `docs/DEVELOPMENT.md`: SQL 005 asetuksiin, V9:n hyväksymistesti (13 kohtaa), varmuuskopion muoto 3, skriptin kuvaus; B3, päätös 0011 (kohta 10) ja README päivitetty
+- [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: skriptin poistoyritys rajattu yhteen reseptiin (toisen suosikkiin, jos hän kirjautui), ja ilman toista jäsentä huomautus koskee myös poistoa; riskit ohjeeseen; kohdistus siirtyy poistuneen kortin paikalle tulleeseen sydämeen (Suosikit, Kodin suosikkirivi); päätöksen 0012 ja yhden testin sanamuoto korjattu. **T** korjausten jälkeen: typecheck, 542/542, selaintarkistus 25/25 (2 uutta kohdistustarkistusta kaatuvat ilman korjausta). Avoinna käyttäjälle: VR-24:n tulkinta (varmuuskopiossa vain sen tekijän suosikit, koska kukin näkee vain omansa), hyväksytään päätöksen 0012 yhteydessä
+- [x] **Käyttäjä:** SQL 005 ajettu SQL-editorissa ennen julkaisua 19.12.2026 (käyttäjän ilmoitus; tarkistuskyselyn arvoja ei raportoitu erikseen)
+- [ ] Julkaisu (0.9.0) käyttäjän luvalla
+- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V9:n hyväksymistesti": kummankin suosikit näkyvät vain hänelle ja säilyvät sovelluksen sulkemisen yli, ja tarkistusskripti vahvistaa, ettei toisen suosikkeja näy
+- [ ] Päätös 0012 hyväksytty
+- [ ] Käyttäjän hyväksyntä
+
 ## Päätökset
 
 | Päivä | Päätös | Viite |
@@ -229,13 +250,16 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (hyväksytty 19.12.2026) | decisions/0010 |
 | 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
 | 19.12.2026 | A5: kappalemäärät pyöristetään ¼:aan (oli ½), käyttäjän pyyntö V8:n iPhone-testissä | REQUIREMENTS A5, decisions/0003 |
+| 19.12.2026 | V9: suosikit näkyvät heti ja palautuvat virheessä, ilmoitus alareunassa, A–Ö, Kodissa kaikki suosikit, varmuuskopion muoto 3 (viejä ja hänen suosikkinsa), palautus vain viejälle ja vain palautettaville resepteille, skriptissä valinnainen toisen jäsenen tunnus (ehdotettu) | decisions/0012 |
 | 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (hyväksytty 19.12.2026) | decisions/0011 |
 
 ## Seuraava askel
 
-1. V9 (Suosikit) käyttäjän luvalla, uudessa istunnossa. Siinä päätetään myös, korotetaanko varmuuskopion muoto kolmoseen (päätös 0011, kohta 10).
+1. V9: käyttäjä ajaa SQL 005:n ja tarkistuskyselyn (`docs/DEVELOPMENT.md`, V9:n hyväksymistesti), sitten julkaisu (0.9.0) käyttäjän luvalla, iPhone-testi ja tarkistusskripti.
 2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
 3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+
+V9:n rakenne: SQL `supabase/migrations/005_favorites.sql`, rajapinta `src/backend/favorites.ts`, tila `src/state/store.ts` (`toggleFavorite`), järjestys `src/core/favorites.ts`, sydän `src/views/cards.ts`, välilehti `src/views/favorites-view.ts`, ilmoitus `src/views/toast.ts`, varmuuskopio `src/core/backup.ts` ja `src/backend/backup.ts`, tarkistus `tools/access-check.sh`.
 
 V8:n rakenne: aika `src/core/cook-time.ts`, kategoriat `src/core/categories.json` ja `src/core/categories.ts`, kategoriasuodatin `src/core/list-filter.ts` ja `src/views/list.ts`, SQL `supabase/migrations/004_time_and_category.sql`.
 
@@ -278,3 +302,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V8: valmistusaika ja kategoriat (SQL 004, ajan tulkinta, lomake, kortit, resepti, kategoriasuodatin, varmuuskopion muoto 2); päätös 0011 (ehdotettu); versio 0.8.0, ei julkaistu |
 | 19.12.2026 | V8 julkaistu (0.8.0, SQL 004 ajettu); iPhone-testin pääkohdat toimivat; 0.8.1: Enter aikakentässä sulkee näppäimistön, kappalemäärät ¼:n tarkkuudella (A5 muutettu) |
 | 19.12.2026 | V8 hyväksytty (0.8.1); päätös 0011 hyväksytty |
+| 19.12.2026 | V9: suosikit (SQL 005, sydän korteissa ja reseptissä, Suosikit-välilehti, Kodin suosikit, varmuuskopion muoto 3, tarkistusskriptin laajennus); päätös 0012 (ehdotettu); versio 0.9.0, ei julkaistu |

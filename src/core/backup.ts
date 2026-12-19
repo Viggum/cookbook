@@ -1,17 +1,21 @@
 /**
  * The backup file (VR-18, decision 0007) as pure functions: one ZIP file with
- * recipes.json (the recipe rows exactly as stored, plain JSON) and the JPEG
- * files under images/ by their stored paths. A file read back is untrusted
- * input: every recipe is checked before anything is written.
+ * recipes.json (the recipe rows exactly as stored, plain JSON, and the
+ * favourites of the user who made it) and the JPEG files under images/ by
+ * their stored paths. A file read back is untrusted input: every recipe is
+ * checked before anything is written.
  */
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { formatKilobytes, UPLOAD_MAX_BYTES } from './images.ts';
 import { recipeFromRow, recipeToStoredRow, SERVINGS_MAX, SERVINGS_MIN, TITLE_MAX, type Recipe } from './recipe.ts';
 
 export const BACKUP_FORMAT = 'cookbook-backup';
-/** 2 (V8) adds total_minutes and category to the rows; version 1 files are still read (decision 0011). */
-export const BACKUP_VERSION = 2;
-const READABLE_VERSIONS: readonly unknown[] = [1, 2];
+/**
+ * 2 (V8) adds total_minutes and category to the rows (decision 0011); 3 (V9) adds
+ * exported_by and the favourites of that user (decision 0012). Older files are still read.
+ */
+export const BACKUP_VERSION = 3;
+const READABLE_VERSIONS: readonly unknown[] = [1, 2, 3];
 export const RECIPES_FILE = 'recipes.json';
 const IMAGES_DIR = 'images/';
 
@@ -22,7 +26,17 @@ export interface BackupJson {
   app_version: string;
   /** Who created and edited what: the user ids of the recipes with their display names. */
   members: { user_id: string; display_name: string }[];
+  /** The user who made the backup: the favourites are theirs (the database shows no one else's). */
+  exported_by: string;
+  /** The ids of that user's favourite recipes in this file. */
+  favorites: string[];
   recipes: Record<string, unknown>[];
+}
+
+/** The user who makes or made a backup and their favourite recipe ids. */
+export interface BackupOwner {
+  userId: string;
+  favorites: ReadonlySet<string>;
 }
 
 /** A file that is not a backup of this app, with the Finnish message to show. */
@@ -33,13 +47,22 @@ export class BackupFormatError extends Error {
   }
 }
 
-export function backupJson(recipes: readonly Recipe[], members: ReadonlyMap<string, string>, exportedAt: Date, appVersion: string): BackupJson {
+export function backupJson(
+  recipes: readonly Recipe[],
+  members: ReadonlyMap<string, string>,
+  exportedAt: Date,
+  appVersion: string,
+  owner: BackupOwner,
+): BackupJson {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exported_at: exportedAt.toISOString(),
     app_version: appVersion,
     members: [...members].map(([user_id, display_name]) => ({ user_id, display_name })),
+    exported_by: owner.userId,
+    // Only recipes in the file: the favourites were read a moment apart from the recipes.
+    favorites: recipes.filter((r) => owner.favorites.has(r.id)).map((r) => r.id),
     recipes: recipes.map(recipeToStoredRow),
   };
 }
@@ -120,6 +143,8 @@ export interface ParsedBackup {
   members: Map<string, string>;
   /** Recipes in the file that cannot be restored (damaged or edited by hand). */
   invalid: number;
+  /** Who made the file and their favourites among its valid recipes; null before version 3 (no favourites). */
+  owner: { userId: string; favorites: Set<string> } | null;
 }
 
 export function parseBackup(json: unknown): ParsedBackup {
@@ -141,7 +166,34 @@ export function parseBackup(json: unknown): ParsedBackup {
     if (recipe === null || recipes.has(recipe.id)) invalid += 1;
     else recipes.set(recipe.id, recipe);
   }
-  return { recipes: [...recipes.values()], members, invalid };
+  return { recipes: [...recipes.values()], members, invalid, owner: ownerOf(file, recipes) };
+}
+
+/** A favourite counts only for a valid recipe of the file; anything else in the list is ignored. */
+function ownerOf(file: Record<string, unknown>, recipes: ReadonlyMap<string, Recipe>): ParsedBackup['owner'] {
+  const { exported_by: userId, favorites } = file;
+  if (typeof userId !== 'string' || !isUuid(userId)) return null;
+  const ids = Array.isArray(favorites) ? favorites.filter((id): id is string => typeof id === 'string' && recipes.has(id)) : [];
+  return { userId, favorites: new Set(ids) };
+}
+
+/**
+ * The favourites of a backup are restored only to the user who made it
+ * (decision 0012): the same user id, or in another project the only member
+ * with the same display name. Never by falling back to the user who restores,
+ * so a member never gets the other member's favourites.
+ */
+export function isBackupOwner(
+  ownerId: string,
+  backupMembers: ReadonlyMap<string, string>,
+  members: ReadonlyMap<string, string>,
+  currentUserId: string,
+): boolean {
+  if (ownerId === currentUserId) return true;
+  if (members.has(ownerId)) return false; // the other member of this project
+  const name = backupMembers.get(ownerId);
+  const named = [...members].filter(([, display]) => display === name);
+  return name !== undefined && named.length === 1 && named[0]![0] === currentUserId;
 }
 
 /**

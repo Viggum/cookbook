@@ -26,7 +26,7 @@ import type { Draft } from '../state/drafts.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
 import { readView, saveView, type ListView } from '../state/preferences.ts';
 import type { StoreState } from '../state/store.ts';
-import { createThumbLoader, recipeCard, type ThumbLoader } from './cards.ts';
+import { createThumbLoader, keepHeartFocus, recipeCard, type Favorites, type ThumbLoader } from './cards.ts';
 import { byId, element } from './dom.ts';
 import { renderNotices } from './notices.ts';
 import { recipeIndex } from './recipe-index.ts';
@@ -34,12 +34,13 @@ import { recipeIndex } from './recipe-index.ts';
 export interface ListActions {
   refresh(): void;
   thumbs: ImageUrls;
+  favorites: Favorites;
 }
 
 let filter: ListFilter = EMPTY_FILTER;
 let view: ListView = readView(localStorage);
 /** What renderList drew last: typing redraws only the results from it. */
-let shown: { state: StoreState; loader: ThumbLoader } | null = null;
+let shown: { state: StoreState; loader: ThumbLoader; favorites: Favorites } | null = null;
 let loader: ThumbLoader | null = null;
 const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
 /** HS-10: Kaikki (null) and the categories, in the order of src/core/categories.json. */
@@ -49,7 +50,7 @@ const VIEWS: readonly ListView[] = ['grid', 'list'];
 export function renderList(state: StoreState, drafts: readonly Draft[], actions: ListActions): void {
   renderNotices(byId('list-notices'), state, drafts, actions.refresh);
   if (loader?.thumbs !== actions.thumbs) loader = createThumbLoader(actions.thumbs);
-  shown = { state, loader };
+  shown = { state, loader, favorites: actions.favorites };
   renderResults();
 }
 
@@ -176,7 +177,7 @@ function renderResults(): void {
     tools.hidden = true;
     return void list.replaceChildren();
   }
-  const { state, loader: thumbs } = shown;
+  const { state, loader: thumbs, favorites } = shown;
   thumbs.reset(); // the old cards are about to go
 
   if (state.status === 'loading' || state.recipes.size === 0) {
@@ -193,7 +194,7 @@ function renderResults(): void {
     list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista suodattimia.', 'empty'));
     return;
   }
-  list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, view)));
+  keepHeartFocus(list, () => list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, view, favorites))));
 }
 
 const PULL_DISTANCE = 70; // px; iOS standalone apps have no pull-to-refresh of their own

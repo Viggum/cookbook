@@ -35,6 +35,7 @@
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></symbol>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z" /></symbol>
     </svg>
 
     <main>
@@ -65,7 +66,7 @@
         </form>
       </section>
 
-      <!-- Home (VR-21): recently viewed on this device and the newest. Filled by src/views/home.ts. -->
+      <!-- Home (VR-21): the user's favourites, recently viewed on this device and the newest. Filled by src/views/home.ts. -->
       <section id="view-home" hidden>
         <h1>Reseptikirja</h1>
         <button id="home-search" type="button" class="search">
@@ -101,6 +102,14 @@
           </div>
         </div>
         <ul id="recipe-list" class="cards grid"></ul>
+      </section>
+
+      <!-- The user's own favourites (VR-24). Filled by src/views/favorites-view.ts. -->
+      <section id="view-favorites" hidden>
+        <h1>Suosikit</h1>
+        <p class="muted favorites-intro">Omat suosikkisi. Toinen käyttäjä näkee vain omansa.</p>
+        <div id="favorites-notices" class="notices stack"></div>
+        <ul id="favorites-list" class="cards grid"></ul>
       </section>
 
       <!-- One recipe (VR-05–VR-07). Filled by src/views/recipe-view.ts. -->
@@ -266,11 +275,14 @@
       </dialog>
     </main>
 
+    <!-- V9: a favourite that could not be stored (src/views/toast.ts). -->
+    <p id="toast" class="toast" role="alert" hidden></p>
     <!-- VR-20: add on Koti and Reseptit; the tab bar on the tab views. Shown by src/main.ts. -->
     <a id="fab" class="fab" href="#/uusi" aria-label="Lisää resepti" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg></a>
     <nav id="tabbar" class="tabbar" aria-label="Päävalikko" hidden>
       <a href="#/" data-tab="home"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Koti</a>
       <a href="#/reseptit" data-tab="list"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Reseptit</a>
+      <a href="#/suosikit" data-tab="favorites"><svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg>Suosikit</a>
       <a href="#/asetukset" data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg>Asetukset</a>
     </nav>
   </body>

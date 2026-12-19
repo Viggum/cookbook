@@ -6,6 +6,7 @@
 export type Route =
   | { name: 'home' }
   | { name: 'list' }
+  | { name: 'favorites' }
   | { name: 'login' }
   | { name: 'recipe'; id: string }
   | { name: 'edit'; id: string }
@@ -15,6 +16,7 @@ export type Route =
 export const hashes = {
   home: '#/',
   list: '#/reseptit',
+  favorites: '#/suosikit',
   login: '#/kirjaudu',
   newRecipe: '#/uusi',
   settings: '#/asetukset',
@@ -29,6 +31,7 @@ export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/\/+$/, '');
   if (path === '/kirjaudu') return { name: 'login' };
   if (path === '/reseptit') return { name: 'list' };
+  if (path === '/suosikit') return { name: 'favorites' };
   if (path === '/uusi') return { name: 'new' };
   if (path === '/asetukset') return { name: 'settings' };
   let match = new RegExp(`^/resepti/${ID}$`).exec(path);

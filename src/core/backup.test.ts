@@ -11,6 +11,7 @@ import {
   isJpeg,
   mapUserId,
   missingRecipes,
+  isBackupOwner,
   parseBackup,
   readBackupZip,
   RECIPES_FILE,
@@ -53,9 +54,13 @@ const members = new Map([
   [U2, 'Ville'],
 ]);
 const NOW = new Date('2026-12-19T12:00:00Z');
+/** The user who makes the backup, without favourites (U1). */
+const NO_FAVORITES = { userId: U1, favorites: new Set<string>() };
+/** How such a file reads back. */
+const OWNER_NONE = { userId: U1, favorites: new Set<string>() };
 
 /** A backup JSON with these recipe rows as they would be stored. */
-const fileWith = (rows: unknown[]): unknown => ({ ...backupJson([], members, NOW, '0.5.0'), recipes: rows });
+const fileWith = (rows: unknown[]): unknown => ({ ...backupJson([], members, NOW, '0.5.0', NO_FAVORITES), recipes: rows });
 
 describe('recipeToStoredRow', () => {
   it('is the inverse of recipeFromRow, times kept to the microsecond', () => {
@@ -71,6 +76,31 @@ describe('recipeToStoredRow', () => {
   });
 });
 
+describe('isBackupOwner (decision 0012)', () => {
+  const N1 = '33333333-3333-4333-8333-333333333333';
+  const N2 = '44444444-4444-4444-8444-444444444444';
+  const here = new Map([
+    [N1, 'Anna'],
+    [N2, 'Ville'],
+  ]);
+
+  it('is the same user id in the same project', () => {
+    expect(isBackupOwner(U1, members, members, U1)).toBe(true);
+    expect(isBackupOwner(U2, members, members, U1)).toBe(false); // the other member's file
+  });
+
+  it('is the member with the same display name in another project', () => {
+    expect(isBackupOwner(U1, members, here, N1)).toBe(true);
+    expect(isBackupOwner(U2, members, here, N1)).toBe(false);
+  });
+
+  it('never falls back to the user who restores', () => {
+    expect(isBackupOwner(U1, new Map(), here, N1)).toBe(false); // the name is not in the file
+    expect(isBackupOwner(U1, members, new Map([[N1, 'Pekka'], [N2, 'Ville']]), N1)).toBe(false); // no such name here
+    expect(isBackupOwner(U1, members, new Map([[N1, 'Anna'], [N2, 'Anna']]), N1)).toBe(false); // the name is shared
+  });
+});
+
 describe('backup file (VR-18)', () => {
   it('gives back the same recipes, members and image files', () => {
     const recipes = [recipe(R1, { image: imageFilesFor(R1, IMG) }), recipe(R2, { title: 'Äidin "kakku" <b>', source: null })];
@@ -78,12 +108,12 @@ describe('backup file (VR-18)', () => {
       [`${R1}/${IMG}.jpg`, JPEG],
       [`${R1}/${IMG}_thumb.jpg`, new Uint8Array([0xff, 0xd8, 0xff, 9])],
     ]);
-    const zip = writeBackupZip(backupJson(recipes, members, NOW, '0.5.0'), images);
+    const zip = writeBackupZip(backupJson(recipes, members, NOW, '0.5.0', NO_FAVORITES), images);
     const contents = readBackupZip(zip);
     const parsed = parseBackup(contents.json);
-    expect(parsed).toEqual({ recipes, members, invalid: 0 });
+    expect(parsed).toEqual({ recipes, members, invalid: 0, owner: OWNER_NONE });
     expect(contents.images).toEqual(images);
-    expect(contents.json).toMatchObject({ format: BACKUP_FORMAT, version: 2, exported_at: '2026-12-19T12:00:00.000Z', app_version: '0.5.0' });
+    expect(contents.json).toMatchObject({ format: BACKUP_FORMAT, version: 3, exported_at: '2026-12-19T12:00:00.000Z', app_version: '0.5.0', exported_by: U1 });
   });
 
   it('keeps any recipe text exactly (property)', async () => {
@@ -98,7 +128,7 @@ describe('backup file (VR-18)', () => {
     await fc.assert(
       fc.property(anyRecipe, ({ lines, ...fields }) => {
         const original = recipe(R1, { ...fields, ingredients: parseIngredients(lines.join('\n')) });
-        const parsed = parseBackup(readBackupZip(writeBackupZip(backupJson([original], members, NOW, '0.5.0'), new Map())).json);
+        const parsed = parseBackup(readBackupZip(writeBackupZip(backupJson([original], members, NOW, '0.5.0', NO_FAVORITES), new Map())).json);
         expect(parsed.recipes).toEqual([original]);
       }),
       { numRuns: 200 },
@@ -118,25 +148,43 @@ describe('backup file (VR-18)', () => {
   });
 
   it('asks to update the app for a backup of a newer format', () => {
-    expect(() => parseBackup({ format: BACKUP_FORMAT, version: 3, recipes: [] })).toThrow(/uudemmalla/);
+    expect(() => parseBackup({ format: BACKUP_FORMAT, version: 4, recipes: [] })).toThrow(/uudemmalla/);
   });
 
-  it('version 2 stores the time and the category of each recipe (V8)', () => {
-    const json = backupJson([recipe(R1)], members, NOW, '0.8.0');
-    expect(json.version).toBe(2);
+  it('stores the time and the category of each recipe (V8, version 2 on)', () => {
+    const json = backupJson([recipe(R1)], members, NOW, '0.8.0', NO_FAVORITES);
     expect(json.recipes[0]).toMatchObject({ total_minutes: 45, category: 'jalkiruoat' });
   });
 
-  it('reads a version 1 file (before V8): its recipes have no time and no category', () => {
-    const old = backupJson([recipe(R1)], members, NOW, '0.5.0');
+  it('reads a version 1 file (before V8): its recipes have no time and no category, and it has no favourites', () => {
+    const { exported_by: _by, favorites: _favorites, ...old } = backupJson([recipe(R1)], members, NOW, '0.5.0', NO_FAVORITES);
     const v1 = { ...old, version: 1, recipes: old.recipes.map(({ total_minutes: _time, category: _category, ...row }) => row) };
-    expect(parseBackup(v1)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0 });
+    expect(parseBackup(v1)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0, owner: null });
+  });
+
+  it('reads a version 2 file (V8): times and categories, no favourites', () => {
+    const { exported_by: _by, favorites: _favorites, ...v3 } = backupJson([recipe(R1)], members, NOW, '0.8.1', NO_FAVORITES);
+    expect(parseBackup({ ...v3, version: 2 })).toEqual({ recipes: [recipe(R1)], members, invalid: 0, owner: null });
   });
 
   it('restores a time or category the database would refuse as none, keeping the recipe', () => {
-    const file = backupJson([recipe(R1)], members, NOW, '0.8.0');
+    const file = backupJson([recipe(R1)], members, NOW, '0.8.0', NO_FAVORITES);
     const edited = { ...file, recipes: [{ ...file.recipes[0], total_minutes: 99999, category: 'grilli' }] };
-    expect(parseBackup(edited)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0 });
+    expect(parseBackup(edited)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0, owner: OWNER_NONE });
+  });
+
+  it('version 3 stores who made it and their favourites among the recipes of the file (V9)', () => {
+    const json = backupJson([recipe(R1), recipe(R2)], members, NOW, '0.9.0', { userId: U2, favorites: new Set([R2, 'not-in-the-file']) });
+    expect(json).toMatchObject({ version: 3, exported_by: U2, favorites: [R2] });
+    expect(parseBackup(json).owner).toEqual({ userId: U2, favorites: new Set([R2]) });
+  });
+
+  it('ignores favourites that are not valid recipes of the file, and favourites without a valid owner', () => {
+    const json = backupJson([recipe(R1), recipe(R2)], members, NOW, '0.9.0', NO_FAVORITES);
+    const broken = { ...json, recipes: [json.recipes[0], { ...json.recipes[1], servings: 0 }], favorites: [R1, R2, 7, 'x'] };
+    expect(parseBackup(broken).owner).toEqual({ userId: U1, favorites: new Set([R1]) });
+    expect(parseBackup({ ...json, favorites: [R1], exported_by: 'someone' }).owner).toBeNull();
+    expect(parseBackup({ ...json, favorites: 'R1' }).owner).toEqual({ userId: U1, favorites: new Set() });
   });
 
   it('does not unpack other files or images larger than the bucket accepts', () => {

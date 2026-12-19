@@ -439,6 +439,15 @@ button.chip.suggestion {
   background: var(--bg);
 }
 
+.cards.grid > .empty {
+  grid-column: 1 / -1;
+}
+
+/* The heart sits beside the card's link (V9), so the item is its frame. */
+.cards > li {
+  position: relative;
+}
+
 .recipe-card {
   display: flex;
   flex-direction: column;
@@ -614,7 +623,89 @@ button.chip.suggestion {
   -webkit-line-clamp: 1;
 }
 
+/* The favourite heart (VR-24): on a light bubble over the picture, as the photo can be any colour. */
+.heart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px; /* EV-06 */
+  height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: #1b201c;
+}
+
+.heart > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.92);
+}
+
+.heart svg.icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* On the white bubble the darker red in both themes (6.0:1); the lighter one would not show. */
+.heart[aria-pressed='true'],
+.heart-round[aria-pressed='true'] {
+  color: #c4161c;
+}
+
+.heart[aria-pressed='true'] svg.icon,
+.heart-round[aria-pressed='true'] svg.icon {
+  fill: currentColor;
+}
+
+/* A list row: the heart at the end of the row, on the card's own surface. */
+.cards.list .recipe-row {
+  padding-right: 52px;
+}
+
+.cards.list .heart {
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  color: var(--secondary);
+}
+
+.cards.list .heart > span {
+  background: transparent;
+}
+
+.cards.list .heart[aria-pressed='true'] {
+  color: var(--danger);
+}
+
 /* --- Home (VR-21) --- */
+
+/* The favourites side by side (mockup); the row runs from edge to edge like the categories. */
+.cards.carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin: 0 calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding: 2px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left));
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 max(20px, env(safe-area-inset-left));
+  scrollbar-width: none;
+}
+
+.cards.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.cards.carousel > li {
+  flex: none;
+  width: 170px;
+  scroll-snap-align: start;
+}
 
 .section-head {
   display: flex;
@@ -762,15 +853,26 @@ body.has-tabs {
   justify-content: space-between;
 }
 
+/* The favourite and edit buttons at the right end of the bar. */
+.hero-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* Round buttons on the photo: light in both themes so they show on any picture. */
 .round-button {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border-radius: 22px;
   background: rgb(255 255 255 / 0.92);
   color: #1b201c;
+}
+
+.round-button > span {
+  display: grid;
 }
 
 .recipe-head {
@@ -1263,4 +1365,26 @@ a.back {
 #login-form button,
 #error-retry {
   width: 100%;
+}
+
+/* Suosikit (VR-24) */
+.favorites-intro {
+  margin: -8px 0 16px;
+}
+
+/* A short message above the tab bar (src/views/toast.ts). */
+.toast {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-height) + max(8px, env(safe-area-inset-bottom)) + 12px);
+  z-index: 7;
+  max-width: 608px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.9375rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
 }

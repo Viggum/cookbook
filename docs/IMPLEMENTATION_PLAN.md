@@ -151,6 +151,7 @@ create policy favorites_own on public.favorites
 
 - Vahvistettu V8:ssa (päätös 0011): ajan yläraja on 10080 min (7 vrk, käyttäjän valinta, luonnoksessa 1440 min), ja kategorioiden tunnisteet ovat luonnoksen mukaiset. Näytettävät nimet (VR-23) ovat sovelluksen JSON-luettelossa `src/core/categories.json`. Lopullinen SQL: `supabase/migrations/004_time_and_category.sql`.
 - Suosikit ovat ainoa taulu, jossa rivit rajataan käyttäjään eikä vain jäsenyyteen. `tools/access-check.sh` laajennetaan V9:ssä tarkistamaan, ettei toisen jäsenen suosikkeja näy.
+- Vahvistettu V9:ssä (päätös 0012): taulu ja sääntö luonnoksen mukaiset. Oikeuksina vain `select`, `insert` ja `delete` roolille `authenticated`, koska suosikkia ei muuteta. Lopullinen SQL: `supabase/migrations/005_favorites.sql`.
 
 ## B4 Näkymät
 

@@ -9,14 +9,14 @@ index.html                sovelluksen ainoa sivu (CSP, manifest-linkki, näkymie
 src/main.ts               käynnistys, näkymien vaihto ja kirjautuminen
 src/config.ts             Supabasen projektin osoite ja julkinen avain (EI salaista avainta)
 src/core/                 puhtaat funktiot: jäsennys, skaalaus, haku, resepti, kuvakoot, varmuuskopion muoto
-src/backend/              Supabase: reseptit, kuvat, tallennusjärjestys, varmuuskopion vienti ja palautus, virheilmoitukset
+src/backend/              Supabase: reseptit, suosikit, kuvat, tallennusjärjestys, varmuuskopion vienti ja palautus, virheilmoitukset
 src/state/                muistissa oleva tila, luonnokset, laitteen valinnat (teema, ruudukko/lista, viimeksi katsotut) ja kuvien välimuisti
-src/views/                näkymät (Koti, Reseptit, kortit, resepti, lomake, asetukset, teema) ja DOM-apufunktiot (teksti aina textContentilla, TS-05)
+src/views/                näkymät (Koti, Reseptit, Suosikit, kortit, resepti, lomake, asetukset, teema) ja DOM-apufunktiot (teksti aina textContentilla, TS-05)
 src/pwa/                  service workerin rekisteröinti, päivitys sekä PWA-, CSP- ja service worker -testit
 public/                   manifest, service worker (sw.js) ja kuvakkeet
 supabase/migrations/      tietokannan rakenne ja käyttöoikeudet, ajetaan SQL-editorissa
 tools/icons/              kuvakkeiden generointi
-tools/access-check.sh     B6:n käyttöoikeustarkistus rajapinnalta (TS-01–TS-03), ajetaan Git Bashissa
+tools/access-check.sh     B6:n ja V9:n käyttöoikeustarkistus rajapinnalta (TS-01–TS-03, suosikit), ajetaan Git Bashissa
 .github/workflows/        julkaisu GitHub Pagesiin
 ```
 
@@ -61,6 +61,7 @@ Tee nämä Supabasen hallintapaneelissa (<https://supabase.com/dashboard>). Hall
     2. `supabase/migrations/002_storage.sql`
     3. `supabase/migrations/003_members.sql`: korvaa editorissa `<nimi 1>`, `<sähköposti 1>`, `<nimi 2>` ja `<sähköposti 2>` oikeilla arvoilla. Lopun tarkistuskyselyn pitää palauttaa 2 riviä. **Älä tallenna täytettyä versiota repositorioon.**
     4. `supabase/migrations/004_time_and_category.sql` (V8: valmistusaika ja kategoria)
+    5. `supabase/migrations/005_favorites.sql` (V9: suosikit)
 6. **Osoite ja julkinen avain.** Projektin Connect-painike tai Settings → API Keys (<https://supabase.com/dashboard/project/_/settings/api-keys>): kopioi Project URL ja **Publishable key** (`sb_publishable_…`) tiedostoon `src/config.ts`. **Älä koskaan kopioi Secret keytä** (`sb_secret_…`); testit ja koonti hylkäävät sen.
 
 **Tarkistus: kirjautumaton ei saa reseptejä (TS-02).** Git Bashissa, omilla arvoilla:
@@ -181,12 +182,13 @@ Julkaise ensin versio 0.5.0 ja ota se käyttöön molemmissa puhelimissa (Asetuk
         bash tools/access-check.sh
         ```
 
-        Skripti kysyy neljä asiaa: oman sähköpostisi ja salasanasi (jäsen) sekä testitunnuksen sähköpostin ja salasanan. Salasanat eivät näy kirjoitettaessa, eikä niitä tallenneta. Projektin osoite ja julkinen avain luetaan tiedostosta `src/config.ts`.
+        Skripti kysyy oman sähköpostisi ja salasanasi (jäsen) sekä testitunnuksen sähköpostin ja salasanan. Versiosta 0.9.0 alkaen se kysyy lisäksi valinnaisesti toisen jäsenen tunnuksen suosikkien tarkistukseen (V9:n hyväksymistesti, kohta 12); Enter ohittaa sen. Salasanat eivät näy kirjoitettaessa, eikä niitä tallenneta. Projektin osoite ja julkinen avain luetaan tiedostosta `src/config.ts`.
 
         Skripti tekee ensin vertailun omalla tunnuksellasi: jäsen saa reseptit ja yhden kuvallisen reseptin kuvan. Näin kiellot todistavat jotain, eivätkä ne johdu väärästä polusta. Sitten se tarkistaa rajapinnalta sovelluksen ohi seuraavat asiat:
         - Uuden tilin luonti testitunnuksen osoitteella antaa `signup_disabled`. Tiliä ei synny, koska osoite on jo käytössä.
         - Kirjautumaton ei saa reseptejä (`42501`), kuvaa, julkista kuvaosoitetta eikä kuvakansion listaa.
         - Testitunnus ei saa reseptejä, jäsenluetteloa, kuvaa eikä kuvakansion listaa.
+        - Suosikit (SQL 005 ajettu): jäsen ei näe, lisää, muuta eikä poista toisen jäsenen suosikkeja, kirjautumaton ei saa suosikkeja, ja testitunnus ei näe eikä lisää niitä.
 
         **Kriteeri:** viimeisellä rivillä lukee "Kaikki 12 tarkistusta OK." Jos jokin rivi alkaa sanalla VIRHE, lähetä koko tuloste Claude Codelle.
 9. **Testitunnus sovelluksessa (B6, VR-19):** iPhonella Asetukset → **Kirjaudu ulos**, ja kirjaudu testitunnuksella. Sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksellasi takaisin. Poista lopuksi testitunnus: Authentication → Users → testitunnuksen rivi → **Delete user** ja vahvista. Kerro, jos näkymä on erilainen.
@@ -256,6 +258,35 @@ Versio 0.8.1 (iPhone-testin toiveet, ota käyttöön Asetuksista, "Versio 0.8.1"
 11. **Enter aikakentässä:** muokkaa reseptiä, napauta Valmistusaika-kenttää ja paina näppäimistön **Valmis**-painiketta (Enter). Näppäimistö sulkeutuu, ja yläpalkki (Peruuta, Tallenna) näkyy taas. Lomake ei tallennu itsestään.
 12. **Kappaleet ¼:n tarkkuudella (A5):** avaa resepti, jonka annosmäärä on 4 ja jossa on rivi `1 kpl …` (tai lisää testiresepti, jossa on rivi `1 kpl sipulia`). Valitse 3 annosta: rivillä lukee `¾ kpl`. Valitse 1 annos: `¼ kpl`. Valitse 6 annosta: `1½ kpl`.
 
+**V9:n hyväksymistesti (suosikit):**
+
+Ennen julkaisua (kerran): avaa SQL Editor (<https://supabase.com/dashboard/project/_/sql/new>), liitä tiedoston `supabase/migrations/005_favorites.sql` sisältö kokonaan ja paina **Run**. Tuloksena on "Success. No rows returned". Jos tiedosto ajetaan vahingossa toiseen kertaan, tulee virhe "relation "favorites" already exists": se on vaaraton, eikä mitään muutu. Tarkista samassa editorissa uudella kyselyllä:
+
+```sql
+select
+  (select count(*) from pg_policies where schemaname = 'public' and tablename = 'favorites') as policies,
+  (select string_agg(privilege_type, ', ' order by privilege_type) from information_schema.role_table_grants
+    where table_schema = 'public' and table_name = 'favorites' and grantee = 'authenticated') as rights,
+  (select count(*) from information_schema.role_table_grants
+    where table_schema = 'public' and table_name = 'favorites' and grantee = 'anon') as anon_rights;
+```
+
+Tuloksessa on 1 rivi: `policies` = 1, `rights` = `DELETE, INSERT, SELECT` ja `anon_rights` = 0. Jos sovellus ilmoittaa julkaisun jälkeen, ettei taulua löydy (esim. "Could not find the table 'public.favorites'"), aja editorissa `notify pgrst, 'reload schema';` ja päivitä lista vetämällä alas. Julkaise vasta tämän jälkeen versio 0.9.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.9.0". Puhelin A on sinun ja puhelin B toisen käyttäjän. Testiresepti on nimeltään `V9 testi`, ja se poistetaan lopuksi.
+
+1. **Alavalikko (VR-20):** alavalikossa ovat Koti, Reseptit, **Suosikit** (sydän) ja Asetukset.
+2. **Tyhjä (VR-24):** A: avaa Suosikit. Otsikon alla lukee "Omat suosikkisi. Toinen käyttäjä näkee vain omansa." ja keskellä "Ei vielä suosikkeja. Napauta reseptin sydäntä." Kodissa ei ole Suosikkisi-osiota.
+3. **Sydän kortissa:** A: avaa Reseptit ruudukkona. Jokaisen kortin kuvan oikeassa yläkulmassa on sydän valkoisessa ympyrässä. Napauta yhden kortin sydäntä: se täyttyy punaiseksi heti, eikä resepti aukea. Napauta saman kortin nimeä: resepti aukeaa. Palaa ja vaihda listanäkymään: sydän on rivin lopussa, ja valittu on punainen. Vaihda takaisin ruudukkoon.
+4. **Reseptinäkymä:** avaa jokin resepti, joka ei ole suosikki. Kuvan päällä oikealla on sydän muokkauspainikkeen vasemmalla puolella. Napauta: sydän täyttyy. Napauta uudelleen: se tyhjenee. Napauta vielä kerran, niin se jää suosikiksi.
+5. **Suosikit-välilehti:** merkitse yhteensä kolme reseptiä. Suosikit näyttää ne ruudukkona aakkosjärjestyksessä (A–Ö). Avaa yksi ja paina takaisin: palaat Suosikkeihin. Napauta yhden kortin sydäntä Suosikeissa: kortti poistuu heti. Merkitse se uudelleen Reseptit-välilehdellä.
+6. **Koti (VR-21):** hakukentän alla on ensimmäisenä **Suosikkisi**: kortit vierekkäin, ja rivi vierii sivuttain. **Kaikki** avaa Suosikit-välilehden.
+7. **Säilyvyys:** sulje sovellus sovellusvalitsimesta ja avaa uudelleen. Samat kolme suosikkia ovat yhä Kodissa ja Suosikeissa.
+8. **Vain omat (B):** B: päivitä Koti vetämällä alas. B:n Suosikit on tyhjä, eikä Kodissa ole Suosikkisi-osiota, vaikka A:lla on kolme. B: merkitse suosikiksi yksi resepti, joka ei ole A:n suosikki. A: päivitä vetämällä alas: A:n suosikit ovat yhä samat kolme, eikä B:n valitsema näy niissä. Jätä B:n suosikki voimaan kohtaa 12 varten.
+9. **Virhe (VR-19):** A: ota lentokonetila käyttöön ja napauta jonkin reseptin sydäntä. Sydän täyttyy, mutta palaa hetken päästä tyhjäksi, ja ruudun alareunaan tulee ilmoitus "Suosikkia ei tallennettu. Palvelu ei vastaa. …". Ilmoitus häviää itsestään. Ota lentokonetila pois ja napauta uudelleen: sydän jää täytetyksi. Poista tämä suosikki.
+10. **Varmuuskopio (VR-18):** A: lisää resepti `V9 testi` ja merkitse se suosikiksi. Asetukset → **Tee varmuuskopio** → **Tallenna varmuuskopio** → Tallenna tiedostoihin. Poista `V9 testi` (muokkaa → Poista resepti): se poistuu myös Suosikeista. Asetukset → **Palauta varmuuskopiosta** → valitse juuri tallennettu tiedosto → Palauta. Tilana lukee "Palautettiin 1 resepti. Suosikkeihisi palautettiin 1 resepti." `V9 testi` on taas Suosikeissa. B: päivitä: `V9 testi` näkyy Reseptit-välilehdellä, mutta ei B:n Suosikeissa.
+11. **Tumma tila:** vaihda Asetuksista Tumma: Kodin suosikkirivi, korttien sydämet ja listarivin sydän erottuvat.
+12. **Tarkistusskripti:** B:llä on kohdasta 8 yksi suosikki. Aja tietokoneella Git Bashissa `bash tools/access-check.sh` (testitunnus kuten V5:n kohdassa 8). Kun skripti kysyy toisen jäsenen sähköpostia, B voi kirjoittaa omat tunnuksensa itse, jolloin tarkistus on vahvin. Enter ohittaa kohdan. Kaikkien rivien pitää olla OK, myös näiden: "Jäsen ei näe toisen suosikkeja", "Jäsen ei voi lisätä suosikkia toisen nimiin", "Suosikkia ei voi muuttaa", "Jäsen ei voi poistaa toisen suosikkia", "Kirjautumaton ei saa suosikkeja", "Testitunnus ei näe suosikkeja" ja "Testitunnus ei voi lisätä suosikkia". Jos B kirjautui, myös "toisella jäsenellä on N suosikkia" ja "Toisen jäsenen suosikit ennallaan". Lähetä tuloste, jos jokin rivi on VIRHE. Skripti yrittää tahallaan kiellettyjä muutoksia. Jos sääntö olisi rikki, B:n nimiin voisi syntyä yksi suosikki ("Jäsen ei voi lisätä suosikkia toisen nimiin" on VIRHE) tai B:ltä poistua yksi suosikki ("Jäsen ei voi poistaa toisen suosikkia" on VIRHE). Kerro silloin, niin asia korjataan.
+13. Poista `V9 testi`. B voi poistaa testisuosikkinsa.
+
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 
 ```sql
@@ -293,6 +324,8 @@ Sovellus vie kaikki reseptit ja kuvat yhteen ZIP-tiedostoon ja palauttaa siitä 
 
 **Palautus.** Asetukset → **Palauta varmuuskopiosta** → valitse tiedosto. Sovellus kertoo, montako tiedoston resepteistä puuttuu reseptikirjasta, ja palauttaa vain ne vahvistuksen jälkeen. Reseptikirjassa jo olevia reseptejä ei muuteta. Näin saa takaisin myös vahingossa poistetun reseptin. Palautetulla reseptillä on alkuperäinen tunniste, kuva, tekijä ja aika. Jos palautus keskeytyy (esim. verkkokatko), palauta sama tiedosto uudelleen, jolloin jo palautetut ohitetaan.
 
-**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–004 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
+**Suosikit varmuuskopiossa** ([päätös 0012](decisions/0012-v9-favorites.md)). Varmuuskopiossa ovat sen tekijän omat suosikit, koska kukin näkee vain omansa. Palautus antaa palautetun reseptin sydämen takaisin vain tiedoston tekijälle itselleen (sama tunnus tai uudessa projektissa sama näyttönimi). Reseptikirjassa jo olevien reseptien sydämiin palautus ei koske. Jos molempien suosikit halutaan säilyttää, kumpikin tekee oman varmuuskopionsa.
 
-**Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta. Muoto 2 (V8, versio 0.8.0) lisää riveihin valmistusajan (`total_minutes`) ja kategorian (`category`). Palautus lukee myös muodon 1 tiedostot, ja niiden resepteillä ei ole aikaa eikä kategoriaa ([päätös 0011](decisions/0011-v8-time-and-category.md)).
+**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–005 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
+
+**Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta. Muoto 2 (V8, versio 0.8.0) lisää riveihin valmistusajan (`total_minutes`) ja kategorian (`category`). Palautus lukee myös muodon 1 tiedostot, ja niiden resepteillä ei ole aikaa eikä kategoriaa ([päätös 0011](decisions/0011-v8-time-and-category.md)). Muoto 3 (V9, versio 0.9.0) lisää tekijän käyttäjätunnisteen (`exported_by`) ja hänen suosikkireseptiensä tunnisteet (`favorites`). Muotojen 1 ja 2 tiedostoissa ei ole suosikkeja.
