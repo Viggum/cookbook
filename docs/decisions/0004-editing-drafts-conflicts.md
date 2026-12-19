@@ -1,7 +1,7 @@
 # 0004 Muokkaus, luonnokset ja ristiriidat
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu
+- Tila: Hyväksytty (käyttäjä 19.12.2026)
 - Vaihe: V2
 - Vaatimukset: VR-04, VR-14, VR-15, VR-16, VR-19, EV-01
 

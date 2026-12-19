@@ -8,8 +8,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V2)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V1 hyväksytty, V2 toteutettu ja odottaa iPhone-testiä |
-| **Seuraava vaihe** | **V2:n testaus iPhonella ja käyttöönotto** |
+| Ohjelmointi | 🔄 V0–V2 hyväksytty, sovellus käytössä (0.2.0) |
+| **Seuraava vaihe** | **V3 Kuvat** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -21,7 +21,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | --- | --- | --- | --- |
 | V0 | Supabase ja sovelluspohja | ✅ | 19.12.2026 |
 | V1 | Ydinlogiikka | ✅ | 19.12.2026 |
-| V2 | Reseptit ilman kuvia (käyttöönotto) | 🟡 | – |
+| V2 | Reseptit ilman kuvia (käyttöönotto) | ✅ | 19.12.2026 |
 | V3 | Kuvat | ⏳ | – |
 | V4 | Haku ja suodatus | ⏳ | – |
 | V5 | Viimeistely | ⏳ | – |
@@ -75,16 +75,16 @@ Hyväksyminen:
 ### V2 Reseptit ilman kuvia
 
 - [x] Reseptin tietotyyppi ja lomakkeen tarkistus (`src/core/recipe.ts`), tagien ehdotus (`tags.ts`), Supabase-kyselyt ja tallennus (`src/backend/recipes.ts`), muistissa oleva tila (`src/state/store.ts`), luonnokset (`src/state/drafts.ts`), reitit (**T**: yksikkötestit)
-- [ ] Lista (VR-03, VR-04), reseptinäkymä ja skaalaus (VR-05, VR-06): toteutettu, **i** odottaa. Aakkosjärjestyksen valinta (VR-03) ja pikkukuvat tulevat V4:ssä ja V3:ssa
-- [ ] Lisäys ja muokkaus (VR-08–VR-11, VR-14), jäsennyksen esikatselu, tagit (VR-17): toteutettu, **i** odottaa
-- [ ] Ristiriitatarkistus (VR-15) ja keskeneräisen lomakkeen säilytys (VR-16): logiikka **T** (korvikerajapinta, mutaatiotarkistus), oikea Supabase-ketju ja iOS-sulkeminen **i** odottaa
-- [ ] Virheilmoitukset (VR-19): virheiden tulkinta ja tyhjä jäsenvastaus → "ei oikeutta" **T**, näkymät **i** odottaa
+- [x] Lista (VR-03, VR-04), reseptinäkymä ja skaalaus (VR-05, VR-06): **i** käyttäjän raportti 19.12.2026. Aakkosjärjestyksen valinta (VR-03) ja pikkukuvat tulevat V4:ssä ja V3:ssa
+- [x] Lisäys ja muokkaus (VR-08–VR-11, VR-14), jäsennyksen esikatselu, tagit (VR-17): **i** käyttäjän raportti 19.12.2026
+- [x] Ristiriitatarkistus (VR-15) ja keskeneräisen lomakkeen säilytys (VR-16): logiikka **T** (korvikerajapinta, mutaatiotarkistus), oikea Supabase-ketju, sovelluksen sulkeminen ja lentokonetila **i** käyttäjän raportti 19.12.2026
+- [x] Virheilmoitukset (VR-19): virheiden tulkinta ja tyhjä jäsenvastaus → "ei oikeutta" **T**, tallennusvirhe lentokonetilassa **i** käyttäjän raportti 19.12.2026 ("ei oikeutta" -näkymää ei voi testata ilman kolmatta tunnusta)
 - [x] **T:** typecheck, 233/233 testiä ja build 19.12.2026. Testien kyky kaatua varmistettu rikkomalla tilapäisesti ristiriitakysely, virheen jälkeinen tietojen säilytys, luonnoksen `updated_at`, jäsenettömyyden tunnistus ja uloskirjautumisen jälkeinen vanha vastaus. Käyttöliittymää ei ole ajettu selaimessa (ei selaintyökalua)
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: lomake lukittuu tallennuksen ajaksi, tagipainikkeet 44 px, reseptin teksti 17 px, uloskirjautuminen hylkää kesken olevan haun ja sulkee kysymysikkunan, "tallessa laitteella" vain kun luonnos todella tallentui, tyhjä jäsenvastaus → "ei oikeutta", muuttumatonta reseptinäkymää ei piirretä uudelleen. Tunnettu rajoite: jos lisäyksen vastaus katoaa verkkokatkossa, uudelleentallennus voi luoda kaksoiskappaleen (tekstiä ei menetetä)
-- [ ] Manuaalinen päivitys asetuksissa (käyttäjän pyyntö 19.12.2026): "Tarkista päivitys" vertaa julkaistua versiota käytössä olevaan, "Asenna uusin versio uudelleen" poistaa vain `cookbook-shell-*`-välimuistit ja service workerin ja lataa sivun (verkko tarkistetaan ensin; kirjautuminen ja luonnokset säilyvät). Versionumeron luku ja välimuistirajaus **T**, toiminta **i** odottaa
-- [ ] Päätös 0004 (muokkaus, luonnokset, ristiriidat) odottaa hyväksyntää
-- [ ] **Hyväksymiskriteeri (i):** toisen lisäämä resepti näkyy toiselle
-- [ ] Käyttäjän hyväksyntä ja käyttöönotto
+- [x] Manuaalinen päivitys asetuksissa (käyttäjän pyyntö 19.12.2026): "Tarkista päivitys" vertaa julkaistua versiota käytössä olevaan, "Asenna uusin versio uudelleen" poistaa vain `cookbook-shell-*`-välimuistit ja service workerin ja lataa sivun (verkko tarkistetaan ensin; kirjautuminen ja luonnokset säilyvät). Versionumeron luku ja välimuistirajaus **T**, päivitys 0.2.0:aan **i** 19.12.2026
+- [x] Päätös 0004 (muokkaus, luonnokset, ristiriidat) hyväksytty 19.12.2026
+- [x] **Hyväksymiskriteeri (i):** toisen lisäämä resepti näkyy toiselle (käyttäjän raportti 19.12.2026)
+- [x] Käyttäjän hyväksyntä ja käyttöönotto 19.12.2026 (versio 0.2.0)
 
 ### V3 Kuvat
 
@@ -124,11 +124,15 @@ Hyväksyminen:
 | 18.12.2026 | GitHub-repositorio nimetty uudelleen `CookBook` → `cookbook`, koska GitHub Pages erottelee kirjainkoon ja osoite on `/cookbook/` | REQUIREMENTS A8 |
 | 18.12.2026 | B7 päivitetty: pysähtyneen projektin palautusaika 1 vuosi (Supabasen ohje), ei 90 päivää | IMPLEMENTATION_PLAN B7 |
 | 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
-| 19.12.2026 | Ehdotus: luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 (Ehdotettu) |
+| 19.12.2026 | Luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 |
 
-## Seuraava askel (V2)
+## Seuraava askel (V3)
 
-V2 on toteutettu (versio 0.2.0). Seuraavaksi: käyttäjän lupa commitiin ja pushiin, julkaisun tarkistus, iPhone-testi kummallakin käyttäjällä (lisäys, muokkaus, ristiriita, luonnos sovelluksen sulkemisen yli, poisto, lentokonetila) ja päätöksen 0004 hyväksyntä. Havaitut virheet korjataan ennen V2:n hyväksyntää.
+Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` (VR-12, VR-13, EV-01, EV-04, EV-05), `docs/IMPLEMENTATION_PLAN.md` B2–B5 ja `supabase/migrations/002_storage.sql`. Muista CSP:n `img-src` (ks. huomiot alla).
+
+Ensimmäinen toimenpide: kuvan pakkaus kahteen kokoon (`createImageBitmap` → canvas → JPEG, EV-04) testattavaksi funktioksi, sitten tallennusjärjestys `saveRecipe`-ketjuun (EV-01: kuva ensin, tietue sitten, vanha kuva poistetaan vasta onnistumisen jälkeen).
+
+V2:n rakenne: puhtaat funktiot `src/core/`, Supabase ja tallennus `src/backend/recipes.ts` (`RecipeApi`, `saveRecipe`), tila ja luonnokset `src/state/`, näkymät `src/views/` (lomake `edit.ts` täytetään kerran eikä sitä piirretä uudelleen). Julkaisussa nostetaan versio sekä `src/app-version.ts`:ään että `public/sw.js`:ään; käyttäjä voi päivittää asetusten painikkeilla.
 
 ## Avoimet kysymykset
 
@@ -150,4 +154,4 @@ V2 on toteutettu (versio 0.2.0). Seuraavaksi: käyttäjän lupa commitiin ja pus
 | 18.12.2026 | V0: sovelluspohja, kirjautumisnäkymä, SQL 001–003, DEVELOPMENT.md ja päätökset 0001–0002; katselmoitu |
 | 19.12.2026 | V0: Supabase-projekti käyttöön, kirjautumaton pääsy estetty (42501), iPhone-testi läpi; V0 hyväksytty |
 | 19.12.2026 | V1: jäsennys, skaalaus ja haku testeineen; päätös 0003; katselmoitu; V1 hyväksytty |
-| 19.12.2026 | V2: lista, reseptinäkymä, lisäys ja muokkaus, luonnokset, ristiriitatarkistus, asetusnäkymä; päätös 0004 ehdotettu; katselmoitu; versio 0.2.0 |
+| 19.12.2026 | V2: lista, reseptinäkymä, lisäys ja muokkaus, luonnokset, ristiriitatarkistus, asetusnäkymä ja manuaalinen päivitys; päätös 0004; katselmoitu; iPhone-testi läpi; V2 hyväksytty ja käytössä (0.2.0) |
