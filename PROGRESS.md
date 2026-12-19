@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 julkaistu, 0.9.0)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 julkaistu (0.9.0, SQL 005 ajettu), odottaa iPhone-testiä |
-| **Seuraava vaihe** | V9: 0.9.1:n julkaisu, kohta 14 iPhonella ja hyväksyntä; V5:n muut testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 hyväksytty ja käytössä (0.9.1) |
+| **Seuraava vaihe** | V5:n muut testit, kun käyttäjä jaksaa; uusia vaiheita ei ole suunniteltu |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -29,7 +29,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
 | V7 | Lomake | ✅ | 19.12.2026 |
 | V8 | Valmistusaika ja kategoriat | ✅ | 19.12.2026 |
-| V9 | Suosikit | 🟡 | – |
+| V9 | Suosikit | ✅ | 20.12.2026 |
 
 ## Vaiheiden tarkistuslistat
 
@@ -230,7 +230,8 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Tarkistusskriptin parannukset ajon perusteella (käyttäjän palaute: ohjeet epäselvät): kysymykset kertovat, mikä testitunnus on ja ettei salasana näy; kirjautumisvirheestä näytetään Supabasen syy (`invalid_credentials`, `email_not_confirmed`, `bad_json`); salasana kysytään uudelleen, jos siihen tuli ohjausmerkki (nuolinäppäin, askelpalautin) tai virheellistä UTF-8:aa. **T:** valekomennolla curlin tilalla ja syötteillä, joissa nuolinäppäin, askelpalautin ja väärän merkistön ä (kysytään uudelleen); oikea ä, lainausmerkki ja välilyönti kelpaavat. Testiohjeeseen huomautus väärästä kansiosta ja V9:n kohtaan 12 testitunnuksen luonti. Oikeaa Supabasea vasten ajettu ennen salasanan tarkistusta ja virhekoodin näyttöä; muutokset eivät koske itse tarkistuksia
 - [x] code-reviewer-katselmointi 0.9.1:stä ja skriptin muutoksista (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä; salasana ei vuoda komentoriville, tulosteeseen eikä ympäristöön). Korjattu: salasanan reunojen välilyönnit säilyvät (`IFS=`), tyhjä salasana kysytään uudelleen, syötteen loppuminen ei jätä silmukkaan; "Päivitetään…" ei katoa, jos vetää alas kesken päivityksen (tilalippu tekstivertailun tilalla). **T:** skriptin syötetestit (tyhjä, välilyönnit, ohjausmerkki, syötteen loppu, ä); 552/552 testiä, typecheck ja build. Päivitysilmoituksen korjausta ei ole testattu kosketuksella (ei DOM-testiä); iPhonella kohdassa 14. Ei korjattu: ominaisuustestin `atTop` on aina tosi (vierityksen keskeytys katettu yksikkötestillä)
 - [x] Päätös 0012 hyväksytty 19.12.2026, myös VR-24:n tulkinta
-- [ ] Käyttäjän hyväksyntä
+- [x] **i** 0.9.1, kohta 14 (vedä alas vain pystysuunnassa): käyttäjän raportti 20.12.2026 "vaikuttaa ihan ok:lta" (alakohtia ei raportoitu erikseen)
+- [x] Käyttäjän hyväksyntä 20.12.2026
 
 ## Päätökset
 
@@ -259,9 +260,8 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 
 ## Seuraava askel
 
-1. V9: 0.9.1:n julkaisu käyttäjän luvalla ja kohta 14 iPhonella (`docs/DEVELOPMENT.md`, V9:n hyväksymistesti), sitten V9:n hyväksyntä. Hyväksymiskriteeri ja tarkistusskripti täyttyivät 19.12.2026.
-2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
-3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+1. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
+2. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
 V9:n rakenne: SQL `supabase/migrations/005_favorites.sql`, rajapinta `src/backend/favorites.ts`, tila `src/state/store.ts` (`toggleFavorite`), järjestys `src/core/favorites.ts`, sydän `src/views/cards.ts`, välilehti `src/views/favorites-view.ts`, ilmoitus `src/views/toast.ts`, varmuuskopio `src/core/backup.ts` ja `src/backend/backup.ts`, tarkistus `tools/access-check.sh`.
 
@@ -310,3 +310,5 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V9 julkaistu (0.9.0, SQL 005 ajettu) |
 | 19.12.2026 | V9: iPhone-testi 0.9.0 toimi; päätös 0012 hyväksytty; 0.9.1: vedä alas -päivityksen suuntalukko, ei julkaistu |
 | 19.12.2026 | Tarkistusskripti ajettu oikeaa Supabasea vasten: kaikki OK (V9:n suosikit sekä B6:n TS-01–TS-03); skriptin kysymykset ja virheilmoitukset selkeämmiksi |
+| 19.12.2026 | 0.9.1 julkaistu: commit `d9a269b`, Actions-ajo onnistui, julkaistu `sw.js` näyttää version 0.9.1 |
+| 20.12.2026 | V9 hyväksytty (iPhone-testi 0.9.1 ok) |
