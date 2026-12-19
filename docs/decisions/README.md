@@ -17,7 +17,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0009](0009-v6-layout-and-navigation.md) | V6:n toteutustarkennukset: navigaatio, teema, suodatinarkki, reseptinäkymä | Hyväksytty |
 | [0010](0010-v7-form.md) | V7:n toteutustarkennukset: lomakkeen yläpalkki, ainesrivit ja kuva-alue | Hyväksytty |
 | [0011](0011-v8-time-and-category.md) | V8:n toteutustarkennukset: valmistusaika, kategoriat ja varmuuskopion muoto 2 | Hyväksytty |
-| [0012](0012-v9-favorites.md) | V9:n toteutustarkennukset: suosikit ja varmuuskopion muoto 3 | Ehdotettu |
+| [0012](0012-v9-favorites.md) | V9:n toteutustarkennukset: suosikit ja varmuuskopion muoto 3 | Hyväksytty |
 
 ## Pohja
 

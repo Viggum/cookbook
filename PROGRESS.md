@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 toteutettu, 0.9.0, ei julkaistu)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 julkaistu, 0.9.0)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 toteutettu, 0.9.0, ei 
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 toteutettu (0.9.0), odottaa SQL 005:tä, julkaisua ja iPhone-testiä |
-| **Seuraava vaihe** | V9: käyttäjä ajaa SQL 005:n, julkaisu käyttäjän luvalla, iPhone-testi; V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 julkaistu (0.9.0, SQL 005 ajettu), odottaa iPhone-testiä |
+| **Seuraava vaihe** | V9: 0.9.1:n julkaisu, kohta 14 iPhonella ja hyväksyntä; V5:n muut testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -99,7 +99,7 @@ Hyväksyminen:
 - [x] Valittu kuva säilyy luonnoksessa (VR-16): `src/state/draft-images.ts` (`cookbook-draft-images`), V2:n luonnokset luetaan yhä (**T**)
 - [x] CSP `img-src 'self' blob:` ja testi; uuden version service worker ja asetusten "Asenna uusin versio uudelleen" eivät poista kuvavälimuisteja (**T**)
 - [x] **T:** typecheck, 285/285 testiä ja build 19.12.2026. Testien kyky kaatua varmistettu 15 tilapäisellä rikkomisella (mm. vanhan kuvan poisto ennen tallennusta, lähetetyn kuvan jättäminen virheessä ja peruutuksessa, väärät polut korvauksessa, säilytetyn kuvan sarakkeet, välimuistin ohitus ja siivous, LRU, V2-luonnoksen hylkäys, Storage-virheen tulkinta). Yksi rikkominen (korvauksen polut) jäi aluksi kiinni jäämättä, ja siihen lisättiin testi. Katselmoinnin jälkeen lisätyt testit kaatuvat ilman korjausta (kadonnut vastaus, pikkukuvan lähetyksen siivous)
-- [ ] Kuvasäiliön kirjautumaton tarkistus (TS-03, käyttäjä): `docs/DEVELOPMENT.md`. Ei tehty V3:ssa; ei kuulu V3:n hyväksymiskriteeriin, tehdään viimeistään B6:n lopputestissä ("Ulkopuolinen ei näe tietoja")
+- [x] Kuvasäiliön kirjautumaton tarkistus (TS-03): käyttäjä ajoi `tools/access-check.sh`:n oikeaa Supabasea vasten 19.12.2026: kirjautumaton ja testitunnus eivät saa kuvaa (HTTP 400), kuvalla ei ole julkista osoitetta (HTTP 400), eikä kumpikaan näe kuvakansiota; vertailuna jäsen saa kuvan ja kansion
 - [x] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa: käyttäjän raportti 19.12.2026, kaikki 7 testivaihetta (`docs/DEVELOPMENT.md`, "V3:n hyväksymistesti") läpi ja kuvat oikein päin. Kameralla otettu kuva 1200 × 1600 px, 329 kt (raja 1600 px, alle 400 kt) ja pikkukuva 300 × 400 px, 38 kt (400 px, alle 40 kt)
 - [x] code-reviewer-katselmointi tehty (Korjattava, 1 tärkeä) ja havainnot käsitelty: lähetetty kuva poistetaan virheen jälkeen vain, kun tietokanta vahvistaa, ettei rivi käytä sitä (vastaus voi kadota, vaikka kirjoitus onnistui); `upload`-siivoukselle testit; päätökseen 0005 kohta 4, poistetun reseptin kuva ja välimuistin sanamuoto. Ei korjattu (vähäisiä, kirjattu päätökseen): vaihdettujen pikkukuvien muistiosoitteet vapautuvat vasta uloskirjautuessa; 48 megapikselin kuvien muistinkäyttö testataan tarvittaessa
 - [x] Päätös 0005 (kuvat) hyväksytty 19.12.2026
@@ -125,10 +125,10 @@ Hyväksyminen:
 - [x] README projektin esittelynä, `docs/DEVELOPMENT.md` täydennetty (rakenne, varmuuskopio, V5:n hyväksymistesti eli B6:n lopputesti); päätös 0007 (ehdotettu); B6:een kirjattu käyttäjän valitsema poikkeama palautustestiin; versio 0.5.0
 - [x] **T:** typecheck, 347/347 testiä (katselmoinnin jälkeen 349/349) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 9 tilapäisellä rikkomisella (vain puuttuvat palautetaan, kuvat ennen riviä, kadonneen vastauksen kuvat säilyvät, tekijät näyttönimellä, kuvapolku reseptin kansiossa, myöhässä saapuva lukko, olemassa oleva tiedosto kelpaa, vienti pysähtyy puuttuvaan kuvaan, ajat säilyvät). V3:n kuvakokojen ominaisuustesti odottaa nyt tuloksensa (`await`)
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: viennin ja palautuksen virhe nimeää reseptin (tärkeä: puuttuva kuva esti viennin kertomatta, mistä reseptistä on kyse), aikaleimat tarkistetaan ISO-muodosta, näytön lukkoa pyydetään uudelleen, jos sovellus palasi kesken hylätyn pyynnön, EV-02:n mittaus loppuu virheeseen tai muuhun ensimmäiseen näkymään. Kirjattu päätökseen 0007 ilman muutosta: 1 000 rivin rajapintaraja (koskee myös listaa) ja samanaikaisen palautuksen tiedostonpoisto. Uudet testit kaatuvat ilman korjausta (3 tilapäistä rikkomista). **T:** 349/349
-- [x] B6:n käyttöoikeustarkistukset skriptiksi `tools/access-check.sh` (käyttäjän palaute: ohjeen kohdat 8–9 epämääräisiä): 12 tarkistusta, joista 3 vertailua jäsenellä, OK/VIRHE-tuloste. **T** vain valekomennolla curlin tilalla (kunnossa 12 × OK, vuoto 4 × VIRHE, ei yhteyttä → lopetus); oikeaa Supabasea vasten ajamatta. Testiohjeen kohdat 3, 5, 8 ja 9 tarkennettu
+- [x] B6:n käyttöoikeustarkistukset skriptiksi `tools/access-check.sh` (käyttäjän palaute: ohjeen kohdat 8–9 epämääräisiä): 12 tarkistusta, joista 3 vertailua jäsenellä, OK/VIRHE-tuloste. **T** vain valekomennolla curlin tilalla (kunnossa 12 × OK, vuoto 4 × VIRHE, ei yhteyttä → lopetus); oikeaa Supabasea vasten ajamatta. Testiohjeen kohdat 3, 5, 8 ja 9 tarkennettu. **Ajettu oikeaa Supabasea vasten 19.12.2026 (V9:n yhteydessä): kaikki OK** (ks. V9)
 - [x] Julkaisu (0.5.0): commit `b74b4a0` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.5.0
 - [x] **i** (osittain): käyttäjän raportti 19.12.2026, varmuuskopion teko ja palautus onnistuivat iPhonella. Testiohjeen kohtien 2–4 yksityiskohtia (reseptien ja kuvien määrä, koko, palautettujen muokkaustiedot, toinen puhelin, Storage) ei raportoitu
-- [ ] **Hyväksymiskriteeri (i):** kaikki B6:n kriteerit täyttyvät (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–10). Jo todennettu: Reseptit ovat yhteisiä ja Ristiriita havaitaan (V2), Kuvat toimivat (V3), Laskenta on oikein (**T**, 349/349). Avoinna myös kuvasäiliön kirjautumaton tarkistus (TS-03, kohta 9)
+- [ ] **Hyväksymiskriteeri (i):** kaikki B6:n kriteerit täyttyvät (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–10). Jo todennettu: Reseptit ovat yhteisiä ja Ristiriita havaitaan (V2), Kuvat toimivat (V3), Laskenta on oikein (**T**, 349/349), Rekisteröityminen on estetty ja Ulkopuolinen ei näe tietoja (kohdat 8–9: tarkistusskripti 19.12.2026, kaikki OK)
 - [ ] Päätös 0007 hyväksytty
 - [ ] Käyttäjän hyväksyntä
 
@@ -223,9 +223,13 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Päätös 0012 (ehdotettu); `docs/DEVELOPMENT.md`: SQL 005 asetuksiin, V9:n hyväksymistesti (13 kohtaa), varmuuskopion muoto 3, skriptin kuvaus; B3, päätös 0011 (kohta 10) ja README päivitetty
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: skriptin poistoyritys rajattu yhteen reseptiin (toisen suosikkiin, jos hän kirjautui), ja ilman toista jäsentä huomautus koskee myös poistoa; riskit ohjeeseen; kohdistus siirtyy poistuneen kortin paikalle tulleeseen sydämeen (Suosikit, Kodin suosikkirivi); päätöksen 0012 ja yhden testin sanamuoto korjattu. **T** korjausten jälkeen: typecheck, 542/542, selaintarkistus 25/25 (2 uutta kohdistustarkistusta kaatuvat ilman korjausta). Avoinna käyttäjälle: VR-24:n tulkinta (varmuuskopiossa vain sen tekijän suosikit, koska kukin näkee vain omansa), hyväksytään päätöksen 0012 yhteydessä
 - [x] **Käyttäjä:** SQL 005 ajettu SQL-editorissa ennen julkaisua 19.12.2026 (käyttäjän ilmoitus; tarkistuskyselyn arvoja ei raportoitu erikseen)
-- [ ] Julkaisu (0.9.0) käyttäjän luvalla
-- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V9:n hyväksymistesti": kummankin suosikit näkyvät vain hänelle ja säilyvät sovelluksen sulkemisen yli, ja tarkistusskripti vahvistaa, ettei toisen suosikkeja näy
-- [ ] Päätös 0012 hyväksytty
+- [x] Julkaisu (0.9.0): commit `ead9e34` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.9.0
+- [x] iPhone-testi 0.9.0 (käyttäjä 19.12.2026): "kaikki vaikutti toimivan" (kohtia ei raportoitu erikseen). Toive: vedä alas -päivitys on herkkä ja alkaa, kun kategorioita vierittää sivuttain (havaittu jo aiemmin)
+- [x] Korjaus 0.9.1: vedä alas -päivityksen suuntalukko (`src/core/pull-gesture.ts`, `src/views/list.ts`): suunta päätetään ensimmäisistä 10 px:stä, sivuttainen tai ylöspäin alkava kosketus ei päivitä, sivun vieritys keskeyttää; raja 70 px ennallaan. Päätökseen 0012 lisäys, testiohjeeseen kohta 14. **T:** 10 uutta testiä (joista 1 ominaisuustesti); 2 tilapäistä rikkomista (suuntalukko pois, päätösetäisyys pois) jäivät kiinni. Kosketusta ei testattu selaimessa; tarkistettava iPhonella
+- [x] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V9:n hyväksymistesti": kummankin suosikit näkyvät vain hänelle ja säilyvät sovelluksen sulkemisen yli (käyttäjän iPhone-raportti 19.12.2026), ja tarkistusskripti vahvistaa, ettei toisen suosikkeja näy: käyttäjä ajoi `tools/access-check.sh`:n oikeaa Supabasea vasten 19.12.2026 kahdesti. Ajossa, jossa toinen jäsen kirjautui itse, toisella oli 4 suosikkia, jäsen ei nähnyt, lisännyt, muuttanut eikä poistanut niitä, ja niitä oli lopuksi yhä 4 (17 × OK, testitunnuksen kirjautuminen epäonnistui salasanan näkymättömään merkkiin). Seuraavassa ajossa kaikki 21 tarkistusta OK, myös testitunnus ei näe eikä lisää suosikkeja, reseptejä, jäsenluetteloa eikä kuvia
+- [x] Tarkistusskriptin parannukset ajon perusteella (käyttäjän palaute: ohjeet epäselvät): kysymykset kertovat, mikä testitunnus on ja ettei salasana näy; kirjautumisvirheestä näytetään Supabasen syy (`invalid_credentials`, `email_not_confirmed`, `bad_json`); salasana kysytään uudelleen, jos siihen tuli ohjausmerkki (nuolinäppäin, askelpalautin) tai virheellistä UTF-8:aa. **T:** valekomennolla curlin tilalla ja syötteillä, joissa nuolinäppäin, askelpalautin ja väärän merkistön ä (kysytään uudelleen); oikea ä, lainausmerkki ja välilyönti kelpaavat. Testiohjeeseen huomautus väärästä kansiosta ja V9:n kohtaan 12 testitunnuksen luonti. Oikeaa Supabasea vasten ajettu ennen salasanan tarkistusta ja virhekoodin näyttöä; muutokset eivät koske itse tarkistuksia
+- [x] code-reviewer-katselmointi 0.9.1:stä ja skriptin muutoksista (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä; salasana ei vuoda komentoriville, tulosteeseen eikä ympäristöön). Korjattu: salasanan reunojen välilyönnit säilyvät (`IFS=`), tyhjä salasana kysytään uudelleen, syötteen loppuminen ei jätä silmukkaan; "Päivitetään…" ei katoa, jos vetää alas kesken päivityksen (tilalippu tekstivertailun tilalla). **T:** skriptin syötetestit (tyhjä, välilyönnit, ohjausmerkki, syötteen loppu, ä); 552/552 testiä, typecheck ja build. Päivitysilmoituksen korjausta ei ole testattu kosketuksella (ei DOM-testiä); iPhonella kohdassa 14. Ei korjattu: ominaisuustestin `atTop` on aina tosi (vierityksen keskeytys katettu yksikkötestillä)
+- [x] Päätös 0012 hyväksytty 19.12.2026, myös VR-24:n tulkinta
 - [ ] Käyttäjän hyväksyntä
 
 ## Päätökset
@@ -250,12 +254,12 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (hyväksytty 19.12.2026) | decisions/0010 |
 | 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
 | 19.12.2026 | A5: kappalemäärät pyöristetään ¼:aan (oli ½), käyttäjän pyyntö V8:n iPhone-testissä | REQUIREMENTS A5, decisions/0003 |
-| 19.12.2026 | V9: suosikit näkyvät heti ja palautuvat virheessä, ilmoitus alareunassa, A–Ö, Kodissa kaikki suosikit, varmuuskopion muoto 3 (viejä ja hänen suosikkinsa), palautus vain viejälle ja vain palautettaville resepteille, skriptissä valinnainen toisen jäsenen tunnus (ehdotettu) | decisions/0012 |
+| 19.12.2026 | V9: suosikit näkyvät heti ja palautuvat virheessä, ilmoitus alareunassa, A–Ö, Kodissa kaikki suosikit, varmuuskopion muoto 3 (viejä ja hänen suosikkinsa; VR-24:n tulkinta: varmuuskopiossa sen tekijän suosikit), palautus vain viejälle ja vain palautettaville resepteille, skriptissä valinnainen toisen jäsenen tunnus (hyväksytty 19.12.2026); 0.9.1: vedä alas -päivityksen suuntalukko | decisions/0012 |
 | 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (hyväksytty 19.12.2026) | decisions/0011 |
 
 ## Seuraava askel
 
-1. V9: käyttäjä ajaa SQL 005:n ja tarkistuskyselyn (`docs/DEVELOPMENT.md`, V9:n hyväksymistesti), sitten julkaisu (0.9.0) käyttäjän luvalla, iPhone-testi ja tarkistusskripti.
+1. V9: 0.9.1:n julkaisu käyttäjän luvalla ja kohta 14 iPhonella (`docs/DEVELOPMENT.md`, V9:n hyväksymistesti), sitten V9:n hyväksyntä. Hyväksymiskriteeri ja tarkistusskripti täyttyivät 19.12.2026.
 2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
 3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
@@ -270,7 +274,7 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 ## Avoimet kysymykset
 
 
-- **Rekisteröitymisen esto (TS-01):** rajapintatesti ei todista: Supabase hylkää testiosoitteet (`email_address_invalid`) ennen eston tarkistusta. Varmistus hallintapaneelista (Allow new users to sign up = pois) tai B6:n lopputestissä oikealla osoitteella.
+- **Rekisteröitymisen esto (TS-01):** rajapintatesti ei todista keksityllä osoitteella: Supabase hylkää testiosoitteet (`email_address_invalid`) ennen eston tarkistusta. Ratkesi 19.12.2026: tarkistusskripti sai testitunnuksen oikealla osoitteella vastauksen `signup_disabled`.
 - **Käyttäjän luonti:** Supabasen ohje mainitsee vain kutsun; DEVELOPMENT.md olettaa valinnan "Create new user". Varmistuu, kun käyttäjä luo tilit.
 
 ## Huomiot myöhemmille vaiheille
@@ -303,3 +307,6 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V8 julkaistu (0.8.0, SQL 004 ajettu); iPhone-testin pääkohdat toimivat; 0.8.1: Enter aikakentässä sulkee näppäimistön, kappalemäärät ¼:n tarkkuudella (A5 muutettu) |
 | 19.12.2026 | V8 hyväksytty (0.8.1); päätös 0011 hyväksytty |
 | 19.12.2026 | V9: suosikit (SQL 005, sydän korteissa ja reseptissä, Suosikit-välilehti, Kodin suosikit, varmuuskopion muoto 3, tarkistusskriptin laajennus); päätös 0012 (ehdotettu); versio 0.9.0, ei julkaistu |
+| 19.12.2026 | V9 julkaistu (0.9.0, SQL 005 ajettu) |
+| 19.12.2026 | V9: iPhone-testi 0.9.0 toimi; päätös 0012 hyväksytty; 0.9.1: vedä alas -päivityksen suuntalukko, ei julkaistu |
+| 19.12.2026 | Tarkistusskripti ajettu oikeaa Supabasea vasten: kaikki OK (V9:n suosikit sekä B6:n TS-01–TS-03); skriptin kysymykset ja virheilmoitukset selkeämmiksi |

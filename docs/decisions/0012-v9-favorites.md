@@ -1,7 +1,7 @@
 # 0012 V9:n toteutustarkennukset: suosikit ja varmuuskopion muoto 3
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu
+- Tila: Hyväksytty 2026-12-19 (myös VR-24:n tulkinta: varmuuskopiossa ovat sen tekijän suosikit)
 - Vaihe: V9
 - Vaatimukset: VR-18, VR-19, VR-20, VR-21, VR-24, TS-02, EV-06
 
@@ -48,6 +48,10 @@ Päätös [0008](0008-ui-and-navigation.md) määrää käyttäjäkohtaiset suos
 
 - Ainoa käyttäjäkohtainen taulu rajataan tietokannassa, ja sovellus ei edes yritä nimetä käyttäjää.
 - Tilan logiikka (`src/state/store.ts`), suosikkilistan järjestys (`src/core/favorites.ts`), rajapinta (`src/backend/favorites.ts`) sekä varmuuskopion muoto ja omistaja (`src/core/backup.ts`, `src/backend/backup.ts`) ovat testattuja funktioita.
+
+## Lisäys 0.9.1: vedä alas -päivityksen suunta
+
+iPhone-testissä vedä alas -päivitys alkoi helposti, kun kategoriariviä pyyhkäisi sivuttain. Päivitys laski vain pystysiirtymän, ja ohjeteksti ilmestyi jo pikselin liikkeestä. Nyt kosketuksen suunta päätetään ensimmäisten 10 px:n liikkeestä (`src/core/pull-gesture.ts`). Jos liike on pääosin sivuttain tai ylöspäin, kosketus ei voi päivittää. Päivityksen raja on ennallaan 70 px. Jos sivu vierii kesken kosketuksen, veto keskeytyy. Ohjetekstiä ei näytetä ennen kuin suunta on päätetty.
 
 ## Seuraukset
 

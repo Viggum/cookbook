@@ -41,14 +41,42 @@ refused_status() { # $1 = tarkistus, $2 = HTTP-tila
 refused_rows() { # $1 = tarkistus, $2 = vastaus
   case "$2" in '[]' | *'"error"'* | *'"statusCode"'*) result 0 "$1" ;; *) result 1 "$1" "${2:-(ei vastausta)}" ;; esac
 }
+# Piilotetussa kentässä nuolinäppäin tai väärin tulkittu askelpalautin jää salasanaan
+# ohjausmerkkinä, jota ei näe ja joka rikkoo kirjautumisen (bad_json). Kysytään silloin uudelleen.
+read_password() { # $1 = kysymys → muuttuja password (välilyönnit reunoilla säilyvät)
+  while true; do
+    IFS= read -r -s -p "$1 (ei näy kirjoitettaessa, lopuksi Enter): " password || { echo; return; } # syöte loppui
+    echo
+    if [ -z "$password" ]; then
+      echo "  Salasana jäi tyhjäksi. Kirjoita se ja paina lopuksi Enter."
+    elif printf '%s' "$password" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+      echo "  Salasanaan tuli näkymätön ohjausmerkki (nuolinäppäin, askelpalautin tai sarkain). Kirjoita se uudelleen korjaamatta tai liitä se."
+    elif command -v iconv >/dev/null && ! printf '%s' "$password" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+      echo "  Salasanan merkit eivät ole UTF-8:aa (esimerkiksi ä tai ö väärässä merkistössä). Liitä salasana tai vaihda terminaaliksi VS Coden Git Bash."
+    else
+      return
+    fi
+  done
+}
 json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 # Salasana kulkee curlille syötteenä, ei komentorivillä.
-sign_in() { # $1 = sähköposti, $2 = salasana → access token tai tyhjä
-  printf '{"email":"%s","password":"%s"}' "$(json_escape "$1")" "$(json_escape "$2")" |
+# Asettaa muuttujat token (tyhjä, jos kirjautuminen ei onnistunut) ja login_error (Supabasen virhekoodi).
+sign_in() { # $1 = sähköposti, $2 = salasana
+  local answer
+  answer=$(printf '{"email":"%s","password":"%s"}' "$(json_escape "$1")" "$(json_escape "$2")" |
     curl -s -X POST "$URL/auth/v1/token?grant_type=password" -H "apikey: $KEY" \
-      -H "Content-Type: application/json" --data-binary @- |
-    grep -o '"access_token":"[^"]*"' | cut -d'"' -f4
+      -H "Content-Type: application/json" --data-binary @-)
+  token=$(printf '%s' "$answer" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
+  login_error=""
+  [ -n "$token" ] && return
+  login_error=$(printf '%s' "$answer" | grep -o '"error_code":"[^"]*"' | head -1 | cut -d'"' -f4)
+  case "$login_error" in
+    invalid_credentials) login_error="invalid_credentials: väärä sähköposti tai salasana, tai tunnusta ei ole" ;;
+    email_not_confirmed) login_error="email_not_confirmed: tunnusta ei ole vahvistettu (Auto Confirm User)" ;;
+    bad_json) login_error="bad_json: Supabase ei pystynyt lukemaan kirjautumista (salasanassa erikoismerkki?)" ;;
+    '') [ -n "$answer" ] && login_error="ei access tokenia" || login_error="ei vastausta (verkkoyhteys?)" ;;
+  esac
 }
 rest() { # $1 = token (tyhjä = kirjautumaton), $2 = polku
   if [ -n "$1" ]; then curl -s "$URL/rest/v1/$2" -H "apikey: $KEY" -H "Authorization: Bearer $1"
@@ -79,21 +107,23 @@ image_list() { # $1 = token (tyhjä = kirjautumaton), $2 = kansio
 echo "Projekti: $URL"
 echo
 read -r -p "Oma sähköposti (jäsen): " member_email
-read -r -s -p "Oma salasana: " member_password; echo
-read -r -p "Testitunnuksen sähköposti (EI jäsen): " test_email
-read -r -s -p "Testitunnuksen salasana: " test_password; echo
+read_password "Oma salasana"; member_password=$password
+read -r -p "Testitunnuksen sähköposti (Supabasessa luotu tunnus, jota ei ole members-taulussa; ohje: docs/DEVELOPMENT.md, V5:n kohta 8.1): " test_email
+read_password "Testitunnuksen salasana"; test_password=$password
 echo "Suosikkien tarkistus on vahvin, kun toinen jäsen kirjautuu myös (hänellä pitää olla"
 echo "vähintään yksi suosikki). Toinen jäsen voi kirjoittaa salasanansa itse. Enter ohittaa."
 read -r -p "Toisen jäsenen sähköposti (Enter = ohita): " second_email
 second_password=""
-[ -n "$second_email" ] && { read -r -s -p "Toisen jäsenen salasana: " second_password; echo; }
+[ -n "$second_email" ] && { read_password "Toisen jäsenen salasana"; second_password=$password; }
+unset password
 echo
 
 # --- Vertailu: jäsen saa tiedot, joten alla olevat kiellot eivät johdu väärästä kyselystä.
-member=$(sign_in "$member_email" "$member_password")
+sign_in "$member_email" "$member_password"
+member=$token
 unset member_password
 if [ -z "$member" ]; then
-  echo "Kirjautuminen omalla tunnuksella ei onnistunut: väärä sähköposti tai salasana, tai ei verkkoyhteyttä. Aja uudelleen."
+  echo "Kirjautuminen omalla tunnuksella ei onnistunut ($login_error). Aja uudelleen."
   exit 1
 fi
 row=$(rest "$member" "recipes?select=id,image_path&image_path=not.is.null&limit=1")
@@ -114,9 +144,10 @@ other_id=$(rest "$member" "members?select=user_id" | grep -o '"user_id":"[^"]*"'
 recipe_id=$(rest "$member" "recipes?select=id&limit=1" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 second=""
 if [ -n "$second_email" ]; then
-  second=$(sign_in "$second_email" "$second_password")
+  sign_in "$second_email" "$second_password"
+  second=$token
   unset second_password
-  [ -z "$second" ] && result 1 "Toisen jäsenen kirjautuminen (tarkista sähköposti ja salasana)" "ei access tokenia"
+  [ -z "$second" ] && result 1 "Toisen jäsenen kirjautuminen (tarkista sähköposti ja salasana)" "$login_error"
 fi
 if [ -z "$member_id" ] || [ -z "$other_id" ] || [ -z "$recipe_id" ]; then
   result 1 "Suosikkien tarkistus: oma tunniste, toinen jäsen ja yksi resepti löytyvät" "oma: ${member_id:-?}, toinen: ${other_id:-?}, resepti: ${recipe_id:-?}"
@@ -166,10 +197,11 @@ if [ -n "$image_path" ]; then
 fi
 
 # --- TS-02, TS-03: kirjautunut, mutta ei jäsen.
-outsider=$(sign_in "$test_email" "$test_password")
+sign_in "$test_email" "$test_password"
+outsider=$token
 unset test_password
 if [ -z "$outsider" ]; then
-  result 1 "Testitunnuksella kirjautuminen (tarkista tunnus, salasana ja Auto Confirm User)" "ei access tokenia"
+  result 1 "Testitunnuksella kirjautuminen (tarkista tunnus, salasana ja Auto Confirm User)" "$login_error"
 else
   answer=$(rest "$outsider" "recipes?select=id")
   [ "$answer" = "[]" ] && result 0 "Testitunnus ei saa reseptejä ([])" || result 1 "Testitunnus ei saa reseptejä ([])" "$answer"

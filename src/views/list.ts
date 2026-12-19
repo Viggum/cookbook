@@ -7,6 +7,7 @@
  * user comes back from a recipe or another tab (HS-09).
  */
 import { CATEGORIES } from '../core/categories.ts';
+import { createPullGesture, PULL_DISTANCE } from '../core/pull-gesture.ts';
 import {
   chooseCategory,
   clearFilter,
@@ -197,17 +198,16 @@ function renderResults(): void {
   keepHeartFocus(list, () => list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, view, favorites))));
 }
 
-const PULL_DISTANCE = 70; // px; iOS standalone apps have no pull-to-refresh of their own
+const REFRESHING_TEXT = 'Päivitetään…';
+/** True while a refresh runs: a pull meanwhile must not replace or clear its notice. */
+let refreshing = false;
 
-/** VR-04: pulling Koti or Reseptit down at its top refreshes the recipes. */
+/** VR-04: pulling Koti, Reseptit or Suosikit down at its top refreshes the recipes (src/core/pull-gesture.ts). */
 export function setupPullToRefresh(isActive: () => boolean, refresh: () => void): void {
   const indicator = byId('pull-indicator');
-  let startY: number | null = null;
-  let distance = 0;
+  const gesture = createPullGesture();
 
-  const reset = (): void => {
-    startY = null;
-    distance = 0;
+  const clear = (): void => {
     indicator.textContent = '';
     indicator.style.height = '';
   };
@@ -215,32 +215,43 @@ export function setupPullToRefresh(isActive: () => boolean, refresh: () => void)
   document.addEventListener(
     'touchstart',
     (event) => {
-      startY = isActive() && window.scrollY <= 0 && event.touches.length === 1 ? event.touches[0]!.clientY : null;
+      if (isActive() && window.scrollY <= 0 && event.touches.length === 1) gesture.start(event.touches[0]!.clientX, event.touches[0]!.clientY);
+      else gesture.cancel();
     },
     { passive: true },
   );
   document.addEventListener(
     'touchmove',
     (event) => {
-      if (startY === null) return;
-      distance = event.touches[0]!.clientY - startY;
-      if (distance <= 0 || window.scrollY > 0) return void (indicator.textContent = '');
+      const touch = event.touches[0];
+      const distance = touch && event.touches.length === 1 ? gesture.move(touch.clientX, touch.clientY, window.scrollY <= 0) : (gesture.cancel(), null);
+      if (refreshing) return;
+      if (distance === null || distance === 0) {
+        clear();
+        return;
+      }
       indicator.style.height = `${Math.min(distance, PULL_DISTANCE) / 2}px`;
       indicator.textContent = distance >= PULL_DISTANCE ? 'Päivitä vapauttamalla' : 'Vedä alas päivittääksesi';
     },
     { passive: true },
   );
   document.addEventListener('touchend', () => {
-    const pulled = startY !== null && distance >= PULL_DISTANCE;
-    reset();
+    const pulled = gesture.end();
+    if (!refreshing) clear();
     if (pulled) refresh();
   });
-  document.addEventListener('touchcancel', reset);
+  document.addEventListener('touchcancel', () => {
+    gesture.cancel();
+    if (!refreshing) clear();
+  });
 }
 
 /** Shows that a refresh is running (pull or return to the app). */
-export function showRefreshing(refreshing: boolean): void {
+export function showRefreshing(running: boolean): void {
   const indicator = byId('pull-indicator');
-  if (refreshing) indicator.textContent = 'Päivitetään…';
-  else if (indicator.textContent === 'Päivitetään…') indicator.textContent = '';
+  if (running) {
+    indicator.style.height = '';
+    indicator.textContent = REFRESHING_TEXT;
+  } else if (refreshing) indicator.textContent = '';
+  refreshing = running;
 }
