@@ -1,7 +1,7 @@
 # 0005 Kuvat: tallennus, välimuisti ja luonnos
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu
+- Tila: Hyväksytty (käyttäjä 19.12.2026)
 - Vaihe: V3
 - Vaatimukset: VR-12, VR-13, VR-16, EV-01, EV-04, EV-05, TS-03, TS-06
 

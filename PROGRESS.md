@@ -8,8 +8,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V3)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V2 hyväksytty, sovellus käytössä (0.2.0); V3 toteutettu ja katselmoitu (0.3.0), odottaa julkaisua ja iPhone-testiä |
-| **Seuraava vaihe** | **V3 Kuvat: julkaisu ja iPhone-testi** |
+| Ohjelmointi | 🔄 V0–V3 hyväksytty, sovellus käytössä (0.3.0) |
+| **Seuraava vaihe** | **V4 Haku ja suodatus** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -22,7 +22,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V0 | Supabase ja sovelluspohja | ✅ | 19.12.2026 |
 | V1 | Ydinlogiikka | ✅ | 19.12.2026 |
 | V2 | Reseptit ilman kuvia (käyttöönotto) | ✅ | 19.12.2026 |
-| V3 | Kuvat | 🟡 | – |
+| V3 | Kuvat | ✅ | 19.12.2026 |
 | V4 | Haku ja suodatus | ⏳ | – |
 | V5 | Viimeistely | ⏳ | – |
 
@@ -94,11 +94,11 @@ Hyväksyminen:
 - [x] Valittu kuva säilyy luonnoksessa (VR-16): `src/state/draft-images.ts` (`cookbook-draft-images`), V2:n luonnokset luetaan yhä (**T**)
 - [x] CSP `img-src 'self' blob:` ja testi; uuden version service worker ja asetusten "Asenna uusin versio uudelleen" eivät poista kuvavälimuisteja (**T**)
 - [x] **T:** typecheck, 285/285 testiä ja build 19.12.2026. Testien kyky kaatua varmistettu 15 tilapäisellä rikkomisella (mm. vanhan kuvan poisto ennen tallennusta, lähetetyn kuvan jättäminen virheessä ja peruutuksessa, väärät polut korvauksessa, säilytetyn kuvan sarakkeet, välimuistin ohitus ja siivous, LRU, V2-luonnoksen hylkäys, Storage-virheen tulkinta). Yksi rikkominen (korvauksen polut) jäi aluksi kiinni jäämättä, ja siihen lisättiin testi. Katselmoinnin jälkeen lisätyt testit kaatuvat ilman korjausta (kadonnut vastaus, pikkukuvan lähetyksen siivous)
-- [ ] Kuvasäiliön kirjautumaton tarkistus (TS-03, käyttäjä): `docs/DEVELOPMENT.md`, kun säiliössä on kuva
-- [ ] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa (testivaiheet `docs/DEVELOPMENT.md`, "V3:n hyväksymistesti")
+- [ ] Kuvasäiliön kirjautumaton tarkistus (TS-03, käyttäjä): `docs/DEVELOPMENT.md`. Ei tehty V3:ssa; ei kuulu V3:n hyväksymiskriteeriin, tehdään viimeistään B6:n lopputestissä ("Ulkopuolinen ei näe tietoja")
+- [x] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa: käyttäjän raportti 19.12.2026, kaikki 7 testivaihetta (`docs/DEVELOPMENT.md`, "V3:n hyväksymistesti") läpi ja kuvat oikein päin. Kameralla otettu kuva 1200 × 1600 px, 329 kt (raja 1600 px, alle 400 kt) ja pikkukuva 300 × 400 px, 38 kt (400 px, alle 40 kt)
 - [x] code-reviewer-katselmointi tehty (Korjattava, 1 tärkeä) ja havainnot käsitelty: lähetetty kuva poistetaan virheen jälkeen vain, kun tietokanta vahvistaa, ettei rivi käytä sitä (vastaus voi kadota, vaikka kirjoitus onnistui); `upload`-siivoukselle testit; päätökseen 0005 kohta 4, poistetun reseptin kuva ja välimuistin sanamuoto. Ei korjattu (vähäisiä, kirjattu päätökseen): vaihdettujen pikkukuvien muistiosoitteet vapautuvat vasta uloskirjautuessa; 48 megapikselin kuvien muistinkäyttö testataan tarvittaessa
-- [ ] Päätös 0005 (kuvat) hyväksytty
-- [ ] Käyttäjän hyväksyntä
+- [x] Päätös 0005 (kuvat) hyväksytty 19.12.2026
+- [x] Käyttäjän hyväksyntä ja käyttöönotto 19.12.2026 (versio 0.3.0)
 
 ### V4 Haku ja suodatus
 
@@ -130,14 +130,15 @@ Hyväksyminen:
 | 18.12.2026 | B7 päivitetty: pysähtyneen projektin palautusaika 1 vuosi (Supabasen ohje), ei 90 päivää | IMPLEMENTATION_PLAN B7 |
 | 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
 | 19.12.2026 | Luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 |
-| 19.12.2026 | Kuvat (ehdotettu): reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
+| 19.12.2026 | Kuvat: reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
 
-## Seuraava askel (V3)
+## Seuraava askel (V4)
 
-1. Käyttäjän lupa commitiin ja pushiin (julkaisu 0.3.0), sitten iPhonella päivitys asetusten painikkeesta.
-2. Käyttäjä tekee iPhone-testin (`docs/DEVELOPMENT.md`, "V3:n hyväksymistesti") ja kuvasäiliön kirjautumattoman tarkistuksen, ja hyväksyy päätöksen 0005.
+Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` (A6, HS-01–HS-09, VR-03, EV-03) ja `docs/IMPLEMENTATION_PLAN.md` B4–B5.
 
-V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-image.ts`, Storage `src/backend/images.ts`, tallennusketju `saveRecipe`/`deleteRecipe` (`src/backend/recipes.ts`), välimuisti `src/state/image-cache.ts`, luonnoksen kuva `src/state/draft-images.ts`, lomakkeen kuvaosio `src/views/edit-image.ts`.
+Ensimmäinen toimenpide: hakukenttä ja tagivalikko listanäkymään (`src/views/list.ts`) valmiiden puhtaiden funktioiden päälle (`src/core/search.ts`: `buildSearchIndex`, `searchRecipes`, `tagCounts`). Lista käyttää nyt kiinteää hakua `{ query: '', tags: [], order: 'newest' }`.
+
+V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-image.ts`, Storage `src/backend/images.ts`, tallennusketju `saveRecipe`/`deleteRecipe` (`src/backend/recipes.ts`), välimuisti `src/state/image-cache.ts`, luonnoksen kuva `src/state/draft-images.ts`, lomakkeen kuvaosio `src/views/edit-image.ts`. Lista piirretään joka muutoksella kokonaan uudelleen, ja pikkukuvat ladataan `IntersectionObserver`illa (`thumbnail()`): hakutuloksen vaihtuessa sama polku riittää.
 
 ## Avoimet kysymykset
 
@@ -160,4 +161,4 @@ V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-im
 | 19.12.2026 | V0: Supabase-projekti käyttöön, kirjautumaton pääsy estetty (42501), iPhone-testi läpi; V0 hyväksytty |
 | 19.12.2026 | V1: jäsennys, skaalaus ja haku testeineen; päätös 0003; katselmoitu; V1 hyväksytty |
 | 19.12.2026 | V2: lista, reseptinäkymä, lisäys ja muokkaus, luonnokset, ristiriitatarkistus, asetusnäkymä ja manuaalinen päivitys; päätös 0004; katselmoitu; iPhone-testi läpi; V2 hyväksytty ja käytössä (0.2.0) |
-| 19.12.2026 | V3: kuvat (pakkaus, tallennusjärjestys, vaihto ja poisto, välimuisti, luonnoksen kuva); päätös 0005 ehdotettu; katselmoitu; versio 0.3.0 |
+| 19.12.2026 | V3: kuvat (pakkaus, tallennusjärjestys, vaihto ja poisto, välimuisti, luonnoksen kuva); päätös 0005; katselmoitu; iPhone-testi läpi; V3 hyväksytty ja käytössä (0.3.0) |
