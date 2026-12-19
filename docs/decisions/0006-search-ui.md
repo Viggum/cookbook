@@ -1,7 +1,7 @@
 # 0006 Haun ja suodatuksen käyttöliittymä
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu
+- Tila: Hyväksytty (käyttäjä 19.12.2026)
 - Vaihe: V4
 - Vaatimukset: VR-03, HS-01–HS-09, EV-03
 
@@ -36,6 +36,8 @@ Haun säännöt on toteutettu puhtaina funktioina V1:ssä (päätös 0003). V4 l
 ## Perusteet
 
 Tietokoneella (Node, Vitest) haku ja tagivalikon laskenta 500 keksityllä reseptillä kestää hitaimmillaan noin 1,5 ms, ja hakuindeksin rakennus noin 17 ms kerran latauksen jälkeen. Listan päivityksessä laskentaa raskaampaa on korttien piirto, joten mittaus tehdään iPhonella oikeilla tyyleillä.
+
+iPhonella (käyttäjän mittaus 19.12.2026, kaksi ajoa) hitain päivitys oli näkyvissä 44 ms:ssa molemmilla kerroilla, eli alle EV-03:n 100 ms:n rajan. Näkyviin kuluneen ajan mediaani oli 29 ja 28 ms. Haun ja listan rakennuksen mediaani oli 27 ja 26 ms ja hitain 36 ja 38 ms. Hakuindeksin rakennus kesti 6 ja 9 ms. Viivettä tai korttien uudelleenkäyttöä ei siis tarvita.
 
 ## Seuraukset
 
