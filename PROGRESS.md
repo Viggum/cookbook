@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V6)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 toteutettu ja testattu tietokoneella, ei julkaistu |
-| **Seuraava vaihe** | V5:n iPhone-testit, sitten V6:n julkaisu (0.6.0) ja iPhone-testi |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 julkaistu (0.6.0), odottaa iPhone-testiä |
+| **Seuraava vaihe** | V6:n iPhone-testi (0.6.0 julkaistu); V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -155,7 +155,7 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] **T** (selain): näkymät piirretty tilapäisellä esikatselusivulla keksityillä resepteillä (Edge, 390 × 844 px, vaalea ja tumma: Koti, Reseptit ruudukkona ja listana, suodatinarkki, resepti kuvalla ja ilman, Asetukset, lomake, kirjautuminen) ja Reseptit-välilehden tapahtumat tarkistettu automaattisesti samalla sivulla (16/16: haku, Tyhjennä, näkymän valinta ja muistaminen, arkin avaus, tagin valinta ja poisto, merkki, A–Ö, sulkeminen ulkopuolelta). Esikatselusivu poistettu. Ei ajettu oikeaa Supabasea vasten (kirjautuminen, alavalikon reititys, Koti oikeilla tiedoilla)
 - [x] Päätös 0009 (ehdotettu): V6:n toteutustarkennukset; päätökseen 0006 merkintä muuttuneista kohdista 1 ja 5. `docs/DEVELOPMENT.md`: V6:n hyväksymistesti (9 kohtaa)
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty. Vedä alas -päivitys ei käynnisty, kun suodatinarkki tai kysymys on auki. "Päivitetään…" ei jää reseptiin, lomakkeeseen eikä Asetuksiin. Määräsarake näyttää rivin kokonaisena, jos tallennetun rivin aines on vain sanan loppu. Reseptit-välilehden piirto ajastetaan EV-02:ta varten. Testiohjeeseen lisättiin tilapalkin tarkistus. EV-02: raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (käyttäjä hyväksyi 19.12.2026, EV-02 päivitetty). Tarkistettava iPhonella: Kodin hakukenttä avaa näppäimistön, safe-area-reunat, arkin taustan vieritys, `subgrid`, `theme-color` ja vaalean välähdys
-- [ ] Julkaisu (0.6.0) V5:n iPhone-testien jälkeen, käyttäjän luvalla
+- [x] Julkaisu (0.6.0) käyttäjän luvalla 19.12.2026, ennen V5:n testejä (käyttäjän valinta, poikkeama B5:n järjestykseen: V5:n testit tehdään myöhemmin, ja mahdollisen vian syy voi silloin olla kummassakin vaiheessa)
 - [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V6:n hyväksymistesti": uudet näkymät vaaleana ja tummana, teemavalinta säilyy sulkemisen yli, HS-01–HS-09 lyhyesti, EV-02 ja EV-03 rajojen alla
 - [ ] Päätös 0009 hyväksytty
 - [ ] Käyttäjän hyväksyntä
@@ -181,10 +181,10 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 
 ## Seuraava askel
 
-1. Claude Code: V6:n code-reviewer-katselmointi ja havaintojen käsittely (tässä istunnossa).
-2. Käyttäjä: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–9) versiolla 0.5.0 ennen V6:n julkaisua. Raportoi kirjatut luvut (varmuuskopion koko, EV-02:n ajat).
-3. Claude Code: V5:n tulokset tähän tiedostoon; V6:n commit ja julkaisu (0.6.0) käyttäjän luvalla.
-4. Käyttäjä: "V6:n hyväksymistesti" (9 kohtaa) iPhonella; päätöksen 0009 hyväksyntä.
+1. Käyttäjä: `docs/DEVELOPMENT.md`, "V6:n hyväksymistesti" (9 kohtaa) iPhonella versiolla 0.6.0 (Asetukset → Tarkista päivitys); päätöksen 0009 hyväksyntä.
+2. Claude Code: tulokset tähän tiedostoon ja havaittujen vikojen korjaus; V6 hyväksytyksi.
+3. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään nyt versiolla 0.6.0. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
+4. Claude Code: V7 Lomake käyttäjän luvalla, uudessa istunnossa.
 
 V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferences.ts`, Koti `src/views/home.ts`, kortit `src/views/cards.ts` ja `src/core/card.ts`, Reseptit ja suodatinarkki `src/views/list.ts`, resepti `src/views/recipe-view.ts`, näkymien vaihto `src/main.ts`.
 
@@ -215,4 +215,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V5: varmuuskopion vienti ja palautus, näyttö päällä, EV-02:n mittaus, EV-06:n viimeistely, README, DEVELOPMENT.md ja B6:n lopputesti; päätös 0007 (ehdotettu); versio 0.5.0 |
 | 19.12.2026 | V5 julkaistu (0.5.0), varmuuskopion teko ja palautus onnistuivat iPhonella; B6:n käyttöoikeustarkistukset skriptiksi |
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus suunniteltu: ehdotus, malli, vaatimusmuutokset, vaiheet V6–V9 ja päätös 0008; käyttäjä hyväksyi |
-| 19.12.2026 | V6: uudet värit ja fontit, teemavalinta, alavalikko, Koti, kortit ja ruudukko/lista, suodatinarkki, uusi reseptinäkymä; päätös 0009 (ehdotettu); versio 0.6.0, ei julkaistu |
+| 19.12.2026 | V6: uudet värit ja fontit, teemavalinta, alavalikko, Koti, kortit ja ruudukko/lista, suodatinarkki, uusi reseptinäkymä; päätös 0009 (ehdotettu); versio 0.6.0 julkaistu ennen V5:n testejä (käyttäjän valinta) |
