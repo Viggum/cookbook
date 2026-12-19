@@ -54,7 +54,7 @@ Ensimmäiseen versioon ei toteuteta:
 | VR-05 | Resepti | Reseptinäkymässä on kuva, nimi, annosmäärä, ainesosat, ohje, tagit, lähde sekä viimeisin muokkaaja ja muokkausaika. |
 | VR-06 | Resepti | Annosmäärää voi muuttaa painikkeilla tai syöttämällä luvun, jolloin ainesosien määrät skaalautuvat A5:n sääntöjen mukaan. Skaalaus ei muuta tallennettua reseptiä. |
 | VR-07 | Resepti | Reseptinäkymä pitää näytön päällä, kun resepti on auki (näytön lukituksen esto). |
-| VR-08 | Lisäys | Reseptiin syötetään nimi (pakollinen), annosmäärä (pakollinen, oletus 4), valmistusaika, kategoria, ainesosat, ohje, tagit, kuva ja lähde (vapaa teksti tai linkki). Lomakkeen yläpalkissa ovat aina näkyvissä Peruuta ja Tallenna. |
+| VR-08 | Lisäys | Reseptiin syötetään nimi (pakollinen), annosmäärä (pakollinen, oletus 4), valmistusaika, kategoria, ainesosat, ohje, tagit, kuva ja lähde (vapaa teksti tai linkki). Lomakkeen yläpalkissa ovat aina näkyvissä Peruuta ja Tallenna; näppäimistön ollessa auki palkki saa olla piilossa (päätös 0010). |
 | VR-09 | Lisäys | Ainesosat syötetään tekstinä rivi kerrallaan (esim. "2 dl maitoa"), ja sovellus jäsentää rivit määräksi, yksiköksi ja aineeksi A5:n mukaan. Jäsennetyn tuloksen näkee ennen tallennusta, ja rivin voi korjata. |
 | VR-10 | Lisäys | Ainesosat voi jakaa ryhmiin väliotsikoilla (esim. "Taikina:", "Täyte:"). |
 | VR-11 | Lisäys | Ohje kirjoitetaan vapaana tekstinä; tyhjällä rivillä erotetut kappaleet näytetään numeroituina vaiheina. |
@@ -246,3 +246,4 @@ Taustapalvelun ja repositorion valinnat kirjataan päätösdokumenteiksi hakemis
 | 18.12.2026 | Ensimmäinen hyväksytty versio |
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus ([UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008): A2 suosikit pois rajauksista; A3 oma tyyli ja vaalea oletus; VR-03 ja VR-08 muutettu; uudet VR-20–VR-25; A5 valmistusaika ja kategoria; uusi HS-10. Käyttäjä hyväksyi. |
 | 19.12.2026 | EV-02: sovellus avautuu V6:sta lähtien Kotiin, joten 2 sekunnin raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (päätös 0009, kohta 8). Käyttäjä hyväksyi. |
+| 19.12.2026 | VR-08 tarkennettu: yläpalkki saa olla piilossa näppäimistön ollessa auki (V7:n iPhone-testi, päätös 0010). Käyttäjä hyväksyi. |

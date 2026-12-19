@@ -22,7 +22,6 @@ import { renderRecipe } from './views/recipe-view.ts';
 import { setupSearchBenchmark } from './views/search-benchmark.ts';
 import { resetBackup, setupBackup } from './views/backup-view.ts';
 import { createScreenWakeLock } from './views/wake-lock.ts';
-import { createBarFollower } from './views/bar-follow.ts';
 import { listDrawText, startupTimeText } from './core/startup-time.ts';
 import { readRecent, rememberRecent } from './state/preferences.ts';
 import { setupTheme } from './views/theme.ts';
@@ -31,8 +30,6 @@ setupTheme(); // VR-25: before anything is drawn
 
 const isVisible = (): boolean => document.visibilityState === 'visible';
 const screenLock = createScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : undefined, isVisible);
-/** The form's top bar stays in view while the iOS keyboard is open (VR-08). */
-const barFollower = createBarFollower(byId('edit-bar'), window.visualViewport ?? undefined, (callback) => requestAnimationFrame(callback));
 document.addEventListener('visibilitychange', () => {
   if (isVisible()) screenLock.resume();
 });
@@ -66,7 +63,6 @@ function show(name: ViewName): void {
   for (const [key, view] of Object.entries(views)) view.hidden = key !== name;
   current = name;
   screenLock.setWanted(name === 'recipe'); // VR-07
-  barFollower.setActive(name === 'edit');
   const tabbed = TABS.includes(name);
   byId('tabbar').hidden = !tabbed;
   document.body.classList.toggle('has-tabs', tabbed);

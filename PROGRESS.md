@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V7: palkkikorjaus 0.7.1)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V7 hyväksytty, 0.7.2)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V7: palkkikorjaus 0.7.1)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7:n palkkikorjaus 0.7.1 valmis, odottaa julkaisua ja iPhone-testiä |
-| **Seuraava vaihe** | 0.7.1:n julkaisu ja V7:n iPhone-testi (kohta 2); V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2) |
+| **Seuraava vaihe** | V8 käyttäjän luvalla; V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -27,7 +27,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V4 | Haku ja suodatus | ✅ | 19.12.2026 |
 | V5 | Viimeistely | 🟡 | – |
 | V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
-| V7 | Lomake | 🟡 | – |
+| V7 | Lomake | ✅ | 19.12.2026 |
 | V8 | Valmistusaika ja kategoriat | ⏳ | – |
 | V9 | Suosikit | ⏳ | – |
 
@@ -138,7 +138,7 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 
 - [x] Ehdotus ja malli (`docs/UI_PROPOSAL.md`, `design/mockup/index.html`) käyttäjän referenssien pohjalta; käyttäjän hyväksyntä 19.12.2026 kohtiin 1–5 ja muutokset: vaalea teema oletuksena, ainesrivit yksirivisiksi. Mallin näkymät tarkistettu ruutukaappauksina (Edge, vaalea ja tumma)
 - [x] Vaatimukset (A2, A3, VR-03, VR-08, VR-20–VR-25, A5, HS-10), suunnitelma (B3 SQL 004–005 luonnoksina, B4, B5) ja päätös 0008 päivitetty
-- [ ] V7 Lomake (toteutettu, ks. alla)
+- [x] V7 Lomake (hyväksytty 19.12.2026, ks. alla)
 - [ ] V8 Valmistusaika ja kategoriat
 - [ ] V9 Suosikit
 
@@ -174,10 +174,13 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Julkaisu (0.7.0): commit `4dd6617` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.7.0
 - [x] iPhone-testi 0.7.0 (käyttäjä 19.12.2026): kaikki toimi, paitsi kohta 2: Tallenna ei näy näppäimistön ollessa auki, ei edes vierittämällä (päätöksen 0010 tunnettu riski toteutui)
 - [x] Korjaus 0.7.1: palkki siirtyy näkyvän alueen yläreunaan `visualViewport.offsetTop`-arvon verran (`src/views/bar-follow.ts`, kytkentä `src/main.ts`), päätös 0010 ja testin kohta 2 päivitetty. **T:** tyyppitarkistus, 424/424 testiä (8 uutta; kaksi mutaatiota kaatoi testin: scroll-kuuntelija pois, sulkeminen ei palauta palkkia), koonti OK, esikatselu käynnistyy kirjautumisnäkymään Edgessä. Näppäimistöä ei voi jäljitellä tietokoneella, joten itse korjaus on testaamatta iPhonella. Ei uutta katselmointia (pieni, ei tietoturvaa koskeva korjaus).
-- [ ] Julkaisu (0.7.1): odottaa käyttäjän lupaa
-- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V7:n hyväksymistesti": lisäys ja muokkaus, liittäminen, luonnoksen säilyminen (VR-16), ainesrivi yhden rivin korkuinen. Kohta 2 testataan uudelleen versiolla 0.7.1
-- [ ] Päätös 0010 hyväksytty
-- [ ] Käyttäjän hyväksyntä
+- [x] iPhone-testi 0.7.1 (käyttäjä 19.12.2026): palkki hyppii vierittäessä epämääräisesti. iOS 27.3:n `interactive-widget` ei käy, koska toisessa puhelimessa on vanhempi iOS. Käyttäjän päätös: palautetaan 0.7.0:n palkki, joka saa olla piilossa kirjoituksen ajan. VR-08 tarkennettu (käyttäjä hyväksyi), päätös 0010 ja testin kohta 2 päivitetty
+- [x] Palautus 0.7.2: `src/views/bar-follow.ts` ja testit poistettu, `src/main.ts` ja `index.html` palautettu commitin `4dd6617` mukaisiksi (koodissa ero 0.7.0:aan vain versionumero). **T:** typecheck ja build, 416/416 testiä
+- [x] Julkaisu (0.7.2): käyttäjän luvalla 19.12.2026
+- [x] Julkaisu (0.7.1): commit `26367bf` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.7.1
+- [x] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V7:n hyväksymistesti": lisäys ja muokkaus, liittäminen, luonnoksen säilyminen (VR-16), ainesrivi yhden rivin korkuinen. Täyttyy (käyttäjä 19.12.2026, 0.7.0); kohta 2 hyväksytty tarkennetun VR-08:n mukaisena
+- [x] Päätös 0010 hyväksytty 19.12.2026
+- [x] Käyttäjän hyväksyntä 19.12.2026 (versio 0.7.2)
 
 ## Päätökset
 
@@ -198,15 +201,16 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus V6–V9: oma tyyli, vaalea oletus ja teemavalinta, alavalikko, Koti, kortit ja ruudukko, 8 pääkategoriaa (yksi/resepti), yksi valmistusaika, käyttäjäkohtaiset suosikit tietokantaan, yksiriviset ainesrivit | decisions/0008, UI_PROPOSAL |
 | 19.12.2026 | V6: Koti `#/` ja Reseptit `#/reseptit`, paluu lähtövälilehteen, teema `light-dark()`-funktiolla, valittu tagi jää arkkiin, Kodissa 3 + 3 reseptiä, kuva rajattu 4:3, EV-02 mitataan Kotiin; EV-02:n raja erikseen Kodille ja Reseptit-välilehden piirrolle | decisions/0009, REQUIREMENTS EV-02 |
 | 19.12.2026 | V6 hyväksytty ilman täyttä iPhone-testiä (käyttäjän valinta, poikkeama työskentelysääntöön 4: hyväksymiskriteeri **i** jäi tekemättä) | PROGRESS V6 |
-| 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (ehdotettu) | decisions/0010 |
+| 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (hyväksytty 19.12.2026) | decisions/0010 |
+| 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
 
 ## Seuraava askel
 
-1. Julkaisu 0.7.1 käyttäjän luvalla. Käyttäjä testaa iPhonella V7:n testin kohdan 2 (`docs/DEVELOPMENT.md`); muut kohdat toimivat versiolla 0.7.0. Sitten V8 käyttäjän luvalla, uudessa istunnossa.
+1. V8 käyttäjän luvalla, uudessa istunnossa.
 2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
 3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
-V7:n rakenne: lomake `src/views/edit.ts`, ainesrivit `src/views/edit-ingredients.ts` ja `src/core/ingredient-rows.ts`, kuva-alue `src/views/edit-image.ts`, palkin siirto näppäimistön kanssa `src/views/bar-follow.ts`.
+V7:n rakenne: lomake `src/views/edit.ts`, ainesrivit `src/views/edit-ingredients.ts` ja `src/core/ingredient-rows.ts`, kuva-alue `src/views/edit-image.ts`.
 
 V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferences.ts`, Koti `src/views/home.ts`, kortit `src/views/cards.ts` ja `src/core/card.ts`, Reseptit ja suodatinarkki `src/views/list.ts`, resepti `src/views/recipe-view.ts`, näkymien vaihto `src/main.ts`.
 
@@ -241,3 +245,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V6 hyväksytty ilman täyttä iPhone-testiä (käyttäjän valinta); päätös 0009 hyväksytty |
 | 19.12.2026 | V7: kiinteä yläpalkki, ainesrivit (Enter, askelpalautin, liittäminen, merkki), kuva-alue ylhäällä; päätös 0010 (ehdotettu); versio 0.7.0 |
 | 19.12.2026 | V7: yläpalkki seuraa näkyvää aluetta näppäimistön ollessa auki (iPhone-testin löydös); versio 0.7.1 |
+| 19.12.2026 | V7: 0.7.1:n palkin siirto poistettu (hyppi iPhonella), palkki kuten 0.7.0:ssa, VR-08 tarkennettu; versio 0.7.2 |
