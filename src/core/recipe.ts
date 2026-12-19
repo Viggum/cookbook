@@ -104,6 +104,18 @@ export function recipeToRow(input: RecipeInput): Record<string, unknown> {
   return row;
 }
 
+/** The whole row as stored, metadata included: the inverse of recipeFromRow (backup, VR-18). */
+export function recipeToStoredRow(recipe: Recipe): Record<string, unknown> {
+  return {
+    id: recipe.id,
+    ...recipeToRow({ ...recipe, image: recipe.image }),
+    created_by: recipe.createdBy,
+    created_at: recipe.createdAt,
+    updated_by: recipe.updatedBy,
+    updated_at: recipe.updatedAt,
+  };
+}
+
 /** The ingredients text area of the edit form, rebuilt from the stored lines. */
 export function ingredientsText(lines: readonly IngredientLine[]): string {
   return lines.map((line) => line.original).join('\n');

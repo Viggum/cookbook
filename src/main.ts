@@ -19,6 +19,15 @@ import { closeEditor, openEditor, type EditDeps } from './views/edit.ts';
 import { renderList, resetListFilter, setupListFilter, setupPullToRefresh, showRefreshing } from './views/list.ts';
 import { renderRecipe } from './views/recipe-view.ts';
 import { setupSearchBenchmark } from './views/search-benchmark.ts';
+import { resetBackup, setupBackup } from './views/backup-view.ts';
+import { createScreenWakeLock } from './views/wake-lock.ts';
+import { startupTimeText } from './core/startup-time.ts';
+
+const isVisible = (): boolean => document.visibilityState === 'visible';
+const screenLock = createScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : undefined, isVisible);
+document.addEventListener('visibilitychange', () => {
+  if (isVisible()) screenLock.resume();
+});
 
 const views = {
   loading: byId('loading'),
@@ -39,6 +48,7 @@ function show(name: ViewName): void {
   if (current === 'list') listScroll = window.scrollY;
   for (const [key, view] of Object.entries(views)) view.hidden = key !== name;
   current = name;
+  screenLock.setWanted(name === 'recipe'); // VR-07
   // Back to the list returns to where it was; any other view opens at its top.
   window.scrollTo(0, name === 'list' ? listScroll : 0);
 }
@@ -74,7 +84,11 @@ function startApp(backend: SupabaseClient): void {
     newId: () => crypto.randomUUID(),
   };
   let signedInEmail: string | null = null;
+  let signedInUserId: string | null = null;
   let signingOut = false;
+  /** EV-02: set when the app opens with a saved session; the first ready list is then timed once. */
+  let measureStartup = false;
+  let startup: { ms: number; recipes: number } | null = null;
 
   /** After a successful load: the device cache keeps only images that recipes still use (EV-05). */
   const pruneImages = (): void => {
@@ -100,11 +114,19 @@ function startApp(backend: SupabaseClient): void {
     if (route.name !== 'edit' && route.name !== 'new') closeEditor();
 
     const state = store.state();
+    // EV-02 times only an opening that goes straight to a successfully loaded list.
+    if (route.name !== 'list' || state.error !== null) measureStartup = false;
     switch (route.name) {
       case 'list':
         renderList(state, listDrafts(localStorage), { refresh, thumbs });
         showRefreshing(state.refreshing);
         show('list');
+        if (measureStartup && state.status === 'ready' && state.error === null) {
+          measureStartup = false;
+          const recipes = state.recipes.size;
+          // Measured once the browser has drawn the list (time from opening the app: performance.now).
+          requestAnimationFrame(() => setTimeout(() => (startup = { ms: performance.now(), recipes }), 0));
+        }
         break;
       case 'recipe':
         renderRecipe(state, route.id, fullImages);
@@ -125,6 +147,7 @@ function startApp(backend: SupabaseClient): void {
         break;
       case 'settings':
         byId('settings-user').textContent = signedInEmail;
+        byId('startup-time').textContent = startupTimeText(startup?.ms ?? null, startup?.recipes ?? 0);
         show('settings');
         break;
     }
@@ -161,6 +184,7 @@ function startApp(backend: SupabaseClient): void {
   backend.auth.onAuthStateChange((event, session) => {
     const wasSignedIn = signedInEmail !== null;
     signedInEmail = session?.user.email ?? null;
+    signedInUserId = session?.user.id ?? null;
     if (event === 'SIGNED_OUT' && wasSignedIn && !signingOut) loginError.textContent = MESSAGES.sessionExpired;
     if (event === 'SIGNED_OUT') signingOut = false;
     if (signedInEmail === null) {
@@ -168,6 +192,8 @@ function startApp(backend: SupabaseClient): void {
       thumbs.clear();
       fullImages.clear();
       resetListFilter();
+      resetBackup();
+      measureStartup = false;
     }
     else if (!wasSignedIn && event !== 'INITIAL_SESSION') refresh();
     // Never await Supabase calls inside this callback (supabase-js would deadlock); render is synchronous.
@@ -183,6 +209,11 @@ function startApp(backend: SupabaseClient): void {
   setupPullToRefresh(() => signedInEmail !== null && current === 'list', refresh);
   setupListFilter();
   setupSearchBenchmark();
+  setupBackup({
+    exportDeps: { api, image: (path) => imageStore.blob(path), appVersion: APP_VERSION },
+    restoreDeps: () => (signedInUserId === null ? null : { api, images, currentUserId: signedInUserId }),
+    refresh,
+  });
 
   const restore = (): void => {
     show('loading');
@@ -194,6 +225,8 @@ function startApp(backend: SupabaseClient): void {
         if (error && isAuthRetryableFetchError(error)) return showError(backendErrorMessage(error), restore);
         if (error) loginError.textContent = backendErrorMessage(error);
         signedInEmail = data.session?.user.email ?? null;
+        signedInUserId = data.session?.user.id ?? null;
+        measureStartup = signedInEmail !== null;
         if (signedInEmail !== null) refresh();
         render();
       })

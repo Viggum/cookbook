@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ImageFiles } from '../core/images.ts';
-import { recipeFromRow, recipeToRow, type Recipe, type RecipeInput } from '../core/recipe.ts';
+import { recipeFromRow, recipeToRow, recipeToStoredRow, type Recipe, type RecipeInput } from '../core/recipe.ts';
 import { backendErrorMessage, type BackendErrorLike } from './errors.ts';
 import type { CompressedImage, ImageApi } from './images.ts';
 
@@ -42,6 +42,8 @@ export interface RecipeApi {
   storedImage(id: string): Promise<{ image: ImageFiles | null } | null>;
   /** Deletes the recipe and returns the image files it had (null = it had none, or was already deleted). */
   remove(id: string): Promise<ImageFiles | null>;
+  /** Inserts a recipe from a backup as it was, its id, times and users included (VR-18). */
+  restore(recipe: Recipe): Promise<void>;
 }
 
 export function createRecipeApi(client: SupabaseClient): RecipeApi {
@@ -83,6 +85,10 @@ export function createRecipeApi(client: SupabaseClient): RecipeApi {
     async remove(id) {
       const rows = rowsOf(await client.from('recipes').delete().eq('id', id).select('image_path, thumb_path'));
       return rows.length === 0 ? null : imageOf(rows[0]);
+    },
+    async restore(recipe) {
+      // No update trigger on insert: created_* and updated_* are stored as given.
+      rowsOf(await client.from('recipes').insert(recipeToStoredRow(recipe)));
     },
   };
 }
@@ -147,7 +153,8 @@ export async function saveRecipe(
   return { status: 'saved', recipe };
 }
 
-async function rowDoesNotUse(api: RecipeApi, id: string, files: ImageFiles): Promise<boolean> {
+/** True only when the database confirms that the row (if any) does not use these files. */
+export async function rowDoesNotUse(api: Pick<RecipeApi, 'storedImage'>, id: string, files: ImageFiles): Promise<boolean> {
   try {
     const stored = await api.storedImage(id);
     return stored === null || !sameFiles(stored.image, files);

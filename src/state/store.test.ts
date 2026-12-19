@@ -28,6 +28,7 @@ function api(load: () => Promise<Recipe[]>, names = new Map([['u1', 'Testikäytt
     overwrite: async () => null,
     storedImage: async () => null,
     remove: async () => null,
+    restore: async () => undefined,
   };
 }
 

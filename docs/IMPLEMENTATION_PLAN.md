@@ -173,6 +173,8 @@ Sovellus on valmis, kun kaikki alla olevat kohdat on todennettu molemmilla iPhon
 | Varmuuskopio toimii | Vienti ja palautus tyhjään testiprojektiin tuottavat samat reseptit ja kuvat |
 | Nopeus | Lista näkyy alle 2 sekunnissa 200 testireseptillä (EV-02) |
 
+Poikkeama (käyttäjän valinta 19.12.2026, päätös 0007): "Varmuuskopio toimii" todennetaan iPhonella oikeassa projektissa (vienti, testireseptien poisto ja palautus). Palautus tyhjään kantaan ja käyttäjätunnisteiden vastaavuus testataan tietokoneella korvikerajapinnalla, ei erillisessä testiprojektissa.
+
 ## B7 Riskit
 
 | Riski | Vaikutus | Hallinta |

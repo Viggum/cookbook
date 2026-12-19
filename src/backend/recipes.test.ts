@@ -56,6 +56,9 @@ function fakeBackend(stored: Map<string, Recipe>) {
       stored.delete(id);
       return current?.image ?? null;
     },
+    restore: async () => {
+      throw new Error('not used here');
+    },
   };
   let uploads = 0;
   const images: ImageApi = {
@@ -64,6 +67,9 @@ function fakeBackend(stored: Map<string, Recipe>) {
       log.push(`upload ${uploaded.imagePath}`);
       files.add(uploaded.imagePath).add(uploaded.thumbPath);
       return uploaded;
+    },
+    uploadAt: async () => {
+      throw new Error('not used here');
     },
     download: async () => new Blob(),
     remove: async (list) => {

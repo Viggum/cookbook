@@ -157,7 +157,7 @@
         </form>
       </section>
 
-      <!-- Settings (B4): user, sign out, version. -->
+      <!-- Settings (B4): user, sign out, backup, version, speed. -->
       <section id="view-settings" class="stack" hidden>
         <header class="app-bar">
           <a class="back" href="#/">‹ Reseptit</a>
@@ -166,6 +166,19 @@
         <div class="card stack">
           <p>Kirjautunut: <strong id="settings-user"></strong></p>
           <button id="sign-out" type="button" class="secondary">Kirjaudu ulos</button>
+        </div>
+        <!-- VR-18, decision 0007. Filled by src/views/backup-view.ts. -->
+        <h2>Varmuuskopio</h2>
+        <div class="card stack">
+          <p class="muted">Kaikki reseptit ja kuvat yhteen ZIP-tiedostoon. Tee varmuuskopio kuukausittain ja ennen pitkää taukoa, ja tallenna se muualle kuin tähän puhelimeen, esimerkiksi iCloud Driveen.</p>
+          <button id="backup-make" type="button" class="secondary">Tee varmuuskopio</button>
+          <button id="backup-save" type="button" hidden>Tallenna varmuuskopio</button>
+          <p id="backup-status" role="status"></p>
+          <label id="backup-restore" class="button secondary">
+            Palauta varmuuskopiosta
+            <input id="backup-restore-input" type="file" accept=".zip,application/zip" class="visually-hidden" />
+          </label>
+          <p class="muted">Palautus lisää tiedostosta ne reseptit, joita reseptikirjassa ei ole, esimerkiksi vahingossa poistetun. Reseptikirjassa jo olevia reseptejä ei muuteta.</p>
         </div>
         <h2>Versio</h2>
         <div class="card stack">
@@ -177,8 +190,10 @@
           <p class="muted">Uudelleenasennus lataa sovelluksen uudelleen verkosta. Kirjautuminen ja tallentamattomat muokkaukset säilyvät.</p>
         </div>
         <!-- EV-03 measured on the phone itself (decision 0006). -->
-        <h2>Haun nopeus</h2>
+        <h2>Nopeus</h2>
         <div class="card stack">
+          <p class="muted">Listan näkyminen avauksesta (EV-02, raja 2 s):</p>
+          <p id="startup-time"></p>
           <p class="muted">Mittaa haun ja listan päivityksen 500 keksityllä testireseptillä (raja 100 ms). Testilista peittää näytön muutaman sekunnin ajan. Testireseptit ovat vain muistissa eikä mitään tallenneta. Mittaa virransäästötila pois päältä.</p>
           <button id="benchmark" type="button" class="secondary">Mittaa haun nopeus</button>
           <p id="benchmark-result" role="status"></p>

@@ -19,6 +19,12 @@ export interface CompressedImage {
 export interface ImageApi {
   /** Uploads both files under new names; if the second fails, the first is removed again. */
   upload(recipeId: string, image: CompressedImage): Promise<ImageFiles>;
+  /**
+   * Uploads a backup's files under their own names (VR-18). A file already
+   * there is left as it is: names are never reused for another image (B3).
+   * If the second fails, both are removed.
+   */
+  uploadAt(files: ImageFiles, image: CompressedImage): Promise<void>;
   download(path: string): Promise<Blob>;
   /** Removes the files; a failure only leaves unused files behind, so it is reported, not thrown. */
   remove(files: readonly ImageFiles[]): Promise<boolean>;
@@ -39,23 +45,34 @@ export function storageErrorLike(error: { status?: number; statusCode?: string; 
   return { status: error.status ?? 0, code: error.statusCode };
 }
 
+/** Storage refuses an upload over an existing file (upsert off) with 409 "Duplicate". */
+export function isAlreadyStored(error: { status?: number; statusCode?: string; message?: string }): boolean {
+  return error.status === 409 || error.statusCode === '409' || /already exists|duplicate/i.test(error.message ?? '');
+}
+
 export function createImageApi(client: SupabaseClient, newId: () => string = () => crypto.randomUUID()): ImageApi {
   const bucket = () => client.storage.from(IMAGE_BUCKET);
-  const put = async (path: string, file: Blob): Promise<void> => {
+  const put = async (path: string, file: Blob, existingIsFine = false): Promise<void> => {
     const { error } = await bucket().upload(path, file, { contentType: 'image/jpeg', upsert: false });
-    if (error) throw new BackendError(storageErrorLike(error));
+    if (error && !(existingIsFine && isAlreadyStored(error))) throw new BackendError(storageErrorLike(error));
+  };
+  const putBoth = async (files: ImageFiles, image: CompressedImage, existingIsFine = false): Promise<void> => {
+    await put(files.imagePath, image.full, existingIsFine);
+    try {
+      await put(files.thumbPath, image.thumb, existingIsFine);
+    } catch (error) {
+      await api.remove([files]);
+      throw error;
+    }
   };
   const api: ImageApi = {
     async upload(recipeId, image) {
       const files = imageFilesFor(recipeId, newId());
-      await put(files.imagePath, image.full);
-      try {
-        await put(files.thumbPath, image.thumb);
-      } catch (error) {
-        await api.remove([files]);
-        throw error;
-      }
+      await putBoth(files, image);
       return files;
+    },
+    async uploadAt(files, image) {
+      await putBoth(files, image, true);
     },
     async download(path) {
       const { data, error } = await bucket().download(path);

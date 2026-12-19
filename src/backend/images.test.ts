@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { backendErrorMessage, MESSAGES } from './errors.ts';
-import { createImageApi, IMAGE_BUCKET, storageErrorLike } from './images.ts';
+import { createImageApi, IMAGE_BUCKET, isAlreadyStored, storageErrorLike } from './images.ts';
 
 describe('storage errors (VR-19)', () => {
   it.each([
@@ -70,5 +70,34 @@ describe('createImageApi (EV-01, B3)', () => {
   it('reports a failed removal instead of throwing (it only leaves unused files)', async () => {
     const { client } = fakeStorage({ removeThrows: true });
     expect(await createImageApi(client).remove([{ imagePath: 'r1/a.jpg', thumbPath: 'r1/a_thumb.jpg' }])).toBe(false);
+  });
+
+  it('uploads a backup\'s files under their own names, and a file already there is fine (VR-18)', async () => {
+    const { client, files } = fakeStorage();
+    const api = createImageApi(client);
+    files.add('r1/u1.jpg');
+    await api.uploadAt({ imagePath: 'r1/u1.jpg', thumbPath: 'r1/u1_thumb.jpg' }, image);
+    expect([...files].sort()).toEqual(['r1/u1.jpg', 'r1/u1_thumb.jpg']);
+  });
+
+  it('removes both files of a backup again when the second upload fails', async () => {
+    const { client, files } = fakeStorage({ failUploadOf: 'r1/u1_thumb.jpg' });
+    await expect(createImageApi(client).uploadAt({ imagePath: 'r1/u1.jpg', thumbPath: 'r1/u1_thumb.jpg' }, image)).rejects.toThrow(MESSAGES.unreachable);
+    expect(files.size).toBe(0);
+  });
+
+  it('a new image never accepts an existing name', async () => {
+    const { client, files } = fakeStorage();
+    files.add('r1/u1.jpg');
+    await expect(createImageApi(client, () => 'u1').upload('r1', image)).rejects.toThrow(/409/);
+  });
+
+  it.each([
+    [{ status: 409, message: 'Duplicate' }, true],
+    [{ status: 400, statusCode: '409', message: 'The resource already exists' }, true],
+    [{ status: 400, statusCode: '403', message: 'new row violates row-level security policy' }, false],
+    [{ message: 'Failed to fetch' }, false],
+  ])('recognises an existing file: %o', (error, expected) => {
+    expect(isAlreadyStored(error)).toBe(expected);
   });
 });

@@ -1,8 +1,34 @@
 @import './base.css';
 
 /* Styles of the app (base.css is copied from Viggum/pwa-apps). */
+
+/* Red with at least 4.5:1 contrast (EV-06): iOS's accessible red for text and
+   white-on-red buttons; a lighter red for text on the dark background. */
+:root {
+  --danger: #d70015;
+  --danger-text: #d70015;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --danger-text: #ff6961;
+  }
+}
+
 [hidden] {
   display: none !important;
+}
+
+/* Visible focus when moving with a keyboard (EV-06); taps show no ring. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
 
 .stack > * {
@@ -37,7 +63,7 @@ button {
 }
 
 .field-error {
-  color: #ff3b30;
+  color: var(--danger-text);
   font-size: 0.9rem;
 }
 
@@ -155,7 +181,7 @@ a.button.small {
 }
 
 button.danger {
-  background: #ff3b30;
+  background: var(--danger);
   color: #ffffff;
 }
 
@@ -168,7 +194,7 @@ button.danger {
 }
 
 .alert {
-  border-left: 4px solid #ff3b30;
+  border-left: 4px solid var(--danger-text);
 }
 
 .pull-indicator {

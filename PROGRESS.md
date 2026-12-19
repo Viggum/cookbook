@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V4)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V5)
 
 ## Yhteenveto
 
@@ -8,8 +8,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V4)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V4 hyväksytty, sovellus käytössä (0.4.0) |
-| **Seuraava vaihe** | **V5 Viimeistely** |
+| Ohjelmointi | 🔄 V0–V4 hyväksytty, sovellus käytössä (0.4.0); V5 toteutettu (0.5.0), odottaa julkaisua ja iPhone-testiä |
+| **Seuraava vaihe** | **V5 Viimeistely: julkaisu ja B6:n lopputesti** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -24,7 +24,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V2 | Reseptit ilman kuvia (käyttöönotto) | ✅ | 19.12.2026 |
 | V3 | Kuvat | ✅ | 19.12.2026 |
 | V4 | Haku ja suodatus | ✅ | 19.12.2026 |
-| V5 | Viimeistely | ⏳ | – |
+| V5 | Viimeistely | 🟡 | – |
 
 ## Vaiheiden tarkistuslistat
 
@@ -113,12 +113,16 @@ Hyväksyminen:
 
 ### V5 Viimeistely
 
-- [ ] Varmuuskopion vienti ja palautus (VR-18)
-- [ ] Näyttö päällä reseptinäkymässä (VR-07)
-- [ ] Ulkoasu ja tumma tila, saavutettavuus (EV-06)
-- [ ] README projektin esittelynä, `docs/DEVELOPMENT.md` täydennetty
-- [ ] **Hyväksymiskriteeri:** kaikki B6:n kriteerit täyttyvät
-- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [x] Varmuuskopion vienti ja palautus (VR-18): muoto ja tarkistukset `src/core/backup.ts` (`fflate` 0.8.4), vienti ja palautus `src/backend/backup.ts`, asetusnäkymän osio `src/views/backup-view.ts`. Palautus lisää vain puuttuvat reseptit (käyttäjän valinta), tunnisteet, ajat ja kuvapolut säilyvät, tekijät jäsenen tai näyttönimen mukaan (päätös 0007). **T:** vienti → palautus tyhjään projektiin antaa samat rivit ja tavulleen samat kuvat (korvikerajapinta), olemassa olevaan ei kirjoiteta, kuvat ennen riviä, keskeytys ja jatko, kadonnut vastaus, virheelliset tiedostot ja reseptit, ominaisuustesti reseptien teksteille. Käyttöliittymä toteutettu, ei ajettu selaimessa
+- [x] Näyttö päällä reseptinäkymässä (VR-07): `src/views/wake-lock.ts` (**T**: lukko vain reseptinäkymässä, uudelleenpyyntö palattaessa, myöhässä saapuvan lukon vapautus, kieltäytyminen). iPhonella testaamatta
+- [x] EV-02:n mittaus sovelluksessa (Asetukset → Nopeus, `src/core/startup-time.ts`) ja SQL-testireseptit `docs/DEVELOPMENT.md`:ssä. SQL:ää ei ole ajettu (ei Postgresia tietokoneella)
+- [x] Ulkoasu ja tumma tila, saavutettavuus (EV-06): tumma tila ja mitat olivat valmiina V2–V4:ssä; punainen vaihdettu kontrastiin ≥ 4,5:1 (laskettu), kohdistus näkyy näppäimistöllä, "Vähennä liikettä" huomioidaan. iOS:n sininen 4,0:1 säilyy (A3). iPhonella testaamatta
+- [x] README projektin esittelynä, `docs/DEVELOPMENT.md` täydennetty (rakenne, varmuuskopio, V5:n hyväksymistesti eli B6:n lopputesti); päätös 0007 (ehdotettu); B6:een kirjattu käyttäjän valitsema poikkeama palautustestiin; versio 0.5.0
+- [x] **T:** typecheck, 347/347 testiä (katselmoinnin jälkeen 349/349) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 9 tilapäisellä rikkomisella (vain puuttuvat palautetaan, kuvat ennen riviä, kadonneen vastauksen kuvat säilyvät, tekijät näyttönimellä, kuvapolku reseptin kansiossa, myöhässä saapuva lukko, olemassa oleva tiedosto kelpaa, vienti pysähtyy puuttuvaan kuvaan, ajat säilyvät). V3:n kuvakokojen ominaisuustesti odottaa nyt tuloksensa (`await`)
+- [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: viennin ja palautuksen virhe nimeää reseptin (tärkeä: puuttuva kuva esti viennin kertomatta, mistä reseptistä on kyse), aikaleimat tarkistetaan ISO-muodosta, näytön lukkoa pyydetään uudelleen, jos sovellus palasi kesken hylätyn pyynnön, EV-02:n mittaus loppuu virheeseen tai muuhun ensimmäiseen näkymään. Kirjattu päätökseen 0007 ilman muutosta: 1 000 rivin rajapintaraja (koskee myös listaa) ja samanaikaisen palautuksen tiedostonpoisto. Uudet testit kaatuvat ilman korjausta (3 tilapäistä rikkomista). **T:** 349/349
+- [ ] Julkaisu (0.5.0): odottaa käyttäjän lupaa commitiin ja pushiin
+- [ ] **Hyväksymiskriteeri (i):** kaikki B6:n kriteerit täyttyvät (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–10). Jo todennettu: Reseptit ovat yhteisiä ja Ristiriita havaitaan (V2), Kuvat toimivat (V3), Laskenta on oikein (**T**, 349/349). Avoinna myös kuvasäiliön kirjautumaton tarkistus (TS-03, kohta 9)
+- [ ] Päätös 0007 hyväksytty
 - [ ] Käyttäjän hyväksyntä
 
 ## Päätökset
@@ -136,14 +140,15 @@ Hyväksyminen:
 | 19.12.2026 | Luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 |
 | 19.12.2026 | Kuvat: reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
 | 19.12.2026 | Haku: tagivalikon määrät kaikista resepteistä (käyttäjän valinta), hakutila muistissa (ei laitteelle), Tyhjennä säilyttää järjestyksen, EV-03 mitataan sovelluksessa keksityillä resepteillä | decisions/0006 |
+| 19.12.2026 | Varmuuskopio: palautus lisää vain puuttuvat (käyttäjän valinta), tekijät näyttönimellä, tallennus jakovalikolla; B6:n palautustesti iPhonella oikeassa projektissa ilman testiprojektia (käyttäjän valinta, poikkeama B6:een); EV-02 mitataan sovelluksessa SQL-testiresepteillä; hakumittaus säilyy | decisions/0007 |
 
 ## Seuraava askel (V5)
 
-Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` (VR-07, VR-18, EV-06) ja `docs/IMPLEMENTATION_PLAN.md` B5 kohta 6 ja B6. Lue myös alla oleva kohta "Huomiot myöhemmille vaiheille".
+1. Käyttäjän lupa: commit ja push (julkaisu 0.5.0).
+2. Käyttäjä: `docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–9 iPhonella (kohta 7 vaatii muutaman päivän tauon). Raportoi kirjatut luvut (varmuuskopion koko, EV-02:n ajat).
+3. Claude Code: tulokset tähän tiedostoon, päätös 0007 hyväksytyksi, V5 hyväksytyksi.
 
-V5:n osat: varmuuskopion vienti ja palautus (VR-18, `fflate`), näytön päällä pito (VR-07), ulkoasu ja tumma tila sekä saavutettavuus (EV-06), README ja DEVELOPMENT.md. Hyväksymiskriteerinä ovat kaikki B6:n kriteerit. Avoinna on myös kuvasäiliön kirjautumaton tarkistus (TS-03, V3).
-
-V4:n rakenne: hakutila ja apufunktiot `src/core/list-filter.ts`, listan haku ja tagit `src/views/list.ts`, EV-03:n mittaus `src/views/search-benchmark.ts` ja keksityt reseptit `src/core/sample-recipes.ts`. Päätös 0006 sallii mittaustyökalun poiston V5:ssä.
+V5:n rakenne: varmuuskopion muoto `src/core/backup.ts`, vienti ja palautus `src/backend/backup.ts`, asetusnäkymä `src/views/backup-view.ts`, näytön lukitus `src/views/wake-lock.ts`, EV-02:n teksti `src/core/startup-time.ts` (mittaus `src/main.ts`).
 
 ## Avoimet kysymykset
 
@@ -154,8 +159,7 @@ V4:n rakenne: hakutila ja apufunktiot `src/core/list-filter.ts`, listan haku ja 
 
 - V2 (VR-15): `updated_at` säilytetään merkkijonona (mikrosekunnit); JS:n `Date` pyöristäisi ja ehto ei koskaan täsmäisi. B6:n "Ristiriita havaitaan" todentaa ketjun oikeaa Supabasea vasten.
 - V5: tunniste luodaan V3:sta alkaen puhelimessa mutta jokaisella tallennusyrityksellä uudelleen, joten lisäyksen kaksoiskappaleriski (V2:n katselmointi) on ennallaan. Jos kaksoiskappaleita ilmenee, tunniste voidaan pitää samana koko lomakkeen ajan ja käsitellä pääavainvirhe tallennettuna.
-- V5 (VR-18): varmuuskopio voi lukea kuvat samalla `download`-kutsulla ja laitteen välimuistista (`src/state/image-cache.ts`).
-- V5 (VR-18): `created_by`/`updated_by` viittaavat `auth.users`-tauluun, joten palautus tyhjään testiprojektiin (B6) vaatii käyttäjätunnisteiden vastaavuuden ratkaisun.
+- V5 (VR-18): koko varmuuskopio on puhelimen muistissa (noin 45 Mt 100 kuvallisella reseptillä). Satojen kuvallisten reseptien muistinkäyttöä ei ole testattu; tarvittaessa vienti jaetaan osiin (päätös 0007).
 
 ## Muutosloki
 
@@ -169,3 +173,4 @@ V4:n rakenne: hakutila ja apufunktiot `src/core/list-filter.ts`, listan haku ja 
 | 19.12.2026 | V3: kuvat (pakkaus, tallennusjärjestys, vaihto ja poisto, välimuisti, luonnoksen kuva); päätös 0005; katselmoitu; iPhone-testi läpi; V3 hyväksytty ja käytössä (0.3.0) |
 | 19.12.2026 | V4: hakukenttä, tagivalikko, järjestys, hakutilan säilytys, EV-03:n mittaus sovelluksessa; päätös 0006 (ehdotettu); versio 0.4.0 |
 | 19.12.2026 | V4: iPhone-testi läpi (12 kohtaa, EV-03 hitaimmillaan 44 ms); päätös 0006 hyväksytty; V4 hyväksytty ja käytössä (0.4.0) |
+| 19.12.2026 | V5: varmuuskopion vienti ja palautus, näyttö päällä, EV-02:n mittaus, EV-06:n viimeistely, README, DEVELOPMENT.md ja B6:n lopputesti; päätös 0007 (ehdotettu); versio 0.5.0 |

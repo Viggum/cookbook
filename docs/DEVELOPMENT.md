@@ -8,9 +8,11 @@ Kehittäjän ohjeet. Tilanne: [PROGRESS.md](../PROGRESS.md) · Vaatimukset: [REQ
 index.html                sovelluksen ainoa sivu (CSP, manifest-linkki, näkymien runko)
 src/main.ts               käynnistys, näkymien vaihto ja kirjautuminen
 src/config.ts             Supabasen projektin osoite ja julkinen avain (EI salaista avainta)
-src/backend/              Supabase-asiakas, asetusten tarkistus, suomenkieliset virheilmoitukset
-src/pwa/                  service workerin rekisteröinti sekä PWA-, CSP- ja service worker -testit
-src/views/                DOM-apufunktiot (teksti aina textContentilla, TS-05)
+src/core/                 puhtaat funktiot: jäsennys, skaalaus, haku, resepti, kuvakoot, varmuuskopion muoto
+src/backend/              Supabase: reseptit, kuvat, tallennusjärjestys, varmuuskopion vienti ja palautus, virheilmoitukset
+src/state/                muistissa oleva tila, luonnokset ja kuvien välimuisti laitteella
+src/views/                näkymät ja DOM-apufunktiot (teksti aina textContentilla, TS-05)
+src/pwa/                  service workerin rekisteröinti, päivitys sekä PWA-, CSP- ja service worker -testit
 public/                   manifest, service worker (sw.js) ja kuvakkeet
 supabase/migrations/      tietokannan rakenne ja käyttöoikeudet, ajetaan SQL-editorissa
 tools/icons/              kuvakkeiden generointi
@@ -153,6 +155,80 @@ Kohdat 2–9 aloitetaan niin, että vain tagi `testi` on valittuna (Tagit → te
 11. **Säilyminen (HS-09):** kirjoita `peru`, valitse `testi` ja jätä Tagit-osio auki. Avaa resepti ja palaa takaisin (‹ Reseptit): hakusana, tagi, tulokset ja avoin Tagit-osio ovat ennallaan. Tyhjennä sitten, vieritä koko listaa alaspäin, avaa resepti ja palaa: vierityskohta on ennallaan. Päätöksen 0006 mukaan sovelluksen sulkeminen kokonaan nollaa haun, ja lista avautuu kokonaisena järjestyksessä Uusimmat.
 12. **Nopeus (EV-03):** kytke virransäästötila pois (Asetukset → Akku) ja avaa sovelluksen Asetukset → Mittaa haun nopeus. Testilista peittää näytön muutaman sekunnin ajan. Tulos alkaa "Alle rajan (100 ms)". Kirjaa luvut ja toista mittaus kerran.
 
+**V5:n hyväksymistesti eli B6:n lopputesti:**
+
+Julkaise ensin versio 0.5.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.5.0". Kohdat, jotka on jo todennettu iPhonella aiemmissa vaiheissa, on merkitty; niitä ei tarvitse toistaa.
+
+1. **Näyttö päällä (VR-07):** aseta Automaattilukitukseksi 30 sekuntia (iPhonen Asetukset → Näyttö ja kirkkaus → Automaattilukitus). Avaa resepti ja jätä puhelin koskematta minuutiksi: näyttö pysyy päällä. Palaa listaan ja odota minuutti: näyttö himmenee ja lukittuu. Avaa resepti, käy toisessa sovelluksessa ja palaa: näyttö pysyy taas päällä minuutin. Palauta Automaattilukitus omaan arvoonsa.
+2. **Varmuuskopion vienti (VR-18):** Asetukset → **Tee varmuuskopio**. Tila näyttää "Haetaan kuvia n/N…" ja lopuksi "Varmuuskopio on valmis: R reseptiä, K kuvaa, … Mt." R on listan reseptimäärä, ja K on kaksi kertaa kuvallisten reseptien määrä. Napauta **Tallenna varmuuskopio** → Tallenna tiedostoihin → iCloud Drive. Tiedosto `reseptikirja-2026-…zip` näkyy Tiedostot-sovelluksessa samankokoisena. Kirjaa R, K ja koko.
+3. **Palautus (VR-18, B8):** lisää kaksi testireseptiä, toinen kuvan kanssa (nimet `Palautustesti 1` ja `Palautustesti 2`, tagi `testi`), ja tee kohdan 2 varmuuskopio uudelleen. Avaa kuvallinen testiresepti ja kirjaa sen muokkaustiedot (kuka ja milloin). Poista molemmat testireseptit. Valitse Asetukset → **Palauta varmuuskopiosta** → uusi tiedosto. Kysymyksessä lukee "Tiedostossa on R reseptiä, joista 2 puuttuu reseptikirjasta." Valitse **Palauta 2 reseptiä**: "Palautettiin 2 reseptiä." Tarkista seuraavat asiat:
+    - Molemmat ovat listassa.
+    - Kuvallisella on sama kuva ja pikkukuva.
+    - Muokkaustiedot ovat samat kuin ennen poistoa (alkuperäinen tekijä ja aika, ei palautushetki).
+    - Toinen käyttäjä näkee molemmat listan päivityksen jälkeen.
+    - Hallintapaneelin Storage → `recipe-images` → reseptin kansiossa on taas kaksi tiedostoa.
+4. **Palautus uudelleen:** palauta sama tiedosto heti uudelleen. Tila näyttää "Kaikki tiedoston R reseptiä ovat jo reseptikirjassa. Mitään ei palautettu." Poista testireseptit lopuksi.
+5. **Nopeus (EV-02):** aja SQL-editorissa alla oleva lisäyslause. Tarkistuskyselyn pitää palauttaa 200. Sulje sovellus sovellusvalitsimesta, avaa se kotinäytöltä ja odota listan näkymistä. Avaa sitten Asetukset: kohdassa Nopeus lukee "Alle rajan (2 s): lista näkyi … s:n kuluttua avaamisesta, N reseptiä", ja N on vähintään 200. Toista kerran ja kirjaa molemmat ajat. Aja lopuksi poistolause: sen pitää palauttaa 200.
+6. **Tumma tila ja ulkoasu (EV-06):** vaihda tumma tila Ohjauskeskuksesta ja käy läpi lista, resepti, muokkaus, asetukset ja poiston kysymys. Missään ei ole valkoista taustaa, kaikki teksti erottuu, ja Poista resepti -painike on punainen. Käytä sovellusta yhdellä kädellä: avaa resepti, muuta annosmäärää ja palaa listaan.
+7. **Kirjautuminen säilyy (B6):** kun sovellusta ei ole avattu muutamaan päivään, se avautuu kotinäytöltä listaan ilman kirjautumista. Tarkista molemmilla puhelimilla.
+8. **Rekisteröityminen on estetty (B6, TS-01):** aja kohdan "Supabase-projektin asetukset" rekisteröitymistarkistus: vastauksen pitää olla `signup_disabled`.
+9. **Ulkopuolinen ei näe tietoja (B6, TS-02, TS-03):** aja ensin kirjautumattomat tarkistukset kohdasta "Supabase-projektin asetukset", sekä reseptit että kuvat. Tee sitten testitunnus, joka ei ole jäsen: Authentication → Users → Add user → Create new user, esimerkiksi oma osoite plus-liitteellä, Auto Confirm User päälle. Älä lisää sitä `members`-tauluun.
+    1. Kirjaudu testitunnuksella sovellukseen: sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksella takaisin.
+    2. Git Bashissa:
+
+        ```sh
+        curl -s -X POST "https://<projekti>.supabase.co/auth/v1/token?grant_type=password" -H "apikey: <julkinen avain>" \
+          -H "Content-Type: application/json" -d '{"email":"<testitunnus>","password":"<testisalasana>"}'
+        ```
+
+        Kopioi vastauksesta `access_token`-arvo ja aja:
+
+        ```sh
+        curl -s "https://<projekti>.supabase.co/rest/v1/recipes?select=id" -H "apikey: <julkinen avain>" -H "Authorization: Bearer <access_token>"
+        curl -s "https://<projekti>.supabase.co/storage/v1/object/recipe-images/<image_path>" -H "apikey: <julkinen avain>" -H "Authorization: Bearer <access_token>"
+        ```
+
+        Ensimmäisen vastauksen pitää olla tyhjä lista `[]`. Se kelpaa todisteeksi, koska kannassa on reseptejä. Toisen vastauksen pitää olla virhe (esim. `Object not found`), ei kuvatiedosto.
+    3. Poista testitunnus: Authentication → Users → testitunnus → Delete user.
+10. **Aiemmin todennetut:** "Reseptit ovat yhteisiä" ja "Ristiriita havaitaan" (V2, 19.12.2026), "Kuvat toimivat" (V3, 19.12.2026). "Laskenta on oikein" on Claude Coden testiajo (`npm test`).
+
+**EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
+
+```sql
+insert into public.recipes (title, servings, ingredients, instructions, tags, created_by, updated_by)
+select
+  'EV-02 testiresepti ' || n,
+  4,
+  (select jsonb_agg(jsonb_build_object('original', line, 'heading', false, 'group', '',
+     'amount', null, 'amountMax', null, 'unit', '', 'name', line))
+   from unnest(array['2 dl kermaa', '500 g jauhelihaa', '1 sipuli', '2 valkosipulinkynttä', '1 tl suolaa',
+     '½ tl mustapippuria', '3 dl maitoa', '1 rkl öljyä', '2 porkkanaa', '1 prk tomaattimurskaa']) as line),
+  repeat('Kuori ja pilko sipuli. Kuullota öljyssä muutama minuutti. Lisää muut ainekset ja anna hautua 20 minuuttia. ', 2)
+    || E'\n\n' || repeat('Mausta suolalla ja pippurilla ja tarjoile. ', 3),
+  array['ev02-testi', 'arki'],
+  m.user_id,
+  m.user_id
+from generate_series(1, 200) as n,
+  (select user_id from public.members order by display_name limit 1) as m;
+
+select count(*) from public.recipes where 'ev02-testi' = any(tags);
+```
+
+Poisto mittauksen jälkeen:
+
+```sql
+with removed as (delete from public.recipes where 'ev02-testi' = any(tags) returning 1)
+select count(*) from removed;
+```
+
 ## Varmuuskopio
 
-Vienti ja palautus (VR-18) toteutetaan vaiheessa V5; ohje lisätään tähän silloin.
+Sovellus vie kaikki reseptit ja kuvat yhteen ZIP-tiedostoon ja palauttaa siitä puuttuvat reseptit (VR-18, [päätös 0007](decisions/0007-backup-and-finishing.md)). Tee varmuuskopio kuukausittain ja ennen pitkää taukoa (B7).
+
+**Vienti.** Asetukset → **Tee varmuuskopio**. Sovellus lukee reseptit tietokannasta ja hakee kuvat laitteen välimuistista tai Supabasesta. Kun tila näyttää "Varmuuskopio on valmis", napauta **Tallenna varmuuskopio** → Tallenna tiedostoihin → esimerkiksi iCloud Drive. Säilytä tiedosto muualla kuin puhelimessa. **Älä koskaan lisää varmuuskopiota repositorioon** (TS-04). Siinä ovat reseptit, kuvat sekä jäsenten nimet ja tunnisteet, eikä sitä ole salattu. `.gitignore` estää `*.zip`-tiedostot ja `backups/`-kansion.
+
+**Palautus.** Asetukset → **Palauta varmuuskopiosta** → valitse tiedosto. Sovellus kertoo, montako tiedoston resepteistä puuttuu reseptikirjasta, ja palauttaa vain ne vahvistuksen jälkeen. Reseptikirjassa jo olevia reseptejä ei muuteta. Näin saa takaisin myös vahingossa poistetun reseptin. Palautetulla reseptillä on alkuperäinen tunniste, kuva, tekijä ja aika. Jos palautus keskeytyy (esim. verkkokatko), palauta sama tiedosto uudelleen, jolloin jo palautetut ohitetaan.
+
+**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–003 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
+
+**Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta.

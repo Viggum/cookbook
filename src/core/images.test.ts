@@ -14,8 +14,8 @@ describe('fitWithin (EV-04)', () => {
     expect(fitWithin(1600, 1600, IMAGE_MAX_SIDE)).toEqual({ width: 1600, height: 1600 });
   });
 
-  it('keeps the longer side within the limit, the shape and at least 1 px (property)', () => {
-    fc.assert(
+  it('keeps the longer side within the limit, the shape and at least 1 px (property)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 20000 }), fc.integer({ min: 1, max: 20000 }), fc.integer({ min: 1, max: 4000 }), (w, h, max) => {
         const size = fitWithin(w, h, max);
         expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(Math.max(max, 1));
