@@ -1,25 +1,42 @@
-/* Shared minimal, iOS-like look. Light and dark follow the system (A3). */
+/*
+ * Colours, fonts and element defaults (V6, docs/UI_PROPOSAL.md section 2,
+ * decision 0008). Every colour is given once for light and dark with
+ * light-dark(); the theme choice (VR-25) only sets color-scheme on <html>:
+ * light by default, dark, or the phone's own mode ("system").
+ */
 :root {
-  color-scheme: light dark;
-  --background: #f2f2f7;
-  --surface: #ffffff;
-  --text: #000000;
-  --secondary: #6e6e73;
-  --separator: #d1d1d6;
-  --accent: #007aff;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+  --bg: light-dark(#f1f3ef, #111412);
+  --surface: light-dark(#ffffff, #1c211e);
+  --ink: light-dark(#1b201c, #e9ede8);
+  --secondary: light-dark(#58625a, #a2aca4);
+  --line: light-dark(#dfe3dd, #2c332e);
+  --accent: light-dark(#2e5e47, #86c29f);
+  --accent-btn: light-dark(#2e5e47, #3e7a5c);
+  --accent-soft: light-dark(#dde9e0, #23382c);
+  /* Red text 6.0:1 / 5.8:1; buttons keep the darker red under white text (6.0:1). */
+  --danger: light-dark(#c4161c, #ff6961);
+  --danger-btn: #c4161c;
+  /* The tile of a recipe without a photo and without a category (V8 adds the category tints). */
+  --tint-none: var(--accent-soft);
+  /* A shadow only in light mode; in dark mode cards have a thin border instead. */
+  --shadow: 0 1px 2px light-dark(rgb(27 32 28 / 0.06), transparent), 0 6px 16px light-dark(rgb(27 32 28 / 0.06), transparent);
+  --card-border: light-dark(transparent, #2c332e);
+  --scrim: rgb(0 0 0 / 0.35);
+  /* No font files are loaded (CSP, speed): the phone's own serif (New York) and San Francisco. */
+  --serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', sans-serif;
+  --tabbar-height: 56px;
+  font-family: var(--sans);
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #000000;
-    --surface: #1c1c1e;
-    --text: #ffffff;
-    --secondary: #98989d;
-    --separator: #38383a;
-    --accent: #0a84ff;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='system'] {
+  color-scheme: light dark;
 }
 
 * {
@@ -29,11 +46,11 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--background);
-  color: var(--text);
+  background: var(--bg);
+  color: var(--ink);
   line-height: 1.4;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
 }
 
 main {
@@ -42,36 +59,33 @@ main {
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-family: var(--serif);
+  font-size: 2.125rem; /* 34 pt large title */
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
   margin: 8px 0 16px;
 }
 
 h2 {
-  font-size: 0.8rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  color: var(--secondary);
-  margin: 24px 16px 6px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin: 26px 0 10px;
 }
 
-.card {
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 12px 16px;
-}
-
-.muted {
-  color: var(--secondary);
-  font-size: 0.9rem;
+a {
+  color: var(--accent);
 }
 
 button {
   font: inherit;
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  min-height: 44px; /* EV-06 */
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px 18px;
-  background: var(--accent);
+  background: var(--accent-btn);
   color: #ffffff;
   cursor: pointer;
   touch-action: manipulation;
@@ -82,27 +96,33 @@ button:disabled {
 }
 
 button.secondary {
-  background: var(--separator);
-  color: var(--text);
+  background: var(--line);
+  color: var(--ink);
 }
 
-a {
-  color: var(--accent);
+button.danger {
+  background: var(--danger-btn);
+  color: #ffffff;
 }
 
-ul.plain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.muted {
+  color: var(--secondary);
+  font-size: 0.9375rem;
 }
 
-ul.plain li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--separator);
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
+[hidden] {
+  display: none !important;
 }
 
-ul.plain li:last-child {
-  border-bottom: none;
+/* Visible focus when moving with a keyboard (EV-06); taps show no ring. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

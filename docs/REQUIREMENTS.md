@@ -172,7 +172,7 @@ Nopeusrajat mitataan iPhone 11 Pro Maxilla, kun Supabase on hereillä.
 | ID | Alue | Vaatimus |
 | --- | --- | --- |
 | EV-01 | Tallennus | Tallennus ilmoitetaan onnistuneeksi vasta, kun Supabase on vahvistanut sen. Kuva tallennetaan ensin ja tietue sen jälkeen. Jos tietueen tallennus epäonnistuu, juuri lähetetty kuva poistetaan. |
-| EV-02 | Suorituskyky | Reseptilista näkyy alle 2 sekunnissa avaamisesta 200 reseptillä. |
+| EV-02 | Suorituskyky | 200 reseptillä Koti näkyy alle 2 sekunnissa avaamisesta, ja Reseptit-välilehti piirtää kaikki kortit alle 2 sekunnissa (raja erikseen kummallekin, päätös 0009). |
 | EV-03 | Suorituskyky | Haku päivittyy alle 100 millisekunnissa 500 reseptillä. |
 | EV-04 | Kuvat | Kuvan pidempi sivu on enintään 1600 px ja koko tavoitteena alle 400 kt (JPEG). Pikkukuvan pidempi sivu on 400 px ja koko alle 40 kt. Kumpikin tehdään puhelimessa ennen lähetystä. |
 | EV-05 | Kuvat | Listassa ladataan vain pikkukuvat ja vain näkyviin tulevat. Ladatut kuvat säilytetään laitteen välimuistissa, jotta Supabasen kuukausittainen siirtokiintiö ei kulu. |
@@ -245,3 +245,4 @@ Taustapalvelun ja repositorion valinnat kirjataan päätösdokumenteiksi hakemis
 | --- | --- |
 | 18.12.2026 | Ensimmäinen hyväksytty versio |
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus ([UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008): A2 suosikit pois rajauksista; A3 oma tyyli ja vaalea oletus; VR-03 ja VR-08 muutettu; uudet VR-20–VR-25; A5 valmistusaika ja kategoria; uusi HS-10. Käyttäjä hyväksyi. |
+| 19.12.2026 | EV-02: sovellus avautuu V6:sta lähtien Kotiin, joten 2 sekunnin raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (päätös 0009, kohta 8). Käyttäjä hyväksyi. |

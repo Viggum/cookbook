@@ -10,8 +10,8 @@ src/main.ts               käynnistys, näkymien vaihto ja kirjautuminen
 src/config.ts             Supabasen projektin osoite ja julkinen avain (EI salaista avainta)
 src/core/                 puhtaat funktiot: jäsennys, skaalaus, haku, resepti, kuvakoot, varmuuskopion muoto
 src/backend/              Supabase: reseptit, kuvat, tallennusjärjestys, varmuuskopion vienti ja palautus, virheilmoitukset
-src/state/                muistissa oleva tila, luonnokset ja kuvien välimuisti laitteella
-src/views/                näkymät ja DOM-apufunktiot (teksti aina textContentilla, TS-05)
+src/state/                muistissa oleva tila, luonnokset, laitteen valinnat (teema, ruudukko/lista, viimeksi katsotut) ja kuvien välimuisti
+src/views/                näkymät (Koti, Reseptit, kortit, resepti, lomake, asetukset, teema) ja DOM-apufunktiot (teksti aina textContentilla, TS-05)
 src/pwa/                  service workerin rekisteröinti, päivitys sekä PWA-, CSP- ja service worker -testit
 public/                   manifest, service worker (sw.js) ja kuvakkeet
 supabase/migrations/      tietokannan rakenne ja käyttöoikeudet, ajetaan SQL-editorissa
@@ -190,6 +190,26 @@ Julkaise ensin versio 0.5.0 ja ota se käyttöön molemmissa puhelimissa (Asetuk
         **Kriteeri:** viimeisellä rivillä lukee "Kaikki 12 tarkistusta OK." Jos jokin rivi alkaa sanalla VIRHE, lähetä koko tuloste Claude Codelle.
 9. **Testitunnus sovelluksessa (B6, VR-19):** iPhonella Asetukset → **Kirjaudu ulos**, ja kirjaudu testitunnuksella. Sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksellasi takaisin. Poista lopuksi testitunnus: Authentication → Users → testitunnuksen rivi → **Delete user** ja vahvista. Kerro, jos näkymä on erilainen.
 10. **Aiemmin todennetut:** "Reseptit ovat yhteisiä" ja "Ristiriita havaitaan" (V2, 19.12.2026), "Kuvat toimivat" (V3, 19.12.2026). "Laskenta on oikein" on Claude Coden testiajo (`npm test`).
+
+**V6:n hyväksymistesti (ulkoasu ja navigaatio):**
+
+Tee V5:n testit ennen kuin V6 julkaistaan. Julkaise sitten versio 0.6.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.6.0". Valmistelu: lisää V4:n testin kolme testireseptiä (taulukko yllä, kaikilla tagi `testi`) ja poista ne lopuksi.
+
+1. **Teema (VR-25):** päivityksen jälkeen sovellus on vaalea, myös jos puhelin on tummassa tilassa: tausta on vaalean vihertävänharmaa ja otsikot serif-kirjaimin. Valitse Asetukset → Ulkoasu → **Tumma**: kaikki näkymät muuttuvat heti tummiksi. Sulje sovellus sovellusvalitsimesta ja avaa uudelleen: se on yhä tumma, ja Tumma on valittuna. Kerro, välähtääkö avattaessa vaalea tausta. **Tilapalkki:** tarkista kellonaika ja akku yläreunassa kahdessa yhdistelmässä, joissa sovellus ja puhelin ovat eri tilassa: sovellus Vaalea ja puhelin tumma, sekä sovellus Tumma ja puhelin vaalea. Molemmissa niiden pitää erottua taustasta. Kerro, minkä värinen palkin alue on. Valitse **Järjestelmä** ja vaihda tumma tila Ohjauskeskuksesta päälle ja pois: sovellus seuraa. Valitse lopuksi oma suosikkisi.
+2. **Alavalikko ja +-painike (VR-20):** alareunassa ovat Koti, Reseptit ja Asetukset, ja avoin välilehti on vihreä. Vihreä +-painike näkyy oikeassa alakulmassa Kodissa ja Resepteissä, mutta ei Asetuksissa, reseptissä eikä lomakkeessa. Avaa + Reseptit-välilehdeltä ja paina Peruuta: palaat Reseptit-välilehdelle. Tee sama Kodista: palaat Kotiin. Kun olet vierittänyt Reseptit-listaa alas, Reseptit-välilehden napautus vierittää alkuun.
+3. **Koti (VR-21):** avaa Uuniperunat ja sitten Kana-pasta ja palaa Kotiin. Kohdassa Viimeksi katsotut on ensin Kana-pasta ja sitten Uuniperunat, ja osiossa on enintään kolme reseptiä. Kohdassa Uusimmat ovat kolme viimeksi lisättyä reseptiä uusin ensin, eli testireseptit järjestyksessä Äidin pähkinäkakku, Kana-pasta ja Uuniperunat. Linkki **Kaikki reseptit** avaa Reseptit-välilehden. Kodin hakukentän napautus avaa Reseptit-välilehden, ja näppäimistö on heti auki.
+4. **Kortit (VR-03):** Reseptit-välilehti on oletuksena kaksipalstainen ruudukko. Kuvallisen reseptin kortissa on pikkukuva, ja kuvattoman kortissa on reseptin alkukirjain isona vihertävällä pohjalla. Kortissa ovat nimi, annosmäärä ja enintään kaksi tagia, ja lopuista näkyy "+N". Valitse lista (oikeanpuoleinen kuvake): kortit muuttuvat riveiksi. Sulje ja avaa sovellus: lista on yhä valittuna. Palauta ruudukko.
+5. **Resepti (VR-05–VR-07):** avaa kuvallinen resepti. Kuva ulottuu näytön reunasta reunaan ja yläreunaan asti, ja sen päällä ovat paluu- ja muokkauspainike. Avaa Uuniperunat: ainesten määrät ovat omassa sarakkeessaan (`1 kg`, `2 rkl`), ja rivillä `suolaa` määräsarake on tyhjä. Paina +: 5 annosta näyttää `1,3 kg` ja `2½ rkl`. **Alkuperäinen (4)** palauttaa määrät. Ohjeen vaiheet ovat numeroituina. Paluupainike vie siihen välilehteen, josta resepti avattiin, samaan vierityskohtaan. Näyttö pysyy päällä kuten V5:n testin kohdassa 1 (riittää, että sitä katsotaan kerran).
+6. **Haku lyhyesti (HS-01–HS-09):** napauta Reseptit-välilehdellä hakukentän oikeassa reunassa olevaa suodatinpainiketta. Alhaalta avautuu arkki Suodata ja järjestä. Siinä ovat Järjestys (Uusimmat / A–Ö) ja tagit käyttömäärän mukaan määrineen, esimerkiksi `testi 3` (HS-08).
+    1. Valitse `testi`. Tagi jää arkkiin vihreäksi, ja alapainikkeessa lukee "Näytä 3 reseptiä". Sulje arkki sillä. Listan yläpuolella on `testi ×`, lista näyttää "3 osumaa", ja suodatinpainikkeessa on merkki 1.
+    2. Kirjoita `peru`. Näkyvissä ovat Uuniperunat ja Kana-pasta tässä järjestyksessä (HS-01–HS-04, HS-07).
+    3. Avaa Uuniperunat ja palaa. Käy myös Kodissa ja palaa Reseptit-välilehdelle. Hakusana, tagi ja tulokset ovat molemmilla kerroilla ennallaan (HS-09).
+    4. Avaa arkki ja valitse A–Ö: merkki näyttää 2. Napauta tummennettua aluetta arkin yläpuolella: arkki sulkeutuu.
+    5. Paina listan yläpuolen **Tyhjennä**. Hakukenttä tyhjenee, `testi ×` poistuu, ja lista näyttää kaikki reseptit ("N reseptiä") järjestyksessä A–Ö. Merkissä on 1, joka on A–Ö.
+    6. Avaa arkki, valitse `arki` ja `kana` ja paina arkin **Tyhjennä**: molemmat tagit poistuvat, ja A–Ö pysyy valittuna (HS-05). Palauta Uusimmat.
+7. **Nopeus (EV-02):** tee V5:n testin kohta 5 uudelleen eli lisää 200 testireseptiä, sulje ja avaa sovellus ja poista testireseptit lopuksi. Kun sovellus on avattu, avaa Reseptit-välilehti ja vieritä alas: kortit näkyvät ilman katkoja. Avaa sitten Asetukset. Kohdassa Nopeus on kaksi riviä: "Alle rajan (2 s): reseptit näkyivät … s:n kuluttua avaamisesta, N reseptiä" (Koti) ja "Alle rajan (2 s): Reseptit-välilehden piirto … s, N reseptiä". N on vähintään 200. **Kriteeri (EV-02):** molemmat rivit alkavat "Alle rajan". Kirjaa molemmat ajat ja toista kerran.
+8. **Nopeus (EV-03):** kytke virransäästötila pois ja valitse Asetukset → **Mittaa haun nopeus**. Tulos alkaa "Alle rajan (100 ms)". Kirjaa luvut ja toista mittaus kerran.
+9. **Tumma tila ja yksi käsi (EV-06):** käy tummana läpi Koti, Reseptit, suodatinarkki, resepti, lomake, Asetukset ja poiston kysymys. Valkoista taustaa ei ole muualla kuin kuvan päällä olevissa pyöreissä painikkeissa, ja kaikki teksti erottuu. Lisää resepti +-painikkeella, avaa resepti ja palaa yhdellä kädellä.
 
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 

@@ -26,6 +26,8 @@ export interface EditDeps {
   fullImages: ImageUrls;
   draftImages: DraftImages;
   newId: () => string;
+  /** The tab the form was opened from (Koti or Reseptit): cancelling a new recipe and deleting return there. */
+  backHash: () => string;
 }
 
 const nameInput = () => byId<HTMLInputElement>('edit-name');
@@ -258,7 +260,7 @@ async function removeRecipe(deps: EditDeps, store: Store): Promise<void> {
     forgetDraft(key);
     session = null;
     closeImage();
-    location.replace(hashes.list);
+    location.replace(deps.backHash());
   } catch (error) {
     showSaveError(error instanceof BackendError ? error.message : `Poisto epäonnistui: ${String(error)}.`);
   } finally {
@@ -288,7 +290,7 @@ function wire(deps: EditDeps, store: Store): void {
   byId('edit-delete').addEventListener('click', () => void removeRecipe(deps, store));
   byId('edit-cancel').addEventListener('click', () => {
     if (!session) return;
-    void leave(session.key === NEW_RECIPE ? hashes.list : hashes.recipe(session.key));
+    void leave(session.key === NEW_RECIPE ? deps.backHash() : hashes.recipe(session.key));
   });
   byId('edit-discard').addEventListener('click', () => {
     if (!session) return;
@@ -296,7 +298,7 @@ function wire(deps: EditDeps, store: Store): void {
     const key = session.key;
     session = null;
     const recipe = store.state().recipes.get(key);
-    if (key !== NEW_RECIPE && !recipe) return void location.replace(hashes.list); // deleted meanwhile
+    if (key !== NEW_RECIPE && !recipe) return void location.replace(deps.backHash()); // deleted meanwhile
     start(key, recipe ?? null, store);
   });
 }

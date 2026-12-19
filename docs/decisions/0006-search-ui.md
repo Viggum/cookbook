@@ -1,7 +1,7 @@
 # 0006 Haun ja suodatuksen käyttöliittymä
 
 - Päivä: 2026-12-19
-- Tila: Hyväksytty (käyttäjä 19.12.2026)
+- Tila: Hyväksytty (käyttäjä 19.12.2026). V6 muutti kohtaa 1 (valitut tagit jäävät suodatinarkkiin valittuina) ja korvasi kohdan 5 (Tagit-osio → suodatinarkki): päätös [0009](0009-v6-layout-and-navigation.md)
 - Vaihe: V4
 - Vaatimukset: VR-03, HS-01–HS-09, EV-03
 

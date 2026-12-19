@@ -14,6 +14,17 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''
   return node;
 }
 
+/** An icon from the symbols in index.html (decorative: hidden from screen readers). */
+export function icon(name: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 const dateTime = new Intl.DateTimeFormat('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function formatTime(iso: string): string {

@@ -4,6 +4,7 @@
  */
 
 export type Route =
+  | { name: 'home' }
   | { name: 'list' }
   | { name: 'login' }
   | { name: 'recipe'; id: string }
@@ -12,7 +13,8 @@ export type Route =
   | { name: 'settings' };
 
 export const hashes = {
-  list: '#/',
+  home: '#/',
+  list: '#/reseptit',
   login: '#/kirjaudu',
   newRecipe: '#/uusi',
   settings: '#/asetukset',
@@ -22,15 +24,16 @@ export const hashes = {
 
 const ID = '([A-Za-z0-9-]+)';
 
-/** Unknown addresses fall back to the list. */
+/** Unknown addresses fall back to the home view (VR-20). */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/\/+$/, '');
   if (path === '/kirjaudu') return { name: 'login' };
+  if (path === '/reseptit') return { name: 'list' };
   if (path === '/uusi') return { name: 'new' };
   if (path === '/asetukset') return { name: 'settings' };
   let match = new RegExp(`^/resepti/${ID}$`).exec(path);
   if (match) return { name: 'recipe', id: match[1]! };
   match = new RegExp(`^/resepti/${ID}/muokkaa$`).exec(path);
   if (match) return { name: 'edit', id: match[1]! };
-  return { name: 'list' };
+  return { name: 'home' };
 }

@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseIngredientLine } from './ingredients.ts';
 import { realisticLine } from './test-lines.ts';
-import { formatRounded, roundAmount, roundedValue, scaleAmount, scaleIngredientLine } from './scale.ts';
+import { formatRounded, roundAmount, roundedValue, scaleAmount, scaleIngredientLine, scaleIngredientParts } from './scale.ts';
 
 const scale = (text: string, from: number, to: number): string => scaleIngredientLine(parseIngredientLine(text), from, to);
 
@@ -132,5 +132,49 @@ describe('A5 mandatory property tests', () => {
       }),
       { numRuns: 2000 },
     );
+  });
+});
+
+describe('amount column of the recipe view (V6)', () => {
+  const parts = (text: string, from: number, to: number) => scaleIngredientParts(parseIngredientLine(text), from, to);
+
+  it.each([
+    ['2 dl maitoa', 4, 4, '2 dl', 'maitoa'],
+    ['1 1/2 dl  sokeria', 4, 4, '1 1/2 dl', 'sokeria'],
+    ['1 tl, kardemummaa', 4, 4, '1 tl,', 'kardemummaa'],
+    ['3 kananmunaa', 4, 4, '3', 'kananmunaa'],
+    ['2 dl', 4, 4, '2 dl', ''],
+    ['2 dl maitoa', 4, 6, '3 dl', 'maitoa'],
+    ['2–3 valkosipulinkynttä', 2, 4, '4–6', 'valkosipulinkynttä'],
+    ['1 prk (200 g) ranskankermaa', 2, 4, '2 prk', '(200 g) ranskankermaa'],
+    ['2 dl', 4, 6, '3 dl', ''],
+    ['suolaa ja pippuria', 4, 8, '', 'suolaa ja pippuria'],
+  ])('%s, %d → %d: [%s] [%s]', (line, from, to, amount, text) => {
+    expect(parts(line, from, to)).toEqual({ amount, text });
+  });
+
+  it('joined, the parts are the line scaleIngredientLine shows (the original with factor 1, spaces aside)', async () => {
+    await fc.assert(
+      fc.property(fc.oneof(realisticLine, fc.string({ maxLength: 30 })), servings, servings, (text, from, to) => {
+        const line = parseIngredientLine(text);
+        const { amount, text: rest } = scaleIngredientParts(line, from, to);
+        const joined = [amount, rest].filter((part) => part !== '').join(' ');
+        const squeeze = (value: string): string => value.replace(/\s+/g, ' ');
+        expect(squeeze(joined)).toBe(squeeze(scaleIngredientLine(line, from, to)));
+        if (from !== to) expect(joined).toBe(scaleIngredientLine(line, from, to));
+        expect(amount === '').toBe(line.amount === null);
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  it('shows a stored line whole when its ingredient is not the end of the line', () => {
+    const line = { ...parseIngredientLine('2 dl maitoa'), name: 'kermaa' };
+    expect(scaleIngredientParts(line, 4, 4)).toEqual({ amount: '', text: '2 dl maitoa' });
+  });
+
+  it('shows a stored line whole when its ingredient is only the end of a word', () => {
+    const line = { ...parseIngredientLine('2 dl kuohukerma'), name: 'kerma' };
+    expect(scaleIngredientParts(line, 4, 4)).toEqual({ amount: '', text: '2 dl kuohukerma' });
   });
 });

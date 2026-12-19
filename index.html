@@ -9,8 +9,8 @@
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' __SUPABASE_ORIGIN__; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <!-- The app sets this to the background of the chosen theme (src/views/theme.ts, VR-25). -->
+    <meta id="theme-color" name="theme-color" content="#f1f3ef" />
     <meta name="apple-mobile-web-app-title" content="Reseptikirja" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
@@ -18,8 +18,24 @@
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
+    <!-- Icons (drawn as lines, no font files or images). -->
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-5h3v5h5V10" /></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m20 20-4.8-4.8" /></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></symbol>
+      <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M16 5.8a3 3 0 0 1 0 5.6M17.5 14.4c1.6.6 2.7 2.2 3 4.6" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="5" width="4" height="4" rx="1" /><rect x="4" y="15" width="4" height="4" rx="1" /><path d="M11 7h9M11 17h9" /></symbol>
+    </svg>
+
     <main>
       <p id="loading" class="muted">Ladataan…</p>
+      <p id="pull-indicator" class="pull-indicator muted" aria-hidden="true"></p>
 
       <!-- Backend unreachable or settings missing (VR-19). -->
       <section id="view-error" class="stack" hidden>
@@ -45,46 +61,45 @@
         </form>
       </section>
 
-      <!-- Recipe list (VR-03, VR-04). Filled by src/views/list.ts. -->
-      <section id="view-list" class="stack" hidden>
-        <header class="app-bar">
-          <h1>Reseptikirja</h1>
-          <a class="icon-button" href="#/asetukset" aria-label="Asetukset">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></svg>
-          </a>
-        </header>
-        <p id="pull-indicator" class="pull-indicator muted" aria-hidden="true"></p>
-        <div id="list-notices" class="stack"></div>
-        <a class="button primary-action" href="#/uusi">+ Lisää resepti</a>
-        <!-- Search and tag filter (A6, HS-01–HS-09). Filled by src/views/list.ts. -->
-        <div id="list-tools" class="stack" hidden>
-          <div class="search-row">
-            <input id="list-search" class="search-input" type="search" placeholder="Hae reseptejä" aria-label="Hae reseptejä" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
-            <button id="list-clear" type="button" class="secondary" hidden>Tyhjennä</button>
+      <!-- Home (VR-21): recently viewed on this device and the newest. Filled by src/views/home.ts. -->
+      <section id="view-home" hidden>
+        <h1>Reseptikirja</h1>
+        <button id="home-search" type="button" class="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+          <span>Hae reseptejä</span>
+        </button>
+        <div id="home-content"></div>
+      </section>
+
+      <!-- Recipes (VR-03, VR-04, A6). Filled by src/views/list.ts. -->
+      <section id="view-list" hidden>
+        <h1>Reseptit</h1>
+        <div id="list-notices" class="notices stack"></div>
+        <div id="list-tools" hidden>
+          <div class="search" role="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+            <input id="list-search" type="search" placeholder="Hae nimellä, aineksella…" aria-label="Hae reseptejä" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+            <button id="list-filter" type="button" class="icon-button" aria-label="Suodata ja järjestä" aria-haspopup="dialog">
+              <svg class="icon" aria-hidden="true"><use href="#i-filter" /></svg>
+              <span id="list-filter-badge" class="badge" hidden></span>
+            </button>
           </div>
-          <details id="list-tag-box" class="tag-box">
-            <summary>Tagit</summary>
-            <div id="list-tag-menu" class="chips"></div>
-          </details>
           <div id="list-selected-tags" class="chips" role="group" aria-label="Valitut tagit"></div>
           <div class="count-row">
             <p id="list-count" class="muted" role="status"></p>
-            <div class="segmented" role="group" aria-label="Järjestys">
-              <button id="list-order-newest" type="button" aria-pressed="true">Uusimmat</button>
-              <button id="list-order-alphabetical" type="button" aria-pressed="false">A–Ö</button>
+            <button id="list-clear" type="button" class="text-button" hidden>Tyhjennä</button>
+            <div class="view-toggle" role="group" aria-label="Näkymä">
+              <button id="list-view-grid" type="button" aria-pressed="true" aria-label="Ruudukko"><svg class="icon" aria-hidden="true"><use href="#i-grid" /></svg></button>
+              <button id="list-view-list" type="button" aria-pressed="false" aria-label="Lista"><svg class="icon" aria-hidden="true"><use href="#i-list" /></svg></button>
             </div>
           </div>
         </div>
-        <ul id="recipe-list" class="recipe-list"></ul>
+        <ul id="recipe-list" class="cards grid"></ul>
       </section>
 
-      <!-- One recipe (VR-05, VR-06). Filled by src/views/recipe-view.ts. -->
-      <section id="view-recipe" class="stack" hidden>
-        <header class="app-bar">
-          <a class="back" href="#/">‹ Reseptit</a>
-          <a id="recipe-edit" class="button secondary small" href="#/">Muokkaa</a>
-        </header>
-        <article id="recipe-content" class="stack recipe"></article>
+      <!-- One recipe (VR-05–VR-07). Filled by src/views/recipe-view.ts. -->
+      <section id="view-recipe" hidden>
+        <article id="recipe-content" class="recipe"></article>
       </section>
 
       <!-- Add and edit (VR-08–VR-17). Filled by src/views/edit.ts. -->
@@ -157,12 +172,20 @@
         </form>
       </section>
 
-      <!-- Settings (B4): user, sign out, backup, version, speed. -->
-      <section id="view-settings" class="stack" hidden>
-        <header class="app-bar">
-          <a class="back" href="#/">‹ Reseptit</a>
-        </header>
+      <!-- Settings (B4): theme, user, sign out, backup, version, speed. -->
+      <section id="view-settings" class="settings" hidden>
         <h1>Asetukset</h1>
+        <h2>Ulkoasu</h2>
+        <div class="card stack">
+          <!-- VR-25: src/views/theme.ts -->
+          <div class="segmented wide" role="group" aria-label="Ulkoasu">
+            <button type="button" data-theme-choice="light" aria-pressed="true">Vaalea</button>
+            <button type="button" data-theme-choice="dark" aria-pressed="false">Tumma</button>
+            <button type="button" data-theme-choice="system" aria-pressed="false">Järjestelmä</button>
+          </div>
+          <p class="muted">Vaalea on oletus. Järjestelmä seuraa puhelimen vaaleaa tai tummaa tilaa. Valinta tallentuu tälle laitteelle.</p>
+        </div>
+        <h2>Tunnus</h2>
         <div class="card stack">
           <p>Kirjautunut: <strong id="settings-user"></strong></p>
           <button id="sign-out" type="button" class="secondary">Kirjaudu ulos</button>
@@ -189,17 +212,36 @@
           <button id="reinstall" type="button" class="secondary" hidden>Asenna uusin versio uudelleen</button>
           <p class="muted">Uudelleenasennus lataa sovelluksen uudelleen verkosta. Kirjautuminen ja tallentamattomat muokkaukset säilyvät.</p>
         </div>
-        <!-- EV-03 measured on the phone itself (decision 0006). -->
+        <!-- EV-02 and EV-03 measured on the phone itself (decisions 0006, 0007). -->
         <h2>Nopeus</h2>
         <div class="card stack">
-          <p class="muted">Listan näkyminen avauksesta (EV-02, raja 2 s):</p>
+          <p class="muted">Reseptien näkyminen avauksesta (EV-02, raja 2 s):</p>
           <p id="startup-time"></p>
+          <p id="list-draw-time"></p>
           <p class="muted">Mittaa haun ja listan päivityksen 500 keksityllä testireseptillä (raja 100 ms). Testilista peittää näytön muutaman sekunnin ajan. Testireseptit ovat vain muistissa eikä mitään tallenneta. Mittaa virransäästötila pois päältä.</p>
           <button id="benchmark" type="button" class="secondary">Mittaa haun nopeus</button>
           <p id="benchmark-result" role="status"></p>
-          <ul id="benchmark-list" class="recipe-list benchmark-list" aria-hidden="true"></ul>
+          <ul id="benchmark-list" class="cards grid benchmark-list" aria-hidden="true"></ul>
         </div>
       </section>
+
+      <!-- Filter and order (A6, HS-05, HS-08); the selected tags also show above the list. -->
+      <dialog id="filter-sheet" class="sheet" aria-labelledby="filter-title">
+        <div class="grabber" aria-hidden="true"></div>
+        <h2 id="filter-title">Suodata ja järjestä</h2>
+        <h3>Järjestys</h3>
+        <div class="segmented wide" role="group" aria-label="Järjestys">
+          <button id="list-order-newest" type="button" aria-pressed="true">Uusimmat</button>
+          <button id="list-order-alphabetical" type="button" aria-pressed="false">A–Ö</button>
+        </div>
+        <h3>Tagit</h3>
+        <div id="list-tag-menu" class="chips" role="group" aria-label="Tagit"></div>
+        <p id="list-tag-none" class="muted" hidden>Resepteillä ei ole vielä tageja.</p>
+        <div class="sheet-actions">
+          <button id="filter-clear" type="button" class="secondary">Tyhjennä</button>
+          <button id="filter-done" type="button"></button>
+        </div>
+      </dialog>
 
       <!-- Questions with two answers: delete, discard, conflict (VR-14, VR-15). -->
       <dialog id="ask" class="ask" aria-labelledby="ask-text">
@@ -210,5 +252,13 @@
         </div>
       </dialog>
     </main>
+
+    <!-- VR-20: add on Koti and Reseptit; the tab bar on the tab views. Shown by src/main.ts. -->
+    <a id="fab" class="fab" href="#/uusi" aria-label="Lisää resepti" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg></a>
+    <nav id="tabbar" class="tabbar" aria-label="Päävalikko" hidden>
+      <a href="#/" data-tab="home"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Koti</a>
+      <a href="#/reseptit" data-tab="list"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Reseptit</a>
+      <a href="#/asetukset" data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg>Asetukset</a>
+    </nav>
   </body>
 </html>

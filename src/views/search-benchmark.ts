@@ -1,15 +1,15 @@
 /**
  * EV-03 measured on the phone (decision 0006): 500 made-up recipes in memory,
  * the list updates a user makes (BENCHMARK_STEPS), each drawn with the same
- * card and thumbnail code as the real list into a visible box in the settings
- * view. Nothing is saved, downloaded or sent anywhere.
+ * grid card and thumbnail code as the Reseptit tab (its default view, V6)
+ * into a box that covers the screen. Nothing is saved, downloaded or sent anywhere.
  */
-import { tagMenu } from '../core/list-filter.ts';
+import { tagChoices } from '../core/list-filter.ts';
 import { BENCHMARK_STEPS, sampleRecipes } from '../core/sample-recipes.ts';
 import { buildSearchIndex, searchRecipes } from '../core/search.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
 import { byId } from './dom.ts';
-import { recipeCard } from './list.ts';
+import { createThumbLoader, recipeCard, type ThumbLoader } from './cards.ts';
 
 const RECIPES = 500;
 const ROUNDS = 3;
@@ -75,14 +75,14 @@ export function setupSearchBenchmark(): void {
     await afterNextFrame();
     const url = URL.createObjectURL(await sampleThumbnail());
     try {
-      return await measure(sampleThumbs(url));
+      return await measure(createThumbLoader(sampleThumbs(url)));
     } finally {
       list.replaceChildren();
       URL.revokeObjectURL(url);
     }
   }
 
-  async function measure(thumbs: ImageUrls): Promise<string> {
+  async function measure(thumbs: ThumbLoader): Promise<string> {
     const recipes = sampleRecipes(RECIPES);
     const indexStart = performance.now();
     const index = buildSearchIndex(recipes);
@@ -94,8 +94,9 @@ export function setupSearchBenchmark(): void {
       for (const step of BENCHMARK_STEPS) {
         const start = performance.now();
         const results = searchRecipes(index, step);
-        tagMenu(recipes, step.tags); // the real list computes the tag menu on every update too
-        list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs)));
+        tagChoices(recipes, step.tags); // the real list computes the tag menu on every update too
+        thumbs.reset(); // as the real list does before replacing its cards
+        list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, 'grid')));
         void list.offsetHeight; // lay the list out now, as the browser must before drawing it
         work.push(performance.now() - start);
         await afterNextFrame();

@@ -33,14 +33,34 @@ export function clearFilter(filter: ListFilter): ListFilter {
   return { ...filter, query: '', tags: [] };
 }
 
+/** HS-05: the filter sheet's tag button selects a tag, or removes it when it is selected. */
+export function toggleTag(filter: ListFilter, tag: string): ListFilter {
+  return filter.tags.includes(normalizeTag(tag)) ? removeTag(filter, tag) : addTag(filter, tag);
+}
+
+export interface TagChoice extends TagCount {
+  selected: boolean;
+}
+
 /**
- * HS-08 (decision 0006): every tag in use, each with the number of all
+ * HS-08 (decisions 0006, 0009): every tag in use, each with the number of all
  * recipes that use it, most used first; the counts do not change with the
- * search. Selected tags are left out: they are listed above the list (HS-05).
+ * search. In the filter sheet the selected tags stay in their place, marked
+ * selected; they are also listed above the list (HS-05).
  */
-export function tagMenu(all: readonly Pick<SearchableRecipe, 'tags'>[], selected: readonly string[]): TagCount[] {
+export function tagChoices(all: readonly Pick<SearchableRecipe, 'tags'>[], selected: readonly string[]): TagChoice[] {
   const chosen = new Set(selected.map(normalizeTag));
-  return tagCounts(all).filter((entry) => !chosen.has(entry.tag));
+  return tagCounts(all).map((entry) => ({ ...entry, selected: chosen.has(entry.tag) }));
+}
+
+/** The number on the filter button: selected tags, and the order when it is not the default (V6). */
+export function filterBadge(filter: ListFilter): number {
+  return filter.tags.length + (filter.order === EMPTY_FILTER.order ? 0 : 1);
+}
+
+/** The filter sheet's close button tells how many recipes the list now shows. */
+export function showText(shown: number): string {
+  return `Näytä ${shown} ${shown === 1 ? 'resepti' : 'reseptiä'}`;
 }
 
 /** HS-07: the number of hits while searching, otherwise the number of recipes. */

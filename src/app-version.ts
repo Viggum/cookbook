@@ -1,2 +1,2 @@
 /** Version of the app, shown on the page. Must equal VERSION in public/sw.js (a test checks). */
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';

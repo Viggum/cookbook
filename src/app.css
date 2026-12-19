@@ -1,35 +1,6 @@
 @import './base.css';
 
-/* Styles of the app (base.css is copied from Viggum/pwa-apps). */
-
-/* Red with at least 4.5:1 contrast (EV-06): iOS's accessible red for text and
-   white-on-red buttons; a lighter red for text on the dark background. */
-:root {
-  --danger: #d70015;
-  --danger-text: #d70015;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --danger-text: #ff6961;
-  }
-}
-
-[hidden] {
-  display: none !important;
-}
-
-/* Visible focus when moving with a keyboard (EV-06); taps show no ring. */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
+/* Views of the app (V6 look: docs/UI_PROPOSAL.md, design/mockup/index.html). */
 
 .stack > * {
   margin: 0;
@@ -39,51 +10,52 @@
   margin-top: 12px;
 }
 
-button {
-  min-height: 44px; /* EV-06 */
+svg.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }
+
+/* A surface: login, notices, the form's parts and the settings groups. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+/* --- Form fields --- */
 
 .field {
   display: grid;
-  gap: 4px;
-  font-size: 0.85rem;
+  gap: 6px;
+  font-size: 0.9375rem;
   color: var(--secondary);
 }
 
-.field input {
-  font: inherit;
-  font-size: 1.0625rem; /* 17 px: iOS does not zoom on focus (EV-06) */
-  color: var(--text);
-  background: var(--background);
-  border: 1px solid var(--separator);
-  border-radius: 8px;
-  padding: 10px;
-  min-height: 44px;
-  width: 100%;
-}
-
-.field-error {
-  color: var(--danger-text);
-  font-size: 0.9rem;
-}
-
-.field-error:empty {
-  display: none;
-}
-
-/* --- V2: list, recipe, form --- */
-
+.field input,
 .field textarea,
 #edit-tag-input {
   font: inherit;
-  font-size: 1.0625rem; /* 17 px: no zoom on focus (EV-06) */
-  color: var(--text);
-  background: var(--background);
-  border: 1px solid var(--separator);
-  border-radius: 8px;
-  padding: 10px;
-  min-height: 44px;
+  font-size: 1.0625rem; /* 17 px: iOS does not zoom on focus (EV-06) */
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 48px;
   width: 100%;
+}
+
+.card .field input,
+.card .field textarea,
+.card #edit-tag-input {
+  background: var(--bg);
 }
 
 .field textarea {
@@ -96,11 +68,22 @@ button {
 }
 
 .field-label {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--secondary);
 }
 
-/* Top bar of a view: back or cancel on the left, an action on the right. */
+.field-error {
+  color: var(--danger);
+  font-size: 0.9375rem;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+/* --- Bars, links and buttons --- */
+
+/* Top bar of the form: cancel on the left, the title in the middle (V7 brings the fixed bar). */
 .app-bar {
   display: flex;
   align-items: center;
@@ -109,49 +92,29 @@ button {
   min-height: 44px;
 }
 
-.app-bar h1 {
-  margin: 8px 0;
-}
-
 .app-bar .app-bar-title {
-  font-size: 1.05rem;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: 650;
   flex: 1;
   text-align: center;
+  margin: 8px 0;
 }
 
 .app-bar-spacer {
   width: 72px; /* balances the cancel button so the title stays centred */
 }
 
-.back,
-button.link {
+button.link,
+button.text-button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   min-width: 44px;
-  font-size: 1.05rem;
+  padding: 0 4px;
+  font-weight: 400;
   color: var(--accent);
-  text-decoration: none;
   background: none;
-  padding: 0;
-}
-
-.icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: var(--accent);
-}
-
-.icon-button svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
 }
 
 /* A link (or the label of the file input) that looks like a button. */
@@ -161,313 +124,52 @@ label.button {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  font-size: 1.05rem;
-  border-radius: 10px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  border-radius: 14px;
   padding: 10px 18px;
-  background: var(--accent);
+  background: var(--accent-btn);
   color: #ffffff;
   text-decoration: none;
 }
 
 a.button.secondary,
 label.button.secondary {
-  background: var(--separator);
-  color: var(--text);
-}
-
-a.button.small {
-  display: inline-flex;
-  padding: 6px 14px;
-}
-
-button.danger {
-  background: var(--danger);
-  color: #ffffff;
-}
-
-#edit-delete {
-  margin-top: 32px;
-}
-
-.notice {
-  border-left: 4px solid var(--accent);
-}
-
-.alert {
-  border-left: 4px solid var(--danger-text);
-}
-
-.pull-indicator {
-  text-align: center;
-  overflow: hidden;
-  min-height: 0;
-}
-
-.pull-indicator:empty {
-  display: none;
-}
-
-/* Recipe list */
-.recipe-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: var(--surface);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.recipe-list > li + li {
-  border-top: 1px solid var(--separator);
-}
-
-.recipe-list > li.muted {
-  padding: 16px;
-}
-
-.recipe-card {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  min-height: 44px;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.recipe-card-text {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.recipe-card-title {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-/* Tags */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chips:empty {
-  display: none;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.85rem;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--background);
-  color: var(--secondary);
-  overflow-wrap: anywhere;
-}
-
-.chips.small .chip {
-  font-size: 0.75rem;
-  padding: 2px 8px;
-}
-
-button.chip {
-  min-height: 44px; /* EV-06 */
-  font-size: 0.95rem;
-  padding: 4px 12px;
-}
-
-button.chip.removable {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-button.chip.suggestion {
-  background: var(--background);
-  color: var(--accent);
-  border: 1px solid var(--separator);
-}
-
-/* Recipe */
-.recipe h1 {
-  margin-bottom: 4px;
-  overflow-wrap: anywhere;
-}
-
-.card h2.section-heading {
-  margin: 0;
-}
-
-.recipe-text,
-.recipe-source {
-  font-size: 1.0625rem; /* 17 px, readable at arm's length while cooking */
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.group-heading {
-  font-size: 1.0625rem; /* EV-06: recipe text at least 17 pt */
-  margin: 12px 0 0;
-}
-
-ul.ingredients {
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-ul.ingredients li + li {
-  margin-top: 4px;
-}
-
-ol.steps {
-  margin: 0;
-  padding-left: 1.5em;
-}
-
-ol.steps li {
-  white-space: pre-wrap; /* single line breaks inside a step are kept */
-}
-
-ol.steps li + li {
-  margin-top: 12px;
-}
-
-.servings {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.servings-label {
-  color: var(--secondary);
-}
-
-button.round {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
-.servings-input {
-  font: inherit;
-  font-size: 1.0625rem;
-  width: 3.2em;
-  min-height: 44px;
-  text-align: center;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--separator);
-  border-radius: 8px;
-}
-
-/* Parse preview in the form (VR-09) */
-.preview {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 0.9rem;
-}
-
-.preview:empty {
-  display: none;
-}
-
-.preview li {
-  padding: 4px 0;
-  border-top: 1px solid var(--separator);
-  overflow-wrap: anywhere;
-}
-
-.preview strong {
-  color: var(--accent);
-}
-
-.preview .preview-heading {
-  font-weight: 600;
-}
-
-/* Questions (delete, discard, conflict) */
-dialog.ask {
-  border: none;
-  border-radius: 14px;
-  padding: 20px;
-  width: min(90vw, 400px);
-  background: var(--surface);
-  color: var(--text);
-}
-
-dialog.ask::backdrop {
-  background: rgba(0, 0, 0, 0.4);
-}
-
-dialog.ask button {
-  width: 100%;
-}
-
-/* --- V3: images --- */
-
-/* Thumbnail box of the list: square, the photo cropped to fill it (EV-05: 400 px file). */
-.thumb {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--background);
-}
-
-.thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.thumb img:not([src]) {
-  visibility: hidden; /* no broken-image mark while loading */
-}
-
-.recipe-image {
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.recipe-image img {
-  display: block;
-  width: 100%;
-  max-height: 70vh;
-  object-fit: contain;
-}
-
-.image-preview {
-  display: block;
-  width: 100%;
-  max-height: 50vh;
-  object-fit: contain;
-  border-radius: 8px;
-  background: var(--background);
-}
-
-.image-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.image-actions > * {
-  flex: 1 1 140px;
+  background: var(--line);
+  color: var(--ink);
 }
 
 label.button:has(input:disabled) {
   opacity: 0.5;
+}
+
+.icon-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-btn);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
 }
 
 /* The file input is reached through its label (a hidden input is not opened by every iOS version). */
@@ -480,102 +182,821 @@ label.button:has(input:disabled) {
   white-space: nowrap;
 }
 
-/* --- V4: search and tag filter (A6) --- */
+/* --- Notices and the pull indicator --- */
 
-.search-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.search-input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  font-size: 1.0625rem; /* 17 px: iOS does not zoom on focus (EV-06) */
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--separator);
-  border-radius: 10px;
-  padding: 10px 12px;
-  min-height: 44px;
-}
-
-.search-row button {
-  flex: none;
-}
-
-/* Tag menu (HS-08): closed by default, opened from its summary row. */
-.tag-box {
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 0 16px;
-}
-
-.tag-box[open] {
-  padding-bottom: 12px;
-}
-
-.tag-box > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px; /* EV-06 */
-  list-style: none;
-  cursor: pointer;
-  font-size: 1.05rem;
-  color: var(--accent);
-}
-
-.tag-box > summary::-webkit-details-marker {
+.notices:empty {
   display: none;
 }
 
-.tag-box > summary::after {
-  content: '›';
-  font-size: 1.4rem;
-  line-height: 1;
-  transition: transform 0.15s;
+.notices {
+  margin-bottom: 16px;
 }
 
-.tag-box[open] > summary::after {
-  transform: rotate(90deg);
+.notice {
+  border-left: 4px solid var(--accent);
 }
 
-.chip-count {
-  margin-left: 6px;
-  font-size: 0.85em;
+.alert {
+  border-left: 4px solid var(--danger);
+}
+
+.pull-indicator {
+  text-align: center;
+  overflow: hidden;
+  min-height: 0;
+  margin: 0;
+}
+
+.pull-indicator:empty {
+  display: none;
+}
+
+.empty {
+  text-align: center;
+  padding: 32px 16px;
   color: var(--secondary);
+  list-style: none;
+}
+
+/* --- Search, filter and order (A6) --- */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--secondary);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 1.0625rem; /* 17 px: iOS does not zoom on focus (EV-06) */
+  color: var(--ink);
+  outline: none;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+/* The home view's search field is a button that opens the Reseptit tab with its keyboard. */
+button.search {
+  width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  text-align: left;
 }
 
 .count-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  margin: 10px 0 8px;
 }
 
-/* Order choice (VR-03): two buttons, the chosen one raised. */
+.count-row p {
+  margin: 0;
+  flex: 1;
+}
+
+.view-toggle,
 .segmented {
   display: inline-flex;
   flex: none;
   padding: 2px;
   border-radius: 10px;
-  background: var(--separator);
+  background: var(--line);
+}
+
+.view-toggle button,
+.segmented button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
 }
 
 .segmented button {
-  padding: 6px 14px;
-  font-size: 0.95rem;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
+  color: var(--ink);
 }
 
+.view-toggle button[aria-pressed='true'],
 .segmented button[aria-pressed='true'] {
   background: var(--surface);
+  color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 3px light-dark(rgb(0 0 0 / 0.15), transparent);
+}
+
+.segmented.wide {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+/* Tags */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips:empty {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+
+button.chip {
+  min-height: 44px; /* EV-06 */
+  padding: 0 14px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+button.chip[aria-pressed='true'],
+button.chip.removable {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+button.chip.suggestion {
+  color: var(--accent);
+}
+
+.chip-count {
+  font-size: 0.8125rem;
+  color: var(--secondary);
+}
+
+#list-selected-tags {
+  margin-top: 12px;
+}
+
+/* --- Recipe cards (VR-03) --- */
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cards.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.cards.list {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.cards.list > .empty {
+  background: var(--bg);
+}
+
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+.media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media img:not([src]) {
+  visibility: hidden; /* no broken-image mark while loading */
+}
+
+/* No photo: the recipe's initial in large serif on its category's tint (decision 0008). */
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  background: var(--tint, var(--tint-none));
+  color: var(--ink);
+}
+
+.tile-category {
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.tile-letter {
+  font-family: var(--serif);
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 0.9;
+  opacity: 0.82;
+}
+
+.card-body {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.card-title {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: var(--secondary);
+}
+
+.meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta svg.icon {
+  width: 16px;
+  height: 16px;
+}
+
+.card-tags {
+  font-size: 0.8125rem;
+  color: var(--secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-tags:empty {
+  display: none;
+}
+
+/* The list form: a small picture and the text beside it. */
+.recipe-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 84px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.recipe-row .media {
+  width: 64px;
+  height: 64px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+}
+
+.recipe-row .tile {
+  padding: 4px 6px;
+  justify-content: flex-end;
+}
+
+.recipe-row .tile-letter {
+  font-size: 2.125rem;
+}
+
+.recipe-row .tile-category {
+  display: none;
+}
+
+.recipe-row .card-body {
+  padding: 0;
+  gap: 4px;
+}
+
+.recipe-row .card-title {
+  -webkit-line-clamp: 1;
+}
+
+/* --- Home (VR-21) --- */
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 26px 0 10px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.section-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* --- Navigation (VR-20) --- */
+
+body.has-tabs {
+  /* Room for the tab bar and the add button below the last card. */
+  padding-bottom: calc(var(--tabbar-height) + max(8px, env(safe-area-inset-bottom)) + 88px);
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  height: calc(var(--tabbar-height) + max(8px, env(safe-area-inset-bottom)));
+  padding: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line);
+}
+
+.tabbar a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 49px;
+  font-size: 0.6875rem;
+  color: var(--secondary);
+  text-decoration: none;
+}
+
+.tabbar a[aria-current='page'] {
+  color: var(--accent);
+}
+
+.tabbar a[aria-current='page'] svg.icon {
+  stroke-width: 2.2;
+}
+
+/* Add: within the thumb's reach (EV-06, one hand). */
+.fab {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-height) + max(8px, env(safe-area-inset-bottom)) + 16px);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  background: var(--accent-btn);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgb(30 60 45 / 0.35);
+}
+
+.fab svg.icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.2;
+}
+
+/* --- Recipe (VR-05–VR-07) --- */
+
+.recipe {
+  overflow-wrap: anywhere;
+}
+
+/* The photo from edge to edge, under the top of the screen. */
+.hero {
+  position: relative;
+  margin: calc(-1 * max(16px, env(safe-area-inset-top))) calc(-1 * max(20px, env(safe-area-inset-right))) 0
+    calc(-1 * max(20px, env(safe-area-inset-left)));
+  aspect-ratio: 4 / 3;
+  max-height: 60vh;
+  width: auto;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.hero > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero.no-photo {
+  aspect-ratio: auto;
+  height: calc(180px + env(safe-area-inset-top));
+}
+
+.hero .tile {
+  padding: calc(64px + env(safe-area-inset-top)) 20px 34px;
+  justify-content: flex-end;
+}
+
+.hero .tile-letter {
+  font-size: 5.5rem;
+}
+
+.hero-message {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.hero-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Round buttons on the photo: light in both themes so they show on any picture. */
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.92);
+  color: #1b201c;
+}
+
+.recipe-head {
+  position: relative;
+  margin: -24px calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding: 22px max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+}
+
+.recipe-head.plain {
+  margin-top: 0;
+  padding-top: 8px;
+}
+
+.recipe-title {
+  font-size: 1.875rem; /* 30 pt */
+  line-height: 1.15;
+  margin: 0 0 10px;
+}
+
+.recipe-tags {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--secondary);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.stepper button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+
+.stepper label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 1rem;
+}
+
+.servings-input {
+  font: inherit;
+  font-size: 1.0625rem; /* no zoom on focus */
+  width: 2.6em;
+  min-height: 40px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+}
+
+.panel h3 {
+  margin: 14px 0 4px;
+  font-size: 1.0625rem; /* EV-06: recipe text at least 17 pt */
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+/* Amounts in their own column (V6), as wide as the widest amount of the group; the line itself is the A5 text. */
+ul.ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(3em, max-content) 1fr;
+  column-gap: 14px;
+  font-size: 1.0625rem; /* 17 pt, readable at arm's length while cooking */
+}
+
+ul.ingredients li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.35;
+}
+
+ul.ingredients li:last-child {
+  border-bottom: 0;
+}
+
+.amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+ol.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+ol.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  padding: 8px 0;
+  white-space: pre-wrap; /* single line breaks inside a step are kept */
+}
+
+ol.steps li::before {
+  content: counter(step);
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+.recipe-source {
+  margin: 16px 0 0;
+  font-size: 1.0625rem;
+}
+
+.recipe-meta {
+  margin: 6px 0 0;
+}
+
+/* --- Form (V7 renews it) --- */
+
+.preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+}
+
+.preview:empty {
+  display: none;
+}
+
+.preview li {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.preview strong {
+  color: var(--accent);
+}
+
+.preview .preview-heading {
+  font-weight: 600;
+}
+
+#edit-delete {
+  margin-top: 32px;
+}
+
+.image-preview {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.image-actions > * {
+  flex: 1 1 140px;
+}
+
+/* --- Settings --- */
+
+.settings h2 {
+  margin: 26px 0 8px;
+}
+
+.settings .card > button,
+.settings .card > label.button {
+  width: 100%;
+}
+
+/* --- Dialogs --- */
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog.ask {
+  border: none;
+  border-radius: 16px;
+  padding: 20px;
+  width: min(90vw, 400px);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog.ask::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+dialog.ask button {
+  width: 100%;
+}
+
+/* Filter sheet (A6, HS-10): opens from the bottom over the list. */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 640px;
+  max-height: 85dvh;
+  margin: 0 auto;
+  padding: 8px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  border: none;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+dialog.sheet[open] {
+  animation: sheet-up 0.25s ease;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+dialog.sheet::backdrop {
+  background: var(--scrim);
+}
+
+.grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.sheet h2 {
+  margin: 6px 0 12px;
+}
+
+.sheet h3 {
+  margin: 18px 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.sheet-actions button {
+  min-height: 50px;
 }
 
 /* EV-03 measurement: while it runs, the test list covers the screen like the real list (a screenful drawn, thumbnails loaded). */
@@ -583,10 +1004,34 @@ label.button:has(input:disabled) {
   position: fixed;
   inset: 0;
   z-index: 10;
-  border-radius: 0;
+  overflow: hidden;
+  padding: 16px 20px;
+  background: var(--bg);
   pointer-events: none;
 }
 
 .benchmark-list:empty {
   display: none;
+}
+
+/* The icon symbols of index.html (inline styles are blocked by the CSP). */
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+a.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 8px;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+#login-form button,
+#error-retry {
+  width: 100%;
 }

@@ -1,125 +1,62 @@
 /**
- * The recipe list (VR-03, VR-04): thumbnail, name and tags, with search, tag
- * filter and the order choice (A6). Thumbnails load only when their card comes
- * near the screen (EV-05). The search state stays in memory while the app
- * runs, so it is there when the user comes back from a recipe (HS-09).
+ * The Reseptit tab (VR-03, VR-04, A6): search with the filter button, the
+ * selected tags, the number of hits, grid or list, and the cards. Order and
+ * tags with their counts are in the filter sheet (V6, decision 0009). The
+ * search state stays in memory while the app runs, so it is there when the
+ * user comes back from a recipe or another tab (HS-09).
  */
-import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, isFiltering, removeTag, tagMenu, type ListFilter } from '../core/list-filter.ts';
+import {
+  clearFilter,
+  countText,
+  EMPTY_FILTER,
+  filterBadge,
+  isFiltering,
+  removeTag,
+  showText,
+  tagChoices,
+  toggleTag,
+  type ListFilter,
+} from '../core/list-filter.ts';
 import type { Recipe } from '../core/recipe.ts';
 import { searchRecipes, type SortOrder } from '../core/search.ts';
 import type { Draft } from '../state/drafts.ts';
-import { NEW_RECIPE } from '../state/drafts.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
+import { readView, saveView, type ListView } from '../state/preferences.ts';
 import type { StoreState } from '../state/store.ts';
-import { hashes } from '../router.ts';
+import { createThumbLoader, recipeCard, type ThumbLoader } from './cards.ts';
 import { byId, element } from './dom.ts';
+import { renderNotices } from './notices.ts';
+import { recipeIndex } from './recipe-index.ts';
 
 export interface ListActions {
   refresh(): void;
   thumbs: ImageUrls;
 }
 
-/** EV-05: a thumbnail starts loading when its card is within this distance of the screen. */
-const LOAD_MARGIN = '300px 0px';
-let observer: IntersectionObserver | null = null;
-const waiting = new WeakMap<Element, () => void>();
-
-/** Loads the thumbnail into the box when the box comes near the screen (the list is hidden: nothing loads). */
-function thumbnail(path: string, thumbs: ImageUrls): HTMLElement {
-  const box = element('span', '', 'thumb');
-  const image = element('img');
-  image.alt = '';
-  image.decoding = 'async';
-  box.append(image);
-  const ready = thumbs.peek(path);
-  if (ready) {
-    image.src = ready;
-    return box;
-  }
-  waiting.set(box, () => {
-    thumbs
-      .load(path)
-      .then((url) => (image.src = url))
-      .catch(() => box.classList.add('failed')); // stays an empty box; tried again when the list is drawn next
-  });
-  observer ??= new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer!.unobserve(entry.target);
-        waiting.get(entry.target)?.();
-        waiting.delete(entry.target);
-      }
-    },
-    { rootMargin: LOAD_MARGIN },
-  );
-  observer.observe(box);
-  return box;
-}
-
-function notice(text: string, buttonText: string, onClick: () => void, alert = false): HTMLElement {
-  const card = element('div', '', `card notice stack${alert ? ' alert' : ''}`);
-  const button = element('button', buttonText, 'secondary');
-  button.type = 'button';
-  button.addEventListener('click', onClick);
-  card.append(element('p', text), button);
-  return card;
-}
+let filter: ListFilter = EMPTY_FILTER;
+let view: ListView = readView(localStorage);
+/** What renderList drew last: typing redraws only the results from it. */
+let shown: { state: StoreState; loader: ThumbLoader } | null = null;
+let loader: ThumbLoader | null = null;
+const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
+const VIEWS: readonly ListView[] = ['grid', 'list'];
 
 export function renderList(state: StoreState, drafts: readonly Draft[], actions: ListActions): void {
-  const notices = byId('list-notices');
-  notices.replaceChildren();
-
-  // VR-16: an edit that was not saved, e.g. because iOS closed the app.
-  for (const draft of drafts) {
-    const name = draft.form.title.trim() || 'nimetön resepti';
-    const hash = draft.recipeId === NEW_RECIPE ? hashes.newRecipe : hashes.edit(draft.recipeId);
-    notices.append(notice(`Tallentamaton ${draft.recipeId === NEW_RECIPE ? 'uusi resepti' : 'muokkaus'}: ${name}`, 'Jatka', () => location.assign(hash)));
-  }
-
-  // VR-19: an error is shown as an error, never as an empty list.
-  if (state.error !== null) {
-    const message = state.status === 'ready' ? `${state.error} Lista voi olla vanhentunut.` : state.error;
-    notices.append(notice(message, 'Yritä uudelleen', actions.refresh, true));
-  }
-
-  shown = { state, thumbs: actions.thumbs };
+  renderNotices(byId('list-notices'), state, drafts, actions.refresh);
+  if (loader?.thumbs !== actions.thumbs) loader = createThumbLoader(actions.thumbs);
+  shown = { state, loader };
   renderResults();
 }
-
-/** One card of the list: thumbnail, name and tags; the whole card opens the recipe. */
-export function recipeCard(recipe: Recipe, thumbs: ImageUrls): HTMLLIElement {
-  const link = element('a', '', 'recipe-card');
-  link.href = hashes.recipe(recipe.id);
-  const text = element('span', '', 'recipe-card-text');
-  text.append(element('span', recipe.title, 'recipe-card-title'));
-  if (recipe.tags.length > 0) {
-    const tags = element('span', '', 'chips small');
-    for (const tag of recipe.tags) tags.append(element('span', tag, 'chip'));
-    text.append(tags);
-  }
-  link.append(recipe.image ? thumbnail(recipe.image.thumbPath, thumbs) : element('span', '', 'thumb empty'), text);
-  const item = element('li');
-  item.append(link);
-  return item;
-}
-
-/* --- Search and tag filter (A6) --- */
-
-let filter: ListFilter = EMPTY_FILTER;
-/** What renderList drew last: typing redraws only the results from it. */
-let shown: { state: StoreState; thumbs: ImageUrls } | null = null;
-const indexFor = createIndexCache<Recipe>();
-const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
 
 function update(next: ListFilter): void {
   filter = next;
   renderResults();
 }
 
-/** Connects the search field and buttons once; HS-07: the list follows every keystroke. */
+/** Connects the search field, the filter sheet and the buttons once; HS-07: the list follows every keystroke. */
 export function setupListFilter(): void {
   const search = byId<HTMLInputElement>('list-search');
+  const sheet = byId<HTMLDialogElement>('filter-sheet');
   search.addEventListener('input', () => update({ ...filter, query: search.value }));
   // The search key closes the keyboard; the results are already there.
   search.addEventListener('keydown', (event) => {
@@ -129,19 +66,48 @@ export function setupListFilter(): void {
   });
   byId('list-clear').addEventListener('click', () => update(clearFilter(filter)));
   for (const order of ORDERS) byId(`list-order-${order}`).addEventListener('click', () => update({ ...filter, order }));
+  for (const choice of VIEWS) {
+    byId(`list-view-${choice}`).addEventListener('click', () => {
+      if (view === choice) return;
+      view = choice;
+      saveView(localStorage, view);
+      renderResults();
+    });
+  }
+  byId('list-filter').addEventListener('click', () => {
+    search.blur(); // the keyboard would cover the sheet
+    sheet.showModal();
+  });
+  // The sheet's Tyhjennä removes what the sheet selects: the tags (the order stays, decision 0006).
+  byId('filter-clear').addEventListener('click', () => update({ ...filter, tags: [] }));
+  byId('filter-done').addEventListener('click', () => sheet.close());
+  // A tap on the dimmed area outside the sheet closes it.
+  sheet.addEventListener('click', (event) => {
+    if (event.target === sheet && outside(sheet, event)) sheet.close();
+  });
+}
+
+function outside(sheet: HTMLElement, event: MouseEvent): boolean {
+  const box = sheet.getBoundingClientRect();
+  return event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right;
+}
+
+/** Opens the Reseptit tab with the keyboard up (the home view's search field). Call within the tap. */
+export function focusListSearch(): void {
+  byId<HTMLInputElement>('list-search').focus();
 }
 
 /** After signing out the next user starts from the whole list, newest first. */
 export function resetListFilter(): void {
   filter = EMPTY_FILTER;
   shown = null;
-  byId<HTMLDetailsElement>('list-tag-box').open = false;
+  byId<HTMLDialogElement>('filter-sheet').close();
   byId<HTMLInputElement>('list-search').value = '';
   renderResults(); // the previous user's cards leave the page
 }
 
-function tagButton(text: string, className: string, label: string, onClick: () => void): HTMLButtonElement {
-  const button = element('button', text, `chip ${className}`);
+function tagButton(text: string, label: string, onClick: () => void): HTMLButtonElement {
+  const button = element('button', text, 'chip');
   button.type = 'button';
   button.setAttribute('aria-label', label);
   button.addEventListener('click', onClick);
@@ -151,58 +117,70 @@ function tagButton(text: string, className: string, label: string, onClick: () =
 function renderTools(all: readonly Recipe[], results: readonly Recipe[]): void {
   const search = byId<HTMLInputElement>('list-search');
   if (search.value !== filter.query) search.value = filter.query; // Tyhjennä
-  const filtering = isFiltering(filter);
   byId('list-clear').hidden = filter.query === '' && filter.tags.length === 0; // also clears a field of spaces
-  byId('list-count').textContent = countText(results.length, filtering);
+  byId('list-count').textContent = countText(results.length, isFiltering(filter));
+  const badge = byId('list-filter-badge');
+  badge.textContent = String(filterBadge(filter));
+  badge.hidden = filterBadge(filter) === 0;
   for (const order of ORDERS) byId(`list-order-${order}`).setAttribute('aria-pressed', String(filter.order === order));
+  for (const choice of VIEWS) byId(`list-view-${choice}`).setAttribute('aria-pressed', String(view === choice));
 
   // HS-05: the selected tags above the list, each removable on its own.
-  byId('list-selected-tags').replaceChildren(
-    ...filter.tags.map((tag) => tagButton(`${tag} ×`, 'removable', `Poista tagisuodatin ${tag}`, () => update(removeTag(filter, tag)))),
+  const selected = byId('list-selected-tags');
+  selected.replaceChildren(
+    ...filter.tags.map((tag) => {
+      const button = tagButton(`${tag} ×`, `Poista tagisuodatin ${tag}`, () => update(removeTag(filter, tag)));
+      button.classList.add('removable');
+      return button;
+    }),
   );
 
-  // HS-08: every tag by its use in all recipes, with the counts (decision 0006).
-  const menu = tagMenu(all, filter.tags);
-  byId('list-tag-box').hidden = menu.length === 0;
+  // HS-08: every tag by its use in all recipes, with the counts (decisions 0006, 0009).
+  const choices = tagChoices(all, filter.tags);
+  byId('list-tag-none').hidden = choices.length > 0;
   byId('list-tag-menu').replaceChildren(
-    ...menu.map(({ tag, count }) => {
-      const button = tagButton(tag, 'suggestion', `${tag}, ${countText(count, false)}`, () => update(addTag(filter, tag)));
+    ...choices.map(({ tag, count, selected: on }) => {
+      const button = tagButton(tag, `${tag}, ${countText(count, false)}`, () => update(toggleTag(filter, tag)));
+      button.setAttribute('aria-pressed', String(on));
       button.append(element('span', String(count), 'chip-count'));
       return button;
     }),
   );
+  byId<HTMLButtonElement>('filter-clear').disabled = filter.tags.length === 0;
+  byId('filter-done').textContent = showText(results.length);
 }
 
 function renderResults(): void {
   const list = byId<HTMLUListElement>('recipe-list');
   const tools = byId('list-tools');
-  observer?.disconnect(); // the old cards are about to go
+  list.className = `cards ${view}`;
   if (shown === null) {
     tools.hidden = true;
     return void list.replaceChildren();
   }
-  const { state, thumbs } = shown;
+  const { state, loader: thumbs } = shown;
+  thumbs.reset(); // the old cards are about to go
 
   if (state.status === 'loading' || state.recipes.size === 0) {
     tools.hidden = true;
-    if (state.status === 'ready') list.replaceChildren(element('li', 'Ei vielä reseptejä. Lisää ensimmäinen yllä olevalla painikkeella.', 'muted empty'));
-    else list.replaceChildren(...(state.error === null ? [element('li', 'Ladataan reseptejä…', 'muted')] : []));
+    if (state.status === 'ready') list.replaceChildren(element('li', 'Ei vielä reseptejä. Lisää ensimmäinen +-painikkeella.', 'empty'));
+    else list.replaceChildren(...(state.error === null ? [element('li', 'Ladataan reseptejä…', 'empty')] : []));
     return;
   }
 
   tools.hidden = false;
-  const results = searchRecipes(indexFor(state.recipes), filter);
+  const results = searchRecipes(recipeIndex(state.recipes), filter);
   renderTools([...state.recipes.values()], results);
   if (results.length === 0) {
-    list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista tageja.', 'muted empty'));
+    list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista tageja.', 'empty'));
     return;
   }
-  list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs)));
+  list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, view)));
 }
 
 const PULL_DISTANCE = 70; // px; iOS standalone apps have no pull-to-refresh of their own
 
-/** VR-04: pulling the list down at its top refreshes it. */
+/** VR-04: pulling Koti or Reseptit down at its top refreshes the recipes. */
 export function setupPullToRefresh(isActive: () => boolean, refresh: () => void): void {
   const indicator = byId('pull-indicator');
   let startY: number | null = null;

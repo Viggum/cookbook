@@ -81,3 +81,26 @@ export function scaleIngredientLine(line: IngredientLine, from: number, to: numb
   return [amount, line.unit, line.name].filter((part) => part !== '').join(' ');
 }
 
+/** A shown line split for the recipe view's amount column (V6): amount with unit, and the rest. */
+export interface IngredientParts {
+  /** Amount and unit as shown; '' when the line has no amount. */
+  amount: string;
+  /** The ingredient and its notes; for a line without an amount, the whole line. */
+  text: string;
+}
+
+/**
+ * The same line as scaleIngredientLine, split in two. The ingredient is the
+ * end of the shown line, both of the original as typed (factor 1, A5) and of
+ * a scaled line, so the parts joined by a space give the shown line. A stored
+ * line whose ingredient is not its end, or only the end of a word (another
+ * version wrote it), is shown whole, without an amount column.
+ */
+export function scaleIngredientParts(line: IngredientLine, from: number, to: number): IngredientParts {
+  const shown = scaleIngredientLine(line, from, to);
+  const cut = shown.length - line.name.length;
+  // The parser and the scaling always leave a space before the ingredient; without one the name is only the end of a word.
+  const split = line.amount !== null && shown.endsWith(line.name) && (line.name === '' || /\s/.test(shown.charAt(cut - 1)));
+  if (!split) return { amount: '', text: shown };
+  return { amount: shown.slice(0, cut).trim(), text: line.name };
+}

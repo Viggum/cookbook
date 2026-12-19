@@ -14,6 +14,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0006](0006-search-ui.md) | Haun ja suodatuksen käyttöliittymä | Hyväksytty |
 | [0007](0007-backup-and-finishing.md) | Varmuuskopio, näytön päällä pito ja V5:n testaus | Ehdotettu |
 | [0008](0008-ui-and-navigation.md) | Ulkoasu- ja navigaatiouudistus (V6–V9) | Hyväksytty |
+| [0009](0009-v6-layout-and-navigation.md) | V6:n toteutustarkennukset: navigaatio, teema, suodatinarkki, reseptinäkymä | Ehdotettu |
 
 ## Pohja
 

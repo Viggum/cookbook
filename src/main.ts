@@ -16,12 +16,17 @@ import { createImageStore, createImageUrls, IMAGE_CACHE, openNamedCache } from '
 import { createStore } from './state/store.ts';
 import { byId, closeQuestion } from './views/dom.ts';
 import { closeEditor, openEditor, type EditDeps } from './views/edit.ts';
-import { renderList, resetListFilter, setupListFilter, setupPullToRefresh, showRefreshing } from './views/list.ts';
+import { renderHome } from './views/home.ts';
+import { focusListSearch, renderList, resetListFilter, setupListFilter, setupPullToRefresh, showRefreshing } from './views/list.ts';
 import { renderRecipe } from './views/recipe-view.ts';
 import { setupSearchBenchmark } from './views/search-benchmark.ts';
 import { resetBackup, setupBackup } from './views/backup-view.ts';
 import { createScreenWakeLock } from './views/wake-lock.ts';
-import { startupTimeText } from './core/startup-time.ts';
+import { listDrawText, startupTimeText } from './core/startup-time.ts';
+import { readRecent, rememberRecent } from './state/preferences.ts';
+import { setupTheme } from './views/theme.ts';
+
+setupTheme(); // VR-25: before anything is drawn
 
 const isVisible = (): boolean => document.visibilityState === 'visible';
 const screenLock = createScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : undefined, isVisible);
@@ -33,6 +38,7 @@ const views = {
   loading: byId('loading'),
   error: byId('view-error'),
   login: byId('view-login'),
+  home: byId('view-home'),
   list: byId('view-list'),
   recipe: byId('view-recipe'),
   edit: byId('view-edit'),
@@ -40,17 +46,35 @@ const views = {
 };
 type ViewName = keyof typeof views;
 
+/** The tabs of the tab bar (VR-20); V9 adds Suosikit. */
+const TABS: readonly ViewName[] = ['home', 'list', 'settings'];
+const tabLinks = [...document.querySelectorAll<HTMLAnchorElement>('#tabbar a[data-tab]')];
+
 let current: ViewName = 'loading';
-let listScroll = 0;
+/** Where Koti and Reseptit were scrolled when left (HS-09: back from a recipe returns there). */
+const scrolls = new Map<ViewName, number>();
+/** The tab a recipe was opened from: its back button and the form's Peruuta return there. */
+let lastTab: 'home' | 'list' = 'home';
+const tabHash = (): string => (lastTab === 'list' ? hashes.list : hashes.home);
 
 function show(name: ViewName): void {
   if (name === current) return;
-  if (current === 'list') listScroll = window.scrollY;
+  if (current === 'home' || current === 'list') scrolls.set(current, window.scrollY);
   for (const [key, view] of Object.entries(views)) view.hidden = key !== name;
   current = name;
   screenLock.setWanted(name === 'recipe'); // VR-07
-  // Back to the list returns to where it was; any other view opens at its top.
-  window.scrollTo(0, name === 'list' ? listScroll : 0);
+  const tabbed = TABS.includes(name);
+  byId('tabbar').hidden = !tabbed;
+  document.body.classList.toggle('has-tabs', tabbed);
+  byId('fab').hidden = name !== 'home' && name !== 'list';
+  for (const link of tabLinks) {
+    if (link.dataset.tab === name) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (name === 'home' || name === 'list') lastTab = name;
+  else showRefreshing(false); // "Päivitetään…" belongs to Koti and Reseptit (it sits above the views)
+  // Back to Koti or Reseptit returns to where it was; any other view opens at its top.
+  window.scrollTo(0, scrolls.get(name) ?? 0);
 }
 
 /** VR-19: a clear message instead of an empty page. */
@@ -82,6 +106,7 @@ function startApp(backend: SupabaseClient): void {
     fullImages,
     draftImages: createDraftImages(openNamedCache(DRAFT_IMAGE_CACHE)),
     newId: () => crypto.randomUUID(),
+    backHash: tabHash,
   };
   let signedInEmail: string | null = null;
   let signedInUserId: string | null = null;
@@ -89,6 +114,20 @@ function startApp(backend: SupabaseClient): void {
   /** EV-02: set when the app opens with a saved session; the first ready list is then timed once. */
   let measureStartup = false;
   let startup: { ms: number; recipes: number } | null = null;
+  /** EV-02: how long the Reseptit tab took to draw its cards the first time (decision 0009). */
+  let listDraw: { ms: number; recipes: number } | null = null;
+  let listDrawPending = false;
+  /** VR-21: the recipe last recorded as viewed, so a background refresh does not record it again. */
+  let viewed: string | null = null;
+
+  /** EV-02: the first view with the recipes (Koti, or Reseptit) is timed once after a cold start. */
+  const timeStartup = (state: ReturnType<typeof store.state>): void => {
+    if (!measureStartup || state.status !== 'ready' || state.error !== null) return;
+    measureStartup = false;
+    const recipes = state.recipes.size;
+    // Measured once the browser has drawn the view (time from opening the app: performance.now).
+    requestAnimationFrame(() => setTimeout(() => (startup = { ms: performance.now(), recipes }), 0));
+  };
 
   /** After a successful load: the device cache keeps only images that recipes still use (EV-05). */
   const pruneImages = (): void => {
@@ -110,27 +149,42 @@ function startApp(backend: SupabaseClient): void {
       show('login');
       return;
     }
-    if (route.name === 'login') return void location.replace(hashes.list);
+    if (route.name === 'login') return void location.replace(hashes.home);
     if (route.name !== 'edit' && route.name !== 'new') closeEditor();
+    if (route.name !== 'recipe') viewed = null;
 
     const state = store.state();
-    // EV-02 times only an opening that goes straight to a successfully loaded list.
-    if (route.name !== 'list' || state.error !== null) measureStartup = false;
+    // EV-02 times only an opening that goes straight to the recipes, loaded without an error.
+    if ((route.name !== 'home' && route.name !== 'list') || state.error !== null) measureStartup = false;
     switch (route.name) {
-      case 'list':
+      case 'home':
+        renderHome(state, listDrafts(localStorage), readRecent(localStorage), { refresh, thumbs });
+        showRefreshing(state.refreshing);
+        show('home');
+        timeStartup(state);
+        break;
+      case 'list': {
+        // EV-02 (decision 0009): the first drawing of all the cards is timed once per app run.
+        const timeDraw = listDraw === null && !listDrawPending && state.status === 'ready' && state.error === null;
+        const drawStart = performance.now();
         renderList(state, listDrafts(localStorage), { refresh, thumbs });
         showRefreshing(state.refreshing);
         show('list');
-        if (measureStartup && state.status === 'ready' && state.error === null) {
-          measureStartup = false;
+        timeStartup(state);
+        if (timeDraw) {
+          listDrawPending = true;
           const recipes = state.recipes.size;
-          // Measured once the browser has drawn the list (time from opening the app: performance.now).
-          requestAnimationFrame(() => setTimeout(() => (startup = { ms: performance.now(), recipes }), 0));
+          requestAnimationFrame(() => setTimeout(() => (listDraw = { ms: performance.now() - drawStart, recipes }), 0));
         }
         break;
+      }
       case 'recipe':
-        renderRecipe(state, route.id, fullImages);
+        renderRecipe(state, route.id, fullImages, tabHash());
         show('recipe');
+        if (viewed !== route.id && state.recipes.has(route.id)) {
+          viewed = route.id;
+          rememberRecent(localStorage, route.id); // VR-21, on this device only
+        }
         break;
       // The form is filled once; later store changes do not touch what is being typed.
       case 'new':
@@ -141,13 +195,14 @@ function startApp(backend: SupabaseClient): void {
         if (openEditor(route.id, editDeps, store)) {
           show('edit');
         } else {
-          renderRecipe(state, route.id, fullImages); // still loading, or not found
+          renderRecipe(state, route.id, fullImages, tabHash()); // still loading, or not found
           show('recipe');
         }
         break;
       case 'settings':
         byId('settings-user').textContent = signedInEmail;
         byId('startup-time').textContent = startupTimeText(startup?.ms ?? null, startup?.recipes ?? 0);
+        byId('list-draw-time').textContent = listDrawText(listDraw?.ms ?? null, listDraw?.recipes ?? 0);
         show('settings');
         break;
     }
@@ -193,6 +248,7 @@ function startApp(backend: SupabaseClient): void {
       fullImages.clear();
       resetListFilter();
       resetBackup();
+      scrolls.clear();
       measureStartup = false;
     }
     else if (!wasSignedIn && event !== 'INITIAL_SESSION') refresh();
@@ -206,8 +262,24 @@ function startApp(backend: SupabaseClient): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && signedInEmail !== null) refresh();
   });
-  setupPullToRefresh(() => signedInEmail !== null && current === 'list', refresh);
+  // Not while the filter sheet or a question is open: the sheet scrolls on its own (review V6).
+  const pullActive = (): boolean => signedInEmail !== null && (current === 'home' || current === 'list') && document.querySelector('dialog[open]') === null;
+  setupPullToRefresh(pullActive, refresh);
   setupListFilter();
+  // The home view's search field opens Reseptit with the keyboard: the focus must happen within the tap (iOS).
+  byId('home-search').addEventListener('click', () => {
+    location.assign(hashes.list);
+    render();
+    focusListSearch();
+  });
+  // A tap on the tab that is already open scrolls it to the top (iOS convention).
+  for (const link of tabLinks) {
+    link.addEventListener('click', (event) => {
+      if (link.dataset.tab !== current) return;
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
   setupSearchBenchmark();
   setupBackup({
     exportDeps: { api, image: (path) => imageStore.blob(path), appVersion: APP_VERSION },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, isFiltering, removeTag, tagMenu, type ListFilter } from './list-filter.ts';
+import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, filterBadge, isFiltering, removeTag, showText, tagChoices, toggleTag, type ListFilter } from './list-filter.ts';
 import { searchRecipes, type SearchableRecipe } from './search.ts';
 
 function recipe(id: string, tags: string[], title = id): SearchableRecipe {
@@ -47,7 +47,7 @@ describe('filter state', () => {
   });
 });
 
-describe('tag menu (HS-08, decision 0006)', () => {
+describe('tag menu of the filter sheet (HS-08, decisions 0006 and 0009)', () => {
   const recipes = [
     recipe('a', ['kana', 'arki']),
     recipe('b', ['kana', 'juhla']),
@@ -56,21 +56,44 @@ describe('tag menu (HS-08, decision 0006)', () => {
   ];
 
   it('counts all recipes, most used first, ties alphabetically', () => {
-    expect(tagMenu(recipes, [])).toEqual([
-      { tag: 'arki', count: 3 },
-      { tag: 'kana', count: 3 },
-      { tag: 'juhla', count: 1 },
-      { tag: 'kasvis', count: 1 },
-      { tag: 'pasta', count: 1 },
+    expect(tagChoices(recipes, [])).toEqual([
+      { tag: 'arki', count: 3, selected: false },
+      { tag: 'kana', count: 3, selected: false },
+      { tag: 'juhla', count: 1, selected: false },
+      { tag: 'kasvis', count: 1, selected: false },
+      { tag: 'pasta', count: 1, selected: false },
     ]);
   });
 
-  it('leaves out the selected tags and keeps the counts of the others', () => {
-    expect(tagMenu(recipes, ['KANA', 'pasta'])).toEqual([
-      { tag: 'arki', count: 3 },
-      { tag: 'juhla', count: 1 },
-      { tag: 'kasvis', count: 1 },
+  it('keeps the selected tags in their place, marked, with unchanged counts', () => {
+    expect(tagChoices(recipes, ['KANA', 'pasta'])).toEqual([
+      { tag: 'arki', count: 3, selected: false },
+      { tag: 'kana', count: 3, selected: true },
+      { tag: 'juhla', count: 1, selected: false },
+      { tag: 'kasvis', count: 1, selected: false },
+      { tag: 'pasta', count: 1, selected: true },
     ]);
+  });
+
+  it('a tag button selects the tag and removes it on the second tap (HS-05)', () => {
+    const once = toggleTag({ ...EMPTY_FILTER, tags: ['arki'] }, 'Kana');
+    expect(once.tags).toEqual(['arki', 'kana']);
+    expect(toggleTag(once, 'kana').tags).toEqual(['arki']);
+  });
+});
+
+describe('filter button and sheet texts (V6)', () => {
+  it('the badge counts the selected tags and a non-default order', () => {
+    expect(filterBadge(EMPTY_FILTER)).toBe(0);
+    expect(filterBadge({ ...EMPTY_FILTER, query: 'kana' })).toBe(0);
+    expect(filterBadge({ ...EMPTY_FILTER, tags: ['a', 'b'] })).toBe(2);
+    expect(filterBadge({ ...EMPTY_FILTER, tags: ['a'], order: 'alphabetical' })).toBe(2);
+  });
+
+  it('the close button tells the number of recipes shown', () => {
+    expect(showText(0)).toBe('Näytä 0 reseptiä');
+    expect(showText(1)).toBe('Näytä 1 resepti');
+    expect(showText(12)).toBe('Näytä 12 reseptiä');
   });
 });
 
