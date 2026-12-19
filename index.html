@@ -31,6 +31,8 @@
       <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></symbol>
       <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></symbol>
       <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="5" width="4" height="4" rx="1" /><rect x="4" y="15" width="4" height="4" rx="1" /><path d="M11 7h9M11 17h9" /></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5C4 7.7 4.7 7 5.5 7H8l1.5-2h5L16 7h2.5c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-13C4.7 19 4 18.3 4 17.5z" /><circle cx="12" cy="13" r="3.2" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></symbol>
     </svg>
 
     <main>
@@ -102,72 +104,65 @@
         <article id="recipe-content" class="recipe"></article>
       </section>
 
-      <!-- Add and edit (VR-08–VR-17). Filled by src/views/edit.ts. -->
-      <section id="view-edit" class="stack" hidden>
-        <header class="app-bar">
+      <!-- Add and edit (VR-08–VR-17, V7). Filled by src/views/edit.ts. -->
+      <section id="view-edit" hidden>
+        <!-- VR-08: Peruuta and Tallenna stay in view at the top. -->
+        <header class="form-bar">
           <button id="edit-cancel" type="button" class="link">Peruuta</button>
-          <h1 id="edit-title" class="app-bar-title"></h1>
-          <span class="app-bar-spacer"></span>
+          <h1 id="edit-title" class="form-bar-title"></h1>
+          <button id="edit-save" type="button" class="link save">Tallenna</button>
         </header>
         <div id="edit-notice" class="card notice stack" hidden>
           <p id="edit-notice-text"></p>
           <button id="edit-discard" type="button" class="secondary">Hylkää muutokset</button>
         </div>
-        <form id="edit-form" class="stack" novalidate>
-          <div class="card stack">
-            <label class="field">Nimi
-              <input id="edit-name" type="text" maxlength="200" autocomplete="off" required />
-              <span class="field-error" data-error="title"></span>
-            </label>
-            <label class="field">Annokset
-              <input id="edit-servings" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="short" />
-              <span class="field-error" data-error="servings"></span>
-            </label>
-          </div>
-
-          <div class="card stack">
-            <label class="field">Ainekset, yksi rivi kerrallaan
-              <textarea id="edit-ingredients" rows="8" autocomplete="off" spellcheck="false" placeholder="Taikina:&#10;5 dl maitoa&#10;2 kananmunaa"></textarea>
-            </label>
-            <p class="muted">Kaksoispisteeseen päättyvä rivi on väliotsikko. Esikatselu näyttää, miten rivit luettiin: vain rivit, joilla on määrä, skaalautuvat.</p>
-            <ul id="edit-preview" class="preview"></ul>
-          </div>
-
-          <div class="card stack">
-            <label class="field">Ohje
-              <textarea id="edit-instructions" rows="8" placeholder="Tyhjä rivi aloittaa uuden vaiheen."></textarea>
-            </label>
-          </div>
-
-          <div class="card stack">
-            <span class="field-label">Tagit</span>
-            <div id="edit-tags" class="chips"></div>
-            <input id="edit-tag-input" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Kirjoita tagi ja paina rivinvaihtoa tai pilkkua" aria-label="Uusi tagi" />
-            <div id="edit-tag-suggestions" class="chips"></div>
-          </div>
-
+        <p id="edit-error" class="card alert" role="alert" hidden></p>
+        <form id="edit-form" novalidate>
           <!-- VR-12, VR-13: one file input; iOS offers the camera and the photo library. -->
-          <div class="card stack">
-            <span class="field-label">Kuva</span>
+          <div class="image-area">
             <img id="edit-image-preview" class="image-preview" alt="Reseptin kuva" hidden />
-            <p id="edit-image-status" class="muted" role="status"></p>
             <div class="image-actions">
-              <label class="button secondary">
+              <label id="edit-image-pick" class="image-drop">
+                <svg class="icon" aria-hidden="true"><use href="#i-camera" /></svg>
                 <span id="edit-image-pick-text">Lisää kuva</span>
                 <input id="edit-image-input" type="file" accept="image/*" class="visually-hidden" />
               </label>
               <button id="edit-image-remove" type="button" class="secondary" hidden>Poista kuva</button>
             </div>
+            <p id="edit-image-status" class="muted" role="status"></p>
           </div>
 
-          <div class="card stack">
-            <label class="field">Lähde
-              <input id="edit-source" type="text" autocomplete="off" autocapitalize="none" placeholder="Kirja, sivu tai linkki (https://…)" />
-            </label>
+          <label class="field">Nimi
+            <input id="edit-name" type="text" maxlength="200" autocomplete="off" placeholder="Esim. Karjalanpaisti" required />
+            <span class="field-error" data-error="title"></span>
+          </label>
+          <label class="field">Annokset
+            <input id="edit-servings" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="short" />
+            <span class="field-error" data-error="servings"></span>
+          </label>
+
+          <!-- VR-09, VR-10: one field per line (src/views/edit-ingredients.ts). -->
+          <div class="field" role="group" aria-labelledby="edit-ingredients-label" aria-describedby="edit-ingredients-hint">
+            <span id="edit-ingredients-label">Ainekset</span>
+            <div id="edit-ingredient-rows" class="ing-rows"></div>
+            <span id="edit-ingredients-hint" class="hint">Uusi rivi tulee itsestään. Rivin lopussa näkyy tunnistettu määrä, joka skaalautuu; rivi ilman määrää ei skaalaudu. Kaksoispisteeseen päättyvä rivi on väliotsikko. Usean rivin liittäminen jakaa ne riveiksi.</span>
           </div>
 
-          <p id="edit-error" class="card alert" role="alert" hidden></p>
-          <button id="edit-save" type="button">Tallenna</button>
+          <label class="field">Ohje
+            <textarea id="edit-instructions" rows="8" placeholder="Tyhjä rivi aloittaa uuden vaiheen."></textarea>
+          </label>
+
+          <div class="field">
+            <span>Tagit</span>
+            <div id="edit-tags" class="chips"></div>
+            <input id="edit-tag-input" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Kirjoita tagi ja paina rivinvaihtoa tai pilkkua" aria-label="Uusi tagi" />
+            <div id="edit-tag-suggestions" class="chips"></div>
+          </div>
+
+          <label class="field">Lähde
+            <input id="edit-source" type="text" autocomplete="off" autocapitalize="none" placeholder="Kirja, sivu tai linkki (https://…)" />
+          </label>
+
           <button id="edit-delete" type="button" class="danger">Poista resepti</button>
         </form>
       </section>

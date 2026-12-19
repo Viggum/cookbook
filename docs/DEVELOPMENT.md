@@ -211,6 +211,23 @@ Tee V5:n testit ennen kuin V6 julkaistaan. Julkaise sitten versio 0.6.0 ja ota s
 8. **Nopeus (EV-03):** kytke virransäästötila pois ja valitse Asetukset → **Mittaa haun nopeus**. Tulos alkaa "Alle rajan (100 ms)". Kirjaa luvut ja toista mittaus kerran.
 9. **Tumma tila ja yksi käsi (EV-06):** käy tummana läpi Koti, Reseptit, suodatinarkki, resepti, lomake, Asetukset ja poiston kysymys. Valkoista taustaa ei ole muualla kuin kuvan päällä olevissa pyöreissä painikkeissa, ja kaikki teksti erottuu. Lisää resepti +-painikkeella, avaa resepti ja palaa yhdellä kädellä.
 
+**V7:n hyväksymistesti (lomake):**
+
+Julkaise versio 0.7.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.7.0". Testiresepti on nimeltään `V7 testi`, ja se poistetaan lopuksi.
+
+1. **Rakenne (VR-08):** paina +. Ylimpänä on palkki, jossa ovat Peruuta, "Uusi resepti" ja vihreä **Tallenna**. Sen alla on katkoviivoitettu alue "Lisää kuva", ja sitten Nimi, Annokset (4), Ainekset (yksi tyhjä rivi, jossa lukee "esim. 2 dl maitoa"), Ohje, Tagit ja Lähde. Lomakkeen alareunassa ei ole Tallenna-painiketta.
+2. **Palkki pysyy näkyvissä:** vieritä lomakkeen loppuun: palkki pysyy ylhäällä, eikä sen takana näy tilapalkin kohdalla tekstiä sekaisin. Napauta sitten Ohje-kenttää, jolloin näppäimistö avautuu, ja vieritä ylös ja alas. **Kerro, näkyykö Tallenna koko ajan näppäimistön ollessa auki** (päätös 0010, tunnettu riski).
+3. **Rivit (VR-09, VR-10):** kirjoita nimeksi `V7 testi` ja ensimmäiselle riville `Taikina:`. Rivi lihavoituu, ja alle tulee itsestään uusi tyhjä rivi. Paina näppäimistön **seuraava**-painiketta (rivinvaihto): kursori siirtyy tyhjälle riville. Kirjoita `5 dl maitoa`, paina seuraava, kirjoita `1 1/2 dl sokeria`, paina seuraava ja kirjoita `suolaa`. iPhone ei saa muuttaa yksiköitä (`dl`) toisiksi sanoiksi. Rivien oikeassa reunassa on vihreä merkki `5 dl` ja `1½ dl`. Rivillä `suolaa` ei ole merkkiä. Jokainen rivi on yhden rivin korkuinen.
+4. **Rivin lisäys väliin ja yhdistäminen:** vie kursori rivin `5 dl maitoa` loppuun ja paina seuraava: väliin tulee tyhjä rivi. Kirjoita siihen `2 kananmunaa` (merkki `2`). Vie kursori rivin `2 kananmunaa` alkuun ja paina askelpalautinta: rivi yhdistyy ylempään (`5 dl maitoa2 kananmunaa`). Paina seuraava, jolloin ne erottuvat taas, ja korjaa tarvittaessa. Poista rivi `suolaa` sen oikean reunan ×-painikkeella.
+5. **Liittäminen:** kopioi Muistiinpanoista tai viestistä nämä kolme riviä: `Täyte:`, `2 dl kermaa` ja `300 g mustikoita`. Napauta tyhjää viimeistä riviä, pidä sormea ja valitse **Sijoita**. Tekstistä tulee kolme riviä merkkeineen (`2 dl`, `300 g`), ja niiden alle tulee uusi tyhjä rivi.
+6. **Luonnos (VR-16):** kirjoita Ohjeeseen `Sekoita.` ja sulje sovellus sovellusvalitsimesta pyyhkäisemällä. Avaa sovellus uudelleen. Kodissa on ilmoitus tallentamattomasta muokkauksesta. Avaa se: lomakkeessa on "Jatkat tallentamatonta muokkausta tältä laitteelta", ja kaikki rivit ja ohje ovat tallessa samassa järjestyksessä.
+7. **Kuva (VR-12):** napauta "Lisää kuva" ja ota kuva kameralla. Kuva näkyy alueen paikalla 4:3-muotoon rajattuna, ja sen alla ovat **Vaihda kuva** ja **Poista kuva** sekä kuvan koko.
+8. **Tallennus:** paina yläpalkin Tallenna. Resepti aukeaa: kuva, ryhmät Taikina ja Täyte, määrät omassa sarakkeessaan. Toinen puhelin näkee reseptin listan päivityksen jälkeen.
+9. **Muokkaus:** avaa resepti ja paina muokkauspainiketta. Otsikko on "Muokkaa", kuva on ylhäällä, ja rivit ovat samat kuin tallennettaessa. Paina Peruuta ilman muutoksia: palaat reseptiin ilman kysymystä. Muokkaa uudelleen, vaihda `5 dl maitoa` → `6 dl maitoa` ja tallenna: reseptissä lukee 6 dl.
+10. **Virhe:** ota lentokonetila käyttöön, muuta jotain ja paina Tallenna. Virheilmoitus näkyy yläpalkin alla, ja muutokset ovat tallessa. Ota lentokonetila pois ja tallenna uudelleen.
+11. **Tumma tila:** käy lomake läpi tummana: rivit, merkit ja kuva-alue erottuvat.
+12. Poista `V7 testi` lomakkeen alareunan **Poista resepti** -painikkeella.
+
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 
 ```sql

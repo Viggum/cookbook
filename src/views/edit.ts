@@ -5,7 +5,7 @@
  */
 import type { ImageApi } from '../backend/images.ts';
 import { BackendError, deleteRecipe, saveRecipe, type RecipeApi } from '../backend/recipes.ts';
-import { formatIngredientLine, parseIngredients } from '../core/ingredients.ts';
+import { rowsFromText, textFromRows } from '../core/ingredient-rows.ts';
 import { emptyForm, formFromRecipe, recipeInputFromForm, sameForm, uniqueTags, type Recipe, type RecipeForm } from '../core/recipe.ts';
 import { tagCounts } from '../core/search.ts';
 import { splitTagInput, tagSuggestions } from '../core/tags.ts';
@@ -16,6 +16,7 @@ import type { ImageStore, ImageUrls } from '../state/image-cache.ts';
 import type { Store } from '../state/store.ts';
 import { ask, byId, element } from './dom.ts';
 import { closeImage, forgetDraftImage, imageChange, imageChoice, startImage, wireImagePicker } from './edit-image.ts';
+import { ingredientRowsText, setIngredientRows, wireIngredientRows } from './edit-ingredients.ts';
 
 /** What the form needs besides the store. */
 export interface EditDeps {
@@ -32,7 +33,6 @@ export interface EditDeps {
 
 const nameInput = () => byId<HTMLInputElement>('edit-name');
 const servingsInput = () => byId<HTMLInputElement>('edit-servings');
-const ingredientsInput = () => byId<HTMLTextAreaElement>('edit-ingredients');
 const instructionsInput = () => byId<HTMLTextAreaElement>('edit-instructions');
 const tagInput = () => byId<HTMLInputElement>('edit-tag-input');
 const sourceInput = () => byId<HTMLInputElement>('edit-source');
@@ -54,7 +54,7 @@ function readForm(): RecipeForm {
   return {
     title: nameInput().value,
     servings: servingsInput().value,
-    ingredients: ingredientsInput().value,
+    ingredients: ingredientRowsText(),
     instructions: instructionsInput().value,
     tags: [...(session?.tags ?? [])],
     source: sourceInput().value,
@@ -65,30 +65,10 @@ function readForm(): RecipeForm {
 function writeForm(form: RecipeForm): void {
   nameInput().value = form.title;
   servingsInput().value = form.servings;
-  ingredientsInput().value = form.ingredients;
+  setIngredientRows(form.ingredients);
   instructionsInput().value = form.instructions;
   sourceInput().value = form.source;
   tagInput().value = '';
-}
-
-/** VR-09: how each line was read; only lines with an amount scale. */
-function renderPreview(): void {
-  const preview = byId('edit-preview');
-  preview.replaceChildren();
-  for (const line of parseIngredients(ingredientsInput().value)) {
-    if (line.heading) {
-      preview.append(element('li', line.group, 'preview-heading'));
-      continue;
-    }
-    const item = element('li');
-    if (line.amount === null) {
-      item.append(element('span', line.original), element('span', ' · ei määrää, ei skaalaudu', 'muted'));
-    } else {
-      const amountAndUnit = formatIngredientLine({ ...line, name: '' });
-      item.append(element('strong', amountAndUnit), document.createTextNode(line.name ? ` ${line.name}` : ''));
-    }
-    preview.append(item);
-  }
 }
 
 function renderTags(store: Store): void {
@@ -138,10 +118,9 @@ function forgetDraft(key: string): void {
   forgetDraftImage(key);
 }
 
-/** Every change: preview, tags and the draft on the device (VR-16). */
+/** Every change: tags and the draft on the device (VR-16). The ingredient rows show their own marks. */
 function changed(store: Store): void {
   if (!session) return;
-  renderPreview();
   renderTags(store);
   const form = readForm();
   if (sameForm(form, session.original)) {
@@ -157,10 +136,12 @@ function showErrors(errors: Partial<Record<string, string>>): void {
   }
 }
 
+/** The message sits under the top bar, where Tallenna is (VR-08): scrolled into view. */
 function showSaveError(message: string | null): void {
   const box = byId('edit-error');
   box.hidden = message === null;
   box.textContent = message ?? '';
+  if (message !== null) window.scrollTo(0, 0);
 }
 
 /** VR-16: keeps the typed form on the device after a failed save; true when it is there. */
@@ -177,7 +158,7 @@ function failureText(message: string, current: Session): string {
 /** Nothing in the form can change while a save or delete is on its way. */
 function setBusy(busy: boolean): void {
   for (const control of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
-    '#edit-form input, #edit-form textarea, #edit-form button, #edit-cancel, #edit-discard',
+    '#edit-form input, #edit-form textarea, #edit-form button, #edit-cancel, #edit-save, #edit-discard',
   )) {
     control.disabled = busy;
   }
@@ -279,6 +260,7 @@ function wire(deps: EditDeps, store: Store): void {
     changed(store);
   });
   wireImagePicker({ drafts: deps.draftImages, images: deps.fullImages }, () => changed(store));
+  wireIngredientRows(() => changed(store));
   // Only the save button saves: the keyboard's Go key in a field must not save a half-typed recipe.
   form.addEventListener('submit', (event) => event.preventDefault()); // never submitted anywhere (CSP form-action 'none')
   byId('edit-save').addEventListener('click', () => void save(deps, store));
@@ -304,7 +286,9 @@ function wire(deps: EditDeps, store: Store): void {
 }
 
 function start(key: string, recipe: Recipe | null, store: Store): void {
-  const original = recipe ? formFromRecipe(recipe) : emptyForm();
+  const stored = recipe ? formFromRecipe(recipe) : emptyForm();
+  // As the rows will give it back, so opening the form is not a change.
+  const original = { ...stored, ingredients: textFromRows(rowsFromText(stored.ingredients)) };
   const draft = loadDraft(localStorage, key);
   session = {
     key,
@@ -321,7 +305,6 @@ function start(key: string, recipe: Recipe | null, store: Store): void {
   byId('edit-notice-text').textContent = draft ? 'Jatkat tallentamatonta muokkausta tältä laitteelta.' : '';
   showErrors({});
   showSaveError(null);
-  renderPreview();
   renderTags(store);
   window.scrollTo(0, 0);
 }

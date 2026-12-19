@@ -15,6 +15,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0007](0007-backup-and-finishing.md) | Varmuuskopio, näytön päällä pito ja V5:n testaus | Ehdotettu |
 | [0008](0008-ui-and-navigation.md) | Ulkoasu- ja navigaatiouudistus (V6–V9) | Hyväksytty |
 | [0009](0009-v6-layout-and-navigation.md) | V6:n toteutustarkennukset: navigaatio, teema, suodatinarkki, reseptinäkymä | Hyväksytty |
+| [0010](0010-v7-form.md) | V7:n toteutustarkennukset: lomakkeen yläpalkki, ainesrivit ja kuva-alue | Ehdotettu |
 
 ## Pohja
 

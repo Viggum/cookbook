@@ -3,6 +3,10 @@
  * camera or the photo library (one file input; iOS offers both), see it
  * compressed, or remove the image. Nothing is uploaded here: saving uploads
  * it (EV-01). A newly chosen image is kept with the draft (VR-16).
+ *
+ * V7: the image area is at the top of the form. Without an image the picker
+ * is a large "Lisää kuva" area; with one, the picture shows cropped as in the
+ * recipe view and the same picker is the "Vaihda kuva" button under it.
  */
 import type { ImageChange } from '../backend/recipes.ts';
 import { formatKilobytes, type ImageFiles } from '../core/images.ts';
@@ -53,12 +57,14 @@ function render(): void {
   if (!current) return;
   const preview = byId<HTMLImageElement>('edit-image-preview');
   const status = byId('edit-image-status');
+  const pick = byId('edit-image-pick');
   const pickText = byId('edit-image-pick-text');
   const remove = byId<HTMLButtonElement>('edit-image-remove');
 
   const showsNew = current.choice === 'new' && current.pending !== null;
   const showsStored = current.choice === 'keep' && current.stored !== null;
   pickText.textContent = showsNew || showsStored ? 'Vaihda kuva' : 'Lisää kuva';
+  pick.className = showsNew || showsStored ? 'button secondary' : 'image-drop';
   remove.hidden = !(showsNew || showsStored);
   byId<HTMLButtonElement>('edit-save').disabled = current.working;
 
@@ -88,8 +94,7 @@ function render(): void {
   else if (current.note) status.textContent = current.note;
   else if (showsNew) status.textContent = sizeText(current.pending!);
   else if (current.choice === 'remove') status.textContent = 'Kuva poistetaan, kun tallennat reseptin.';
-  else if (!showsStored) status.textContent = 'Ei kuvaa.';
-  else status.textContent = '';
+  else status.textContent = ''; // no image: the "Lisää kuva" area says it
 }
 
 async function choose(file: File): Promise<void> {
