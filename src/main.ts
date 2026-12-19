@@ -16,8 +16,9 @@ import { createImageStore, createImageUrls, IMAGE_CACHE, openNamedCache } from '
 import { createStore } from './state/store.ts';
 import { byId, closeQuestion } from './views/dom.ts';
 import { closeEditor, openEditor, type EditDeps } from './views/edit.ts';
-import { renderList, setupPullToRefresh, showRefreshing } from './views/list.ts';
+import { renderList, resetListFilter, setupListFilter, setupPullToRefresh, showRefreshing } from './views/list.ts';
 import { renderRecipe } from './views/recipe-view.ts';
+import { setupSearchBenchmark } from './views/search-benchmark.ts';
 
 const views = {
   loading: byId('loading'),
@@ -166,6 +167,7 @@ function startApp(backend: SupabaseClient): void {
       store.clear();
       thumbs.clear();
       fullImages.clear();
+      resetListFilter();
     }
     else if (!wasSignedIn && event !== 'INITIAL_SESSION') refresh();
     // Never await Supabase calls inside this callback (supabase-js would deadlock); render is synchronous.
@@ -179,6 +181,8 @@ function startApp(backend: SupabaseClient): void {
     if (document.visibilityState === 'visible' && signedInEmail !== null) refresh();
   });
   setupPullToRefresh(() => signedInEmail !== null && current === 'list', refresh);
+  setupListFilter();
+  setupSearchBenchmark();
 
   const restore = (): void => {
     show('loading');

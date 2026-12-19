@@ -128,6 +128,31 @@ Testaus tehdään aina julkaistusta versiosta kotinäytöltä avattuna. Kotinäy
 6. **Tallennusvirhe (EV-01):** valitse kuva, laita lentokonetila päälle ja tallenna. Sovellus näyttää virheen, eikä reseptiä ilmoiteta tallennetuksi. Kun tallennat uudelleen yhteyden palattua, resepti ja kuva tallentuvat.
 7. **Välimuisti (EV-05):** avaa kuvallinen resepti, jotta kuva latautuu. Sulje sovellus kokonaan ja avaa se uudelleen verkon ollessa päällä, jolloin lista latautuu. Laita sitten lentokonetila päälle ja avaa sama resepti: kuva näkyy, vaikka verkkoa ei ole, joten se tuli laitteen välimuistista. Resepti, jonka kuvaa ei ole avattu, näyttää lentokonetilassa "Kuvaa ei voitu ladata".
 
+**V4:n hyväksymistesti (haku ja suodatus):**
+
+Valmistelu: lisää tässä järjestyksessä kolme testireseptiä ilman kuvaa. Kaikilla on tagi `testi`, joten testi ei riipu omista resepteistä. Poista testireseptit lopuksi.
+
+| Nimi | Tagit | Ainekset | Ohje | Lähde |
+| --- | --- | --- | --- | --- |
+| Uuniperunat | testi, arki, kasvis | 1 kg perunoita / 2 rkl öljyä / suolaa | Pese perunat ja paista uunissa 225 asteessa 40 minuuttia. | Äidin vihko |
+| Kana-pasta | testi, arki, kana | 400 g kanaa / 300 g pastaa / 2 dl kermaa | Keitä pasta. Paista kana ja lisää kerma. (tyhjä rivi) Tarjoa keitettyjen perunoiden kanssa. | – |
+| Äidin pähkinäkakku | testi, juhla, leivonta | 2 dl hasselpähkinöitä / 3 kananmunaa / 2 dl sokeria | Vaahdota munat ja sokeri. Paista 175 asteessa. | – |
+
+Kohdat 2–9 aloitetaan niin, että vain tagi `testi` on valittuna (Tagit → testi) ja järjestys on Uusimmat, ellei toisin sanota.
+
+1. **Tagivalikko (HS-08):** Tyhjennä ensin, jos jotain on valittuna, ja avaa Tagit. Tagit ovat käyttömäärän mukaisessa järjestyksessä, eniten käytetty ensin. Jokaisen perässä on niiden reseptien määrä, jotka käyttävät tagia, esimerkiksi `testi 3`. Valitse `testi`: lista näyttää 3 reseptiä ("3 osumaa"), ja `testi` siirtyy valikosta listan yläpuolelle. Muiden tagien luvut pysyvät ennallaan.
+2. **Kirjoitettaessa (HS-07):** kirjoita `peru` kirjain kerrallaan. Lista ja määrä päivittyvät joka kirjaimella. Kun `p` on kirjoitettu, näkyvät kaikki 3. Kun `pe` on kirjoitettu, näkyvät Uuniperunat ja Kana-pasta.
+3. **Sanan sisältä ja järjestys (HS-03, HS-04):** `peru` näyttää ensin Uuniperunat (nimiosuma) ja sitten Kana-pastan (ohjeosuma), myös kun järjestykseksi vaihdetaan A–Ö.
+4. **Kentät (HS-01):** `vihko` löytää Uuniperunat (lähde) ja `leivonta` Äidin pähkinäkakun (tagi).
+5. **Kirjaimet ja välimerkit (HS-02):** `PÄHK` löytää Äidin pähkinäkakun, mutta `pahk` näyttää "Ei osumia". Hakusanat `kanapasta` ja `kana -  pasta` löytävät Kana-pastan. `aidin` näyttää "Ei osumia", ja `äidin` näyttää Äidin pähkinäkakun ja sitten Uuniperunat.
+6. **Useita sanoja (HS-03):** `kana peru` löytää vain Kana-pastan, ja `pasta kakku` näyttää "Ei osumia".
+7. **Useita tageja (HS-05):** valitse `arki`. Listan yläpuolella on `testi ×` ja `arki ×`, ja näkyvissä ovat Kana-pasta ja Uuniperunat ("2 osumaa"). Valitse lisäksi `juhla`: lista näyttää "Ei osumia". Poista `juhla ×` ja `testi ×`: `arki ×` jää valituksi.
+8. **Haku ja tagit yhdessä (HS-06):** valitse `testi` ja `kasvis` ja kirjoita `peru`: vain Uuniperunat.
+9. **Järjestys (VR-03, HS-04):** ilman hakusanaa Uusimmat näyttää järjestyksen Äidin pähkinäkakku, Kana-pasta, Uuniperunat, ja A–Ö järjestyksen Kana-pasta, Uuniperunat, Äidin pähkinäkakku (Ä viimeisenä). Haku `paista` (osuma ohjeessa jokaisessa) noudattaa valittua järjestystä.
+10. **Tyhjennä (HS-07):** kun hakusana ja tagit ovat valittuina, Tyhjennä tyhjentää hakukentän, poistaa valitut tagit ja näyttää koko listan ("N reseptiä"). Valittu järjestys säilyy.
+11. **Säilyminen (HS-09):** kirjoita `peru`, valitse `testi` ja jätä Tagit-osio auki. Avaa resepti ja palaa takaisin (‹ Reseptit): hakusana, tagi, tulokset ja avoin Tagit-osio ovat ennallaan. Tyhjennä sitten, vieritä koko listaa alaspäin, avaa resepti ja palaa: vierityskohta on ennallaan. Päätöksen 0006 mukaan sovelluksen sulkeminen kokonaan nollaa haun, ja lista avautuu kokonaisena järjestyksessä Uusimmat.
+12. **Nopeus (EV-03):** kytke virransäästötila pois (Asetukset → Akku) ja avaa sovelluksen Asetukset → Mittaa haun nopeus. Testilista peittää näytön muutaman sekunnin ajan. Tulos alkaa "Alle rajan (100 ms)". Kirjaa luvut ja toista mittaus kerran.
+
 ## Varmuuskopio
 
 Vienti ja palautus (VR-18) toteutetaan vaiheessa V5; ohje lisätään tähän silloin.

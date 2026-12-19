@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, isFiltering, removeTag, tagMenu, type ListFilter } from './list-filter.ts';
+import { searchRecipes, type SearchableRecipe } from './search.ts';
+
+function recipe(id: string, tags: string[], title = id): SearchableRecipe {
+  return { id, title, tags, ingredients: [], instructions: '', source: null, createdAt: '2026-01-01T00:00:00Z' };
+}
+
+describe('filter state', () => {
+  it('starts newest first with nothing selected (VR-03)', () => {
+    expect(EMPTY_FILTER).toEqual({ query: '', tags: [], order: 'newest' });
+    expect(isFiltering(EMPTY_FILTER)).toBe(false);
+  });
+
+  it('counts text or tags as filtering, but not the order or spaces only', () => {
+    expect(isFiltering({ ...EMPTY_FILTER, query: 'kana' })).toBe(true);
+    expect(isFiltering({ ...EMPTY_FILTER, query: '   ' })).toBe(false);
+    expect(isFiltering({ ...EMPTY_FILTER, tags: ['kana'] })).toBe(true);
+    expect(isFiltering({ ...EMPTY_FILTER, order: 'alphabetical' })).toBe(false);
+  });
+
+  it('adds a tag once, in its stored form (HS-05)', () => {
+    let filter = addTag(EMPTY_FILTER, ' Kana ');
+    filter = addTag(filter, 'pasta');
+    filter = addTag(filter, 'KANA');
+    expect(filter.tags).toEqual(['kana', 'pasta']);
+    expect(addTag(EMPTY_FILTER, '  ').tags).toEqual([]);
+  });
+
+  it('removes one tag and keeps the others (HS-05)', () => {
+    const filter: ListFilter = { ...EMPTY_FILTER, tags: ['kana', 'pasta', 'arki'] };
+    expect(removeTag(filter, 'pasta').tags).toEqual(['kana', 'arki']);
+  });
+
+  it('Tyhjennä clears text and tags but keeps the order (HS-07)', () => {
+    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'alphabetical' };
+    expect(clearFilter(filter)).toEqual({ query: '', tags: [], order: 'alphabetical' });
+  });
+
+  it('never changes the filter it was given', () => {
+    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'newest' };
+    const copy = structuredClone(filter);
+    addTag(filter, 'pasta');
+    removeTag(filter, 'arki');
+    clearFilter(filter);
+    expect(filter).toEqual(copy);
+  });
+});
+
+describe('tag menu (HS-08, decision 0006)', () => {
+  const recipes = [
+    recipe('a', ['kana', 'arki']),
+    recipe('b', ['kana', 'juhla']),
+    recipe('c', ['kasvis', 'arki']),
+    recipe('d', ['kana', 'arki', 'pasta']),
+  ];
+
+  it('counts all recipes, most used first, ties alphabetically', () => {
+    expect(tagMenu(recipes, [])).toEqual([
+      { tag: 'arki', count: 3 },
+      { tag: 'kana', count: 3 },
+      { tag: 'juhla', count: 1 },
+      { tag: 'kasvis', count: 1 },
+      { tag: 'pasta', count: 1 },
+    ]);
+  });
+
+  it('leaves out the selected tags and keeps the counts of the others', () => {
+    expect(tagMenu(recipes, ['KANA', 'pasta'])).toEqual([
+      { tag: 'arki', count: 3 },
+      { tag: 'juhla', count: 1 },
+      { tag: 'kasvis', count: 1 },
+    ]);
+  });
+});
+
+describe('count text (HS-07)', () => {
+  it('shows recipes without a filter and hits with one', () => {
+    expect(countText(1, false)).toBe('1 resepti');
+    expect(countText(45, false)).toBe('45 reseptiä');
+    expect(countText(0, true)).toBe('Ei osumia');
+    expect(countText(1, true)).toBe('1 osuma');
+    expect(countText(12, true)).toBe('12 osumaa');
+  });
+});
+
+describe('index cache (EV-03)', () => {
+  it('builds the index once per map and again when the map changes', () => {
+    const indexFor = createIndexCache<SearchableRecipe>();
+    const first = new Map([['a', recipe('a', [], 'Kanakeitto')]]);
+    const index = indexFor(first);
+    expect(indexFor(first)).toBe(index);
+
+    const second = new Map(first).set('b', recipe('b', [], 'Kanapasta'));
+    const next = indexFor(second);
+    expect(next).not.toBe(index);
+    expect(searchRecipes(next, { ...EMPTY_FILTER, query: 'kana', order: 'alphabetical' }).map((r) => r.id)).toEqual(['a', 'b']);
+  });
+});

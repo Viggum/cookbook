@@ -11,6 +11,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0003](0003-parsing-scaling-search-details.md) | Jäsennyksen, skaalauksen ja haun tarkennukset | Hyväksytty |
 | [0004](0004-editing-drafts-conflicts.md) | Muokkaus, luonnokset ja ristiriidat | Hyväksytty |
 | [0005](0005-images.md) | Kuvat: tallennus, välimuisti ja luonnos | Hyväksytty |
+| [0006](0006-search-ui.md) | Haun ja suodatuksen käyttöliittymä | Ehdotettu |
 
 ## Pohja
 

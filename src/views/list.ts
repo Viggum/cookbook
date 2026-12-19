@@ -1,9 +1,12 @@
 /**
- * The recipe list (VR-03, VR-04): newest first, thumbnail, name and tags.
- * Thumbnails load only when their card comes near the screen (EV-05).
- * Search, tag filter and the order choice come in V4.
+ * The recipe list (VR-03, VR-04): thumbnail, name and tags, with search, tag
+ * filter and the order choice (A6). Thumbnails load only when their card comes
+ * near the screen (EV-05). The search state stays in memory while the app
+ * runs, so it is there when the user comes back from a recipe (HS-09).
  */
-import { buildSearchIndex, searchRecipes } from '../core/search.ts';
+import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, isFiltering, removeTag, tagMenu, type ListFilter } from '../core/list-filter.ts';
+import type { Recipe } from '../core/recipe.ts';
+import { searchRecipes, type SortOrder } from '../core/search.ts';
 import type { Draft } from '../state/drafts.ts';
 import { NEW_RECIPE } from '../state/drafts.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
@@ -65,7 +68,6 @@ function notice(text: string, buttonText: string, onClick: () => void, alert = f
 
 export function renderList(state: StoreState, drafts: readonly Draft[], actions: ListActions): void {
   const notices = byId('list-notices');
-  const list = byId<HTMLUListElement>('recipe-list');
   notices.replaceChildren();
 
   // VR-16: an edit that was not saved, e.g. because iOS closed the app.
@@ -77,36 +79,125 @@ export function renderList(state: StoreState, drafts: readonly Draft[], actions:
 
   // VR-19: an error is shown as an error, never as an empty list.
   if (state.error !== null) {
-    const shown = state.status === 'ready' ? `${state.error} Lista voi olla vanhentunut.` : state.error;
-    notices.append(notice(shown, 'Yritä uudelleen', actions.refresh, true));
+    const message = state.status === 'ready' ? `${state.error} Lista voi olla vanhentunut.` : state.error;
+    notices.append(notice(message, 'Yritä uudelleen', actions.refresh, true));
   }
 
+  shown = { state, thumbs: actions.thumbs };
+  renderResults();
+}
+
+/** One card of the list: thumbnail, name and tags; the whole card opens the recipe. */
+export function recipeCard(recipe: Recipe, thumbs: ImageUrls): HTMLLIElement {
+  const link = element('a', '', 'recipe-card');
+  link.href = hashes.recipe(recipe.id);
+  const text = element('span', '', 'recipe-card-text');
+  text.append(element('span', recipe.title, 'recipe-card-title'));
+  if (recipe.tags.length > 0) {
+    const tags = element('span', '', 'chips small');
+    for (const tag of recipe.tags) tags.append(element('span', tag, 'chip'));
+    text.append(tags);
+  }
+  link.append(recipe.image ? thumbnail(recipe.image.thumbPath, thumbs) : element('span', '', 'thumb empty'), text);
+  const item = element('li');
+  item.append(link);
+  return item;
+}
+
+/* --- Search and tag filter (A6) --- */
+
+let filter: ListFilter = EMPTY_FILTER;
+/** What renderList drew last: typing redraws only the results from it. */
+let shown: { state: StoreState; thumbs: ImageUrls } | null = null;
+const indexFor = createIndexCache<Recipe>();
+const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
+
+function update(next: ListFilter): void {
+  filter = next;
+  renderResults();
+}
+
+/** Connects the search field and buttons once; HS-07: the list follows every keystroke. */
+export function setupListFilter(): void {
+  const search = byId<HTMLInputElement>('list-search');
+  search.addEventListener('input', () => update({ ...filter, query: search.value }));
+  // The search key closes the keyboard; the results are already there.
+  search.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    search.blur();
+  });
+  byId('list-clear').addEventListener('click', () => update(clearFilter(filter)));
+  for (const order of ORDERS) byId(`list-order-${order}`).addEventListener('click', () => update({ ...filter, order }));
+}
+
+/** After signing out the next user starts from the whole list, newest first. */
+export function resetListFilter(): void {
+  filter = EMPTY_FILTER;
+  shown = null;
+  byId<HTMLDetailsElement>('list-tag-box').open = false;
+  byId<HTMLInputElement>('list-search').value = '';
+  renderResults(); // the previous user's cards leave the page
+}
+
+function tagButton(text: string, className: string, label: string, onClick: () => void): HTMLButtonElement {
+  const button = element('button', text, `chip ${className}`);
+  button.type = 'button';
+  button.setAttribute('aria-label', label);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function renderTools(all: readonly Recipe[], results: readonly Recipe[]): void {
+  const search = byId<HTMLInputElement>('list-search');
+  if (search.value !== filter.query) search.value = filter.query; // Tyhjennä
+  const filtering = isFiltering(filter);
+  byId('list-clear').hidden = filter.query === '' && filter.tags.length === 0; // also clears a field of spaces
+  byId('list-count').textContent = countText(results.length, filtering);
+  for (const order of ORDERS) byId(`list-order-${order}`).setAttribute('aria-pressed', String(filter.order === order));
+
+  // HS-05: the selected tags above the list, each removable on its own.
+  byId('list-selected-tags').replaceChildren(
+    ...filter.tags.map((tag) => tagButton(`${tag} ×`, 'removable', `Poista tagisuodatin ${tag}`, () => update(removeTag(filter, tag)))),
+  );
+
+  // HS-08: every tag by its use in all recipes, with the counts (decision 0006).
+  const menu = tagMenu(all, filter.tags);
+  byId('list-tag-box').hidden = menu.length === 0;
+  byId('list-tag-menu').replaceChildren(
+    ...menu.map(({ tag, count }) => {
+      const button = tagButton(tag, 'suggestion', `${tag}, ${countText(count, false)}`, () => update(addTag(filter, tag)));
+      button.append(element('span', String(count), 'chip-count'));
+      return button;
+    }),
+  );
+}
+
+function renderResults(): void {
+  const list = byId<HTMLUListElement>('recipe-list');
+  const tools = byId('list-tools');
   observer?.disconnect(); // the old cards are about to go
-  list.replaceChildren();
-  if (state.status === 'loading') {
-    if (state.error === null) list.append(element('li', 'Ladataan reseptejä…', 'muted'));
+  if (shown === null) {
+    tools.hidden = true;
+    return void list.replaceChildren();
+  }
+  const { state, thumbs } = shown;
+
+  if (state.status === 'loading' || state.recipes.size === 0) {
+    tools.hidden = true;
+    if (state.status === 'ready') list.replaceChildren(element('li', 'Ei vielä reseptejä. Lisää ensimmäinen yllä olevalla painikkeella.', 'muted empty'));
+    else list.replaceChildren(...(state.error === null ? [element('li', 'Ladataan reseptejä…', 'muted')] : []));
     return;
   }
-  const recipes = searchRecipes(buildSearchIndex([...state.recipes.values()]), { query: '', tags: [], order: 'newest' });
-  if (recipes.length === 0) {
-    list.append(element('li', 'Ei vielä reseptejä. Lisää ensimmäinen yllä olevalla painikkeella.', 'muted empty'));
+
+  tools.hidden = false;
+  const results = searchRecipes(indexFor(state.recipes), filter);
+  renderTools([...state.recipes.values()], results);
+  if (results.length === 0) {
+    list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista tageja.', 'muted empty'));
     return;
   }
-  for (const recipe of recipes) {
-    const link = element('a', '', 'recipe-card');
-    link.href = hashes.recipe(recipe.id);
-    const text = element('span', '', 'recipe-card-text');
-    text.append(element('span', recipe.title, 'recipe-card-title'));
-    if (recipe.tags.length > 0) {
-      const tags = element('span', '', 'chips small');
-      for (const tag of recipe.tags) tags.append(element('span', tag, 'chip'));
-      text.append(tags);
-    }
-    link.append(recipe.image ? thumbnail(recipe.image.thumbPath, actions.thumbs) : element('span', '', 'thumb empty'), text);
-    const item = element('li');
-    item.append(link);
-    list.append(item);
-  }
+  list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs)));
 }
 
 const PULL_DISTANCE = 70; // px; iOS standalone apps have no pull-to-refresh of their own

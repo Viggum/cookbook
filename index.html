@@ -56,6 +56,25 @@
         <p id="pull-indicator" class="pull-indicator muted" aria-hidden="true"></p>
         <div id="list-notices" class="stack"></div>
         <a class="button primary-action" href="#/uusi">+ Lisää resepti</a>
+        <!-- Search and tag filter (A6, HS-01–HS-09). Filled by src/views/list.ts. -->
+        <div id="list-tools" class="stack" hidden>
+          <div class="search-row">
+            <input id="list-search" class="search-input" type="search" placeholder="Hae reseptejä" aria-label="Hae reseptejä" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+            <button id="list-clear" type="button" class="secondary" hidden>Tyhjennä</button>
+          </div>
+          <details id="list-tag-box" class="tag-box">
+            <summary>Tagit</summary>
+            <div id="list-tag-menu" class="chips"></div>
+          </details>
+          <div id="list-selected-tags" class="chips" role="group" aria-label="Valitut tagit"></div>
+          <div class="count-row">
+            <p id="list-count" class="muted" role="status"></p>
+            <div class="segmented" role="group" aria-label="Järjestys">
+              <button id="list-order-newest" type="button" aria-pressed="true">Uusimmat</button>
+              <button id="list-order-alphabetical" type="button" aria-pressed="false">A–Ö</button>
+            </div>
+          </div>
+        </div>
         <ul id="recipe-list" class="recipe-list"></ul>
       </section>
 
@@ -156,6 +175,14 @@
           <button id="check-update" type="button" class="secondary" hidden>Tarkista päivitys</button>
           <button id="reinstall" type="button" class="secondary" hidden>Asenna uusin versio uudelleen</button>
           <p class="muted">Uudelleenasennus lataa sovelluksen uudelleen verkosta. Kirjautuminen ja tallentamattomat muokkaukset säilyvät.</p>
+        </div>
+        <!-- EV-03 measured on the phone itself (decision 0006). -->
+        <h2>Haun nopeus</h2>
+        <div class="card stack">
+          <p class="muted">Mittaa haun ja listan päivityksen 500 keksityllä testireseptillä (raja 100 ms). Testilista peittää näytön muutaman sekunnin ajan. Testireseptit ovat vain muistissa eikä mitään tallenneta. Mittaa virransäästötila pois päältä.</p>
+          <button id="benchmark" type="button" class="secondary">Mittaa haun nopeus</button>
+          <p id="benchmark-result" role="status"></p>
+          <ul id="benchmark-list" class="recipe-list benchmark-list" aria-hidden="true"></ul>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V3)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V4)
 
 ## Yhteenveto
 
@@ -8,8 +8,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V3)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V3 hyväksytty, sovellus käytössä (0.3.0) |
-| **Seuraava vaihe** | **V4 Haku ja suodatus** |
+| Ohjelmointi | 🔄 V0–V3 hyväksytty, sovellus käytössä (0.3.0); V4 toteutettu (0.4.0), odottaa iPhone-testiä |
+| **Seuraava vaihe** | **V4:n iPhone-testi ja hyväksyntä** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -23,7 +23,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V1 | Ydinlogiikka | ✅ | 19.12.2026 |
 | V2 | Reseptit ilman kuvia (käyttöönotto) | ✅ | 19.12.2026 |
 | V3 | Kuvat | ✅ | 19.12.2026 |
-| V4 | Haku ja suodatus | ⏳ | – |
+| V4 | Haku ja suodatus | 🟡 | – |
 | V5 | Viimeistely | ⏳ | – |
 
 ## Vaiheiden tarkistuslistat
@@ -102,9 +102,13 @@ Hyväksyminen:
 
 ### V4 Haku ja suodatus
 
-- [ ] Hakukenttä, tagivalikko, järjestyksen valinta, hakutilan säilytys (HS-01–HS-09)
-- [ ] **Hyväksymiskriteeri (i):** HS-01–HS-09 testattu iPhonella
-- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [x] Hakutila ja sen puhtaat apufunktiot (`src/core/list-filter.ts`): tagin lisäys ja poisto, Tyhjennä säilyttää järjestyksen, tagivalikko kaikista resepteistä ilman valittuja tageja, osumamäärän teksti, hakuindeksi rakennetaan vain reseptien muuttuessa (**T**)
+- [x] Listanäkymä (`src/views/list.ts`, `index.html`): hakukenttä, Tyhjennä, Tagit-valikko määrineen, valitut tagit poistettavina, osumien määrä, järjestys Uusimmat / A–Ö (VR-03, HS-01–HS-08); hakutila muistissa reseptiin siirryttäessä ja nollaus uloskirjautuessa (HS-09). Toteutettu, ei ajettu selaimessa (ei selaintyökalua)
+- [x] EV-03:n mittaus sovelluksessa (Asetukset → Haun nopeus, 500 keksittyä reseptiä pikkukuvineen muistissa, `src/core/sample-recipes.ts`, `src/views/search-benchmark.ts`). Tietokoneella haku ja tagivalikko 500 reseptillä hitaimmillaan 1,5 ms, indeksi 17 ms (**T**, vain laskenta); iPhonen tulos puuttuu
+- [x] **T:** typecheck, 298/298 testiä ja build 19.12.2026. Testien kyky kaatua varmistettu 7 tilapäisellä rikkomisella (valitut tagit valikossa, Tyhjennä nollaa järjestyksen, indeksi joka kerta uudelleen, tagin kaksoisvalinta, tyhjä tagi, pelkät välilyönnit hakuna, monikko). V4-testiohjeen odotetut tulokset tarkistettu puhtailla funktioilla
+- [x] Päätös 0006 (haun käyttöliittymä) kirjattu, odottaa hyväksyntää; `docs/DEVELOPMENT.md`: V4:n hyväksymistesti (12 kohtaa testiresepteineen)
+- [ ] **Hyväksymiskriteeri (i):** HS-01–HS-09 testattu iPhonella (`docs/DEVELOPMENT.md`, "V4:n hyväksymistesti") ja EV-03 mitattu
+- [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty. Mittaus kulkee nyt pikkukuvien koodipolun kautta (keksityillä resepteillä kuvapolut ja yksi puhelimessa piirretty JPEG), ja testilista peittää näytön kuten oikea lista. Virransäästötila pois mittauksesta. Tyhjennä näkyy myös pelkille välilyönneille, ja uloskirjautuminen tyhjentää listan. Testiohjeen vierityskohta testataan ilman suodatusta. HS-08:n tulkinnaksi käyttäjä valitsi 19.12.2026 määrät kaikista resepteistä (päätös 0006, kohta 1)
 - [ ] Käyttäjän hyväksyntä
 
 ### V5 Viimeistely
@@ -131,14 +135,15 @@ Hyväksyminen:
 | 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
 | 19.12.2026 | Luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 |
 | 19.12.2026 | Kuvat: reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
+| 19.12.2026 | Haku: tagivalikon määrät kaikista resepteistä (käyttäjän valinta), hakutila muistissa (ei laitteelle), Tyhjennä säilyttää järjestyksen, EV-03 mitataan sovelluksessa keksityillä resepteillä (ehdotettu) | decisions/0006 |
 
 ## Seuraava askel (V4)
 
-Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` (A6, HS-01–HS-09, VR-03, EV-03) ja `docs/IMPLEMENTATION_PLAN.md` B4–B5.
+Uusi istunto: lue `CLAUDE.md`, tämä tiedosto ja päätös 0006.
 
-Ensimmäinen toimenpide: hakukenttä ja tagivalikko listanäkymään (`src/views/list.ts`) valmiiden puhtaiden funktioiden päälle (`src/core/search.ts`: `buildSearchIndex`, `searchRecipes`, `tagCounts`). Lista käyttää nyt kiinteää hakua `{ query: '', tags: [], order: 'newest' }`.
+V4 on toteutettu (0.4.0), katselmoitu ja pushattu 19.12.2026 (julkaisu GitHub Actionsilla). Seuraavaksi iPhone-testi (`docs/DEVELOPMENT.md`, "V4:n hyväksymistesti", 12 kohtaa ja EV-03:n mittaus) sekä päätöksen 0006 hyväksyntä.
 
-V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-image.ts`, Storage `src/backend/images.ts`, tallennusketju `saveRecipe`/`deleteRecipe` (`src/backend/recipes.ts`), välimuisti `src/state/image-cache.ts`, luonnoksen kuva `src/state/draft-images.ts`, lomakkeen kuvaosio `src/views/edit-image.ts`. Lista piirretään joka muutoksella kokonaan uudelleen, ja pikkukuvat ladataan `IntersectionObserver`illa (`thumbnail()`): hakutuloksen vaihtuessa sama polku riittää.
+V4:n rakenne: hakutila ja apufunktiot `src/core/list-filter.ts`, listan haku ja tagit `src/views/list.ts` (`setupListFilter`, `renderResults`, `recipeCard`), EV-03:n mittaus `src/views/search-benchmark.ts` ja keksityt reseptit `src/core/sample-recipes.ts`.
 
 ## Avoimet kysymykset
 
@@ -162,3 +167,4 @@ V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-im
 | 19.12.2026 | V1: jäsennys, skaalaus ja haku testeineen; päätös 0003; katselmoitu; V1 hyväksytty |
 | 19.12.2026 | V2: lista, reseptinäkymä, lisäys ja muokkaus, luonnokset, ristiriitatarkistus, asetusnäkymä ja manuaalinen päivitys; päätös 0004; katselmoitu; iPhone-testi läpi; V2 hyväksytty ja käytössä (0.2.0) |
 | 19.12.2026 | V3: kuvat (pakkaus, tallennusjärjestys, vaihto ja poisto, välimuisti, luonnoksen kuva); päätös 0005; katselmoitu; iPhone-testi läpi; V3 hyväksytty ja käytössä (0.3.0) |
+| 19.12.2026 | V4: hakukenttä, tagivalikko, järjestys, hakutilan säilytys, EV-03:n mittaus sovelluksessa; päätös 0006 (ehdotettu); versio 0.4.0 |
