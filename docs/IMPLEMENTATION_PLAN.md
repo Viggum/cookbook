@@ -126,17 +126,45 @@ insert into public.members (user_id, display_name) values
 - Ristiriitatarkistus (VR-15) tehdään ehdollisella päivityksellä: `update … where id = :id and updated_at = :ladattu`. Jos yksikään rivi ei muutu, toinen käyttäjä on ehtinyt tallentaa ensin.
 - `members`-tauluun lisätään rivejä vain SQL-editorissa; sovelluksella ei ole siihen kirjoitusoikeutta.
 
+**Uudistuksen lisäykset (V8 ja V9, päätös 0008).** Luonnos, jonka Claude Code viimeistelee vaiheessaan:
+
+```sql
+-- supabase/migrations/004_time_and_category.sql (V8)
+alter table public.recipes
+  add column total_minutes int check (total_minutes between 1 and 1440),
+  add column category text check (category in ('aamupala', 'keitot', 'paaruoat',
+    'salaatit', 'lisukkeet', 'leivonta', 'jalkiruoat', 'juomat'));
+
+-- supabase/migrations/005_favorites.sql (V9)
+create table public.favorites (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  recipe_id uuid not null references public.recipes(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, recipe_id)
+);
+alter table public.favorites enable row level security;
+create policy favorites_own on public.favorites
+  for all to authenticated
+  using (public.is_member() and user_id = auth.uid())
+  with check (public.is_member() and user_id = auth.uid());
+```
+
+- Ajan yläraja 1440 min (vuorokausi) ja kategorioiden tekniset tunnisteet ovat luonnoksen ehdotuksia, jotka vahvistetaan vaiheessa V8. Näytettävät nimet (VR-23) ovat sovelluksen JSON-luettelossa.
+- Suosikit ovat ainoa taulu, jossa rivit rajataan käyttäjään eikä vain jäsenyyteen. `tools/access-check.sh` laajennetaan V9:ssä tarkistamaan, ettei toisen jäsenen suosikkeja näy.
+
 ## B4 Näkymät
 
-Sovelluksessa on viisi näkymää, ja etusivu on reseptilista. Muokkaus ja lisäys käyttävät samaa lomaketta.
+V5:een asti sovelluksessa oli viisi näkymää, ja etusivu oli reseptilista. Uudistuksessa (V6–V9, [UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008) näkymät ovat alla olevat, ja niiden välillä liikutaan alavalikolla. Muokkaus ja lisäys käyttävät samaa lomaketta. Malli: [design/mockup/index.html](../design/mockup/index.html).
 
 | Näkymä | Sisältö | Vaatimukset |
 | --- | --- | --- |
 | Kirjautuminen | Sähköposti, salasana, Kirjaudu | VR-01, VR-02 |
-| Reseptilista | Hakukenttä, valitut tagit, tagivalikko, järjestys, osumien määrä, reseptikortit (pikkukuva, nimi, tagit), Lisää resepti -painike | VR-03, VR-04, A6 |
-| Resepti | Kuva, nimi, annosvalitsin, ainesosat ryhmittäin, numeroidut vaiheet, tagit, lähde, muokkaustiedot, Muokkaa-painike | VR-05–VR-07 |
-| Muokkaus ja lisäys | Nimi, annokset, ainesosat tekstikenttänä ja jäsennetty esikatselu, ohje, tagit ehdotuksineen, kuva, lähde, Tallenna, Poista | VR-08–VR-17 |
-| Asetukset | Kirjautunut käyttäjä, uloskirjautuminen, varmuuskopion vienti ja palautus, sovelluksen versio | VR-02, VR-18 |
+| Koti | Hakukenttä, omat suosikit, viimeksi katsotut, uusimmat | VR-20, VR-21 |
+| Reseptit | Hakukenttä ja suodatinpainike, kategoriat, valitut tagit, osumien määrä, ruudukko/lista, kortit; suodatinarkissa järjestys ja tagit määrineen | VR-03, VR-04, A6 |
+| Suosikit | Omat suosikit ruudukkona | VR-24 |
+| Resepti | Kuva, nimi, kategoria, tagit, valmistusaika, annosvalitsin, ainesosat ryhmittäin, numeroidut vaiheet, lähde, muokkaustiedot, suosikki- ja Muokkaa-painike | VR-05–VR-07, VR-22–VR-24 |
+| Muokkaus ja lisäys | Kiinteä yläpalkki (Peruuta, Tallenna), kuva, nimi, annokset, valmistusaika, kategoria, ainesrivit (yksi kenttä riviä kohden, tulkittu määrä rivin oikeassa reunassa), ohje, tagit ehdotuksineen, lähde, Poista | VR-08–VR-17, VR-22, VR-23 |
+| Asetukset | Ulkoasu, kirjautunut käyttäjä, uloskirjautuminen, varmuuskopion vienti ja palautus, sovelluksen versio, nopeus | VR-02, VR-18, VR-25 |
 
 ## B5 Toteutusvaiheet
 
@@ -156,6 +184,17 @@ Sovellus otetaan käyttöön heti V2:n jälkeen, ja V3–V5 tuovat lisää sen p
     - Valmis, kun: HS-01–HS-09 on testattu iPhonella.
 6. **V5 Viimeistely.** Varmuuskopion vienti ja palautus, näytön päällä pito, ulkoasu ja tumma tila, README ja päätösdokumentit.
     - Valmis, kun: kaikki B6:n kriteerit täyttyvät.
+
+**Ulkoasu- ja navigaatiouudistus** (lisätty 19.12.2026, [UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008). Jokainen vaihe päättyy testeihin tietokoneella, code-reviewer-katselmointiin, julkaisuun, iPhone-testiin ja käyttäjän hyväksyntään. V5:n iPhone-testit tehdään ennen V6:n julkaisua.
+
+7. **V6 Ulkoasu ja navigaatio.** Uudet värit ja fontit, teemavalinta (vaalea oletuksena), alavalikko (Koti, Reseptit, Asetukset), kelluva +-painike, uudet kortit ja kuvaton ruutu, ruudukko/lista, hakukenttä ja suodatinarkki, uusi reseptinäkymä, Koti (viimeksi katsotut, uusimmat). Ei tietokantamuutoksia.
+    - Valmis, kun: iPhonella uudet näkymät toimivat vaaleana ja tummana, teemavalinta säilyy sovelluksen sulkemisen yli, HS-01–HS-09 on testattu lyhyesti uudelleen, ja EV-02 ja EV-03 ovat edelleen rajojen alla.
+8. **V7 Lomake.** Kiinteä yläpalkki, ainesrivit (yksi kenttä riviä kohden, uusi rivi itsestään, usean rivin liittäminen jakaa riveiksi, tulkittu määrä rivin oikeassa reunassa, väliotsikot), kuva-alue ylhäällä.
+    - Valmis, kun: iPhonella reseptin lisäys ja muokkaus, liittäminen ja luonnoksen säilyminen (VR-16) toimivat, ja ainesrivi on yhden rivin korkuinen.
+9. **V8 Valmistusaika ja kategoriat.** SQL 004 (käyttäjä ajaa), ajan tulkinta puhtaana funktiona testeineen, kategoria lomakkeeseen, kortteihin, reseptinäkymään ja Reseptit-näkymään (HS-10), varmuuskopion muoto 2 (lukee myös version 1).
+    - Valmis, kun: iPhonella aika ja kategoria tallentuvat ja näkyvät molemmille, kategoriasuodatus toimii, ja varmuuskopion vienti ja palautus onnistuvat.
+10. **V9 Suosikit.** SQL 005 (käyttäjä ajaa), sydän korteissa ja reseptissä, Suosikit-välilehti, Kodin suosikit, suosikit varmuuskopioon, `tools/access-check.sh`:n laajennus.
+    - Valmis, kun: iPhonella kummankin suosikit näkyvät vain hänelle ja säilyvät sovelluksen sulkemisen yli, ja tarkistusskripti vahvistaa, ettei toisen suosikkeja näy.
 
 ## B6 Hyväksymiskriteerit
 

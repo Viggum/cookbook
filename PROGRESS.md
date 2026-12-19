@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V5)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V5, uudistuksen suunnittelu)
 
 ## Yhteenveto
 
@@ -8,8 +8,9 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V5)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V4 hyväksytty, sovellus käytössä (0.4.0); V5 toteutettu (0.5.0), odottaa julkaisua ja iPhone-testiä |
-| **Seuraava vaihe** | **V5 Viimeistely: julkaisu ja B6:n lopputesti** |
+| Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | ✅ Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008) |
+| **Seuraava vaihe** | **V6 Ulkoasu ja navigaatio**; V5:n iPhone-testit ennen V6:n julkaisua |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -25,6 +26,10 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V3 | Kuvat | ✅ | 19.12.2026 |
 | V4 | Haku ja suodatus | ✅ | 19.12.2026 |
 | V5 | Viimeistely | 🟡 | – |
+| V6 | Ulkoasu ja navigaatio | ⏳ | – |
+| V7 | Lomake | ⏳ | – |
+| V8 | Valmistusaika ja kategoriat | ⏳ | – |
+| V9 | Suosikit | ⏳ | – |
 
 ## Vaiheiden tarkistuslistat
 
@@ -127,6 +132,17 @@ Hyväksyminen:
 - [ ] Päätös 0007 hyväksytty
 - [ ] Käyttäjän hyväksyntä
 
+### V6–V9 Ulkoasu- ja navigaatiouudistus
+
+Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. Malli `design/mockup/index.html`.
+
+- [x] Ehdotus ja malli (`docs/UI_PROPOSAL.md`, `design/mockup/index.html`) käyttäjän referenssien pohjalta; käyttäjän hyväksyntä 19.12.2026 kohtiin 1–5 ja muutokset: vaalea teema oletuksena, ainesrivit yksirivisiksi. Mallin näkymät tarkistettu ruutukaappauksina (Edge, vaalea ja tumma)
+- [x] Vaatimukset (A2, A3, VR-03, VR-08, VR-20–VR-25, A5, HS-10), suunnitelma (B3 SQL 004–005 luonnoksina, B4, B5) ja päätös 0008 päivitetty
+- [ ] V6 Ulkoasu ja navigaatio
+- [ ] V7 Lomake
+- [ ] V8 Valmistusaika ja kategoriat
+- [ ] V9 Suosikit
+
 ## Päätökset
 
 | Päivä | Päätös | Viite |
@@ -143,11 +159,14 @@ Hyväksyminen:
 | 19.12.2026 | Kuvat: reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
 | 19.12.2026 | Haku: tagivalikon määrät kaikista resepteistä (käyttäjän valinta), hakutila muistissa (ei laitteelle), Tyhjennä säilyttää järjestyksen, EV-03 mitataan sovelluksessa keksityillä resepteillä | decisions/0006 |
 | 19.12.2026 | Varmuuskopio: palautus lisää vain puuttuvat (käyttäjän valinta), tekijät näyttönimellä, tallennus jakovalikolla; B6:n palautustesti iPhonella oikeassa projektissa ilman testiprojektia (käyttäjän valinta, poikkeama B6:een); EV-02 mitataan sovelluksessa SQL-testiresepteillä; hakumittaus säilyy | decisions/0007 |
+| 19.12.2026 | Ulkoasu- ja navigaatiouudistus V6–V9: oma tyyli, vaalea oletus ja teemavalinta, alavalikko, Koti, kortit ja ruudukko, 8 pääkategoriaa (yksi/resepti), yksi valmistusaika, käyttäjäkohtaiset suosikit tietokantaan, yksiriviset ainesrivit | decisions/0008, UI_PROPOSAL |
 
-## Seuraava askel (V5)
+## Seuraava askel
 
 1. Käyttäjä: `docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–9 iPhonella (kohta 7 vaatii muutaman päivän tauon). Raportoi kirjatut luvut (varmuuskopion koko, EV-02:n ajat).
 2. Claude Code: tulokset tähän tiedostoon, päätös 0007 hyväksytyksi, V5 hyväksytyksi.
+
+3. Claude Code: V6 Ulkoasu ja navigaatio käyttäjän luvalla, uudessa istunnossa (`docs/IMPLEMENTATION_PLAN.md` B5 kohta 7, `docs/UI_PROPOSAL.md`, malli `design/mockup/index.html`). V6:n voi toteuttaa ennen V5:n testejä, mutta V5:n testit tehdään ennen V6:n julkaisua.
 
 V5:n rakenne: varmuuskopion muoto `src/core/backup.ts`, vienti ja palautus `src/backend/backup.ts`, asetusnäkymä `src/views/backup-view.ts`, näytön lukitus `src/views/wake-lock.ts`, EV-02:n teksti `src/core/startup-time.ts` (mittaus `src/main.ts`).
 
@@ -175,3 +194,5 @@ V5:n rakenne: varmuuskopion muoto `src/core/backup.ts`, vienti ja palautus `src/
 | 19.12.2026 | V4: hakukenttä, tagivalikko, järjestys, hakutilan säilytys, EV-03:n mittaus sovelluksessa; päätös 0006 (ehdotettu); versio 0.4.0 |
 | 19.12.2026 | V4: iPhone-testi läpi (12 kohtaa, EV-03 hitaimmillaan 44 ms); päätös 0006 hyväksytty; V4 hyväksytty ja käytössä (0.4.0) |
 | 19.12.2026 | V5: varmuuskopion vienti ja palautus, näyttö päällä, EV-02:n mittaus, EV-06:n viimeistely, README, DEVELOPMENT.md ja B6:n lopputesti; päätös 0007 (ehdotettu); versio 0.5.0 |
+| 19.12.2026 | V5 julkaistu (0.5.0), varmuuskopion teko ja palautus onnistuivat iPhonella; B6:n käyttöoikeustarkistukset skriptiksi |
+| 19.12.2026 | Ulkoasu- ja navigaatiouudistus suunniteltu: ehdotus, malli, vaatimusmuutokset, vaiheet V6–V9 ja päätös 0008; käyttäjä hyväksyi |

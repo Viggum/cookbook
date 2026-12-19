@@ -25,7 +25,7 @@ Ensimmäiseen versioon ei toteuteta:
 - reseptien tuontia verkkosivulta tai vanhoista tiedostoista
 - paperireseptin tai kirjan sivun tunnistusta kuvasta tekstiksi
 - useampaa kuin yhtä kuvaa reseptiä kohden
-- julkista jakamista, kommentteja, arvosteluja tai suosikkeja
+- julkista jakamista, kommentteja tai arvosteluja (käyttäjäkohtaiset suosikit lisättiin 19.12.2026, VR-24)
 - ateriasuunnittelua, ostoslistaa tai ravintoarvolaskentaa
 - yksikkömuunnoksia (esim. dl → g); skaalaus vain kertoo määrät
 - reseptien versiohistoriaa tai poistettujen palautusta
@@ -40,7 +40,7 @@ Ensimmäiseen versioon ei toteuteta:
 | Laitteet | Kaksi iPhonea, iOS 26 (toinen iPhone 11 Pro Max) | Vanhin laite määrää suorituskyvyn; kuvat pakataan ennen lähetystä |
 | Käyttötapa | Kotinäytölle asennettu PWA | Kirjautumisen on säilyttävä kotinäytön sovelluksessa käyttökertojen välillä |
 | Verkko | Verkkoyhteys vaaditaan | Ei offline-tilaa; selkeä virheilmoitus, jos taustapalvelu ei vastaa |
-| Kieli ja ulkoasu | Suomi, iOS-henkinen, tumma ja vaalea tila järjestelmän mukaan | Isot kosketusalueet ja luettava teksti keittiökäyttöön |
+| Kieli ja ulkoasu | Suomi, iOS-henkinen, oma väri- ja fonttilinja ([UI_PROPOSAL.md](UI_PROPOSAL.md)); vaalea tila oletuksena, tumma valittavissa (VR-25) | Isot kosketusalueet ja luettava teksti keittiökäyttöön |
 | Kehityskone | Windows, VS Code, Claude Code | Safarin etävianetsintä vaatii Macin; iPhonen virheet näytetään sovelluksessa |
 
 ## A4 Toiminnalliset vaatimukset
@@ -49,12 +49,12 @@ Ensimmäiseen versioon ei toteuteta:
 | --- | --- | --- |
 | VR-01 | Kirjautuminen | Kirjautuminen sähköpostilla ja salasanalla. Uusien tilien luonti sovelluksesta on estetty. |
 | VR-02 | Kirjautuminen | Kirjautuminen säilyy kotinäytön sovelluksessa käyttökertojen välillä. Uloskirjautuminen löytyy asetuksista. |
-| VR-03 | Lista | Etusivulla on kaikki reseptit pikkukuvan, nimen ja tagien kera. Oletusjärjestys on uusimmat ensin, vaihtoehtona aakkosjärjestys. |
+| VR-03 | Lista | Reseptit-välilehdellä ovat kaikki reseptit kortteina: kuva (tai kuvaton ruutu reseptin alkukirjaimella ja kategorialla), nimi, valmistusaika, annosmäärä ja tagit. Näkymä on ruudukko tai lista; oletus on ruudukko, ja valinta muistetaan laitteella. Oletusjärjestys on uusimmat ensin, vaihtoehtona aakkosjärjestys. |
 | VR-04 | Lista | Listan voi päivittää vetämällä alas; lista päivittyy myös aina, kun sovellus avataan tai palataan taustalta. |
 | VR-05 | Resepti | Reseptinäkymässä on kuva, nimi, annosmäärä, ainesosat, ohje, tagit, lähde sekä viimeisin muokkaaja ja muokkausaika. |
 | VR-06 | Resepti | Annosmäärää voi muuttaa painikkeilla tai syöttämällä luvun, jolloin ainesosien määrät skaalautuvat A5:n sääntöjen mukaan. Skaalaus ei muuta tallennettua reseptiä. |
 | VR-07 | Resepti | Reseptinäkymä pitää näytön päällä, kun resepti on auki (näytön lukituksen esto). |
-| VR-08 | Lisäys | Reseptiin syötetään nimi (pakollinen), annosmäärä (pakollinen, oletus 4), ainesosat, ohje, tagit, kuva ja lähde (vapaa teksti tai linkki). |
+| VR-08 | Lisäys | Reseptiin syötetään nimi (pakollinen), annosmäärä (pakollinen, oletus 4), valmistusaika, kategoria, ainesosat, ohje, tagit, kuva ja lähde (vapaa teksti tai linkki). Lomakkeen yläpalkissa ovat aina näkyvissä Peruuta ja Tallenna. |
 | VR-09 | Lisäys | Ainesosat syötetään tekstinä rivi kerrallaan (esim. "2 dl maitoa"), ja sovellus jäsentää rivit määräksi, yksiköksi ja aineeksi A5:n mukaan. Jäsennetyn tuloksen näkee ennen tallennusta, ja rivin voi korjata. |
 | VR-10 | Lisäys | Ainesosat voi jakaa ryhmiin väliotsikoilla (esim. "Taikina:", "Täyte:"). |
 | VR-11 | Lisäys | Ohje kirjoitetaan vapaana tekstinä; tyhjällä rivillä erotetut kappaleet näytetään numeroituina vaiheina. |
@@ -66,6 +66,12 @@ Ensimmäiseen versioon ei toteuteta:
 | VR-17 | Tagit | Tagit ovat yhteisiä. Uusi tagi syntyy kirjoittamalla, ja olemassa olevia tageja ehdotetaan kirjoitettaessa. Tagi katoaa listalta, kun mikään resepti ei enää käytä sitä. |
 | VR-18 | Varmuuskopio | Kaikki reseptit ja kuvat voi viedä yhteen ZIP-tiedostoon (reseptit JSON-muodossa). Tiedostosta voi palauttaa reseptit tyhjään tietokantaan. |
 | VR-19 | Virheet | Jos taustapalvelu ei vastaa tai istunto on vanhentunut, näytetään selkeä suomenkielinen virheilmoitus, ei tyhjää listaa. |
+| VR-20 | Navigaatio | Alavalikossa ovat Koti, Reseptit, Suosikit ja Asetukset. Uusi resepti lisätään kelluvalla +-painikkeella. |
+| VR-21 | Koti | Kotinäkymässä ovat hakukenttä, omat suosikit, viimeksi katsotut (tällä laitteella) ja uusimmat reseptit. |
+| VR-22 | Valmistusaika | Reseptillä on valinnainen kokonaisvalmistusaika minuutteina. Se kirjoitetaan vapaasti ("45 min", "1 h 30 min", "90"), ja tulkinta on puhdas funktio testeineen. Tyhjää aikaa ei näytetä. |
+| VR-23 | Kategoria | Reseptillä on valinnainen pääkategoria kiinteästä luettelosta: Aamupala, Keitot, Pääruoat, Salaatit, Lisukkeet, Leivonta, Jälkiruoat, Juomat. Yksi kategoria reseptiä kohden. |
+| VR-24 | Suosikit | Kumpikin käyttäjä voi merkitä reseptejä suosikiksi. Suosikit ovat käyttäjäkohtaisia, tallentuvat tietokantaan ja ovat mukana varmuuskopiossa; toinen käyttäjä ei näe niitä. Suosikit-välilehdellä ovat omat suosikit. |
+| VR-25 | Ulkoasu | Vaalea tila on oletus. Asetuksista voi valita Vaalea, Tumma tai Järjestelmä (seuraa puhelimen tilaa), ja valinta muistetaan laitteella. |
 
 ## A5 Tietomalli ja annosskaalaus
 
@@ -77,6 +83,8 @@ Resepti on yksi tietue, jossa ainesosat ja tagit ovat mukana. Jäsennys ja skaal
 | --- | --- |
 | Nimi | Teksti, pakollinen |
 | Annosmäärä | Kokonaisluku 1–99, pakollinen |
+| Valmistusaika | Kokonaisluku minuutteina tai tyhjä (VR-22) |
+| Kategoria | Yksi VR-23:n luettelosta tai tyhjä |
 | Ainesosat | Järjestetty lista rivejä (rakenne alla) |
 | Ohje | Vapaa teksti; tyhjä rivi erottaa vaiheet |
 | Tagit | Lista tekstejä, tallennetaan pienillä kirjaimilla |
@@ -155,6 +163,7 @@ Haku tehdään puhelimessa kaikkien reseptien tekstitiedoista, jotka ladataan so
 | HS-07 | Tulokset päivittyvät kirjoitettaessa, osumien määrä näytetään, ja Tyhjennä-painike palauttaa koko listan. |
 | HS-08 | Tagivalikossa tagit ovat käyttömäärän mukaisessa järjestyksessä, ja jokaisen kohdalla näkyy reseptien määrä. |
 | HS-09 | Haku ja valitut tagit säilyvät, kun avaat reseptin ja palaat listaan. |
+| HS-10 | Reseptit-välilehdellä voi rajata yhteen kategoriaan. Kategoria toimii yhdessä haun ja tagien kanssa ja säilyy kuten HS-09. Tagit valitaan suodatinarkista, jossa ovat myös järjestys ja HS-08:n määrät. |
 
 ## A7 Ei-toiminnalliset vaatimukset
 
@@ -235,3 +244,4 @@ Taustapalvelun ja repositorion valinnat kirjataan päätösdokumenteiksi hakemis
 | Päivä | Muutos |
 | --- | --- |
 | 18.12.2026 | Ensimmäinen hyväksytty versio |
+| 19.12.2026 | Ulkoasu- ja navigaatiouudistus ([UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008): A2 suosikit pois rajauksista; A3 oma tyyli ja vaalea oletus; VR-03 ja VR-08 muutettu; uudet VR-20–VR-25; A5 valmistusaika ja kategoria; uusi HS-10. Käyttäjä hyväksyi. |

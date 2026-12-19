@@ -13,6 +13,7 @@ Nimeäminen: `NNNN-lyhyt-kuvaus.md`. Numerot juoksevat, eikä vanhoja päätöks
 | [0005](0005-images.md) | Kuvat: tallennus, välimuisti ja luonnos | Hyväksytty |
 | [0006](0006-search-ui.md) | Haun ja suodatuksen käyttöliittymä | Hyväksytty |
 | [0007](0007-backup-and-finishing.md) | Varmuuskopio, näytön päällä pito ja V5:n testaus | Ehdotettu |
+| [0008](0008-ui-and-navigation.md) | Ulkoasu- ja navigaatiouudistus (V6–V9) | Hyväksytty |
 
 ## Pohja
 

@@ -7,3 +7,6 @@ dist/
 backups/
 *.zip
 supabase/*.local.sql
+
+# Ulkoasun referenssikuvat: vain omalla koneella (muiden sovellusten kuvia)
+design/references/

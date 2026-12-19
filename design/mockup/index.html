@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="fi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Reseptikirja – ulkoasuehdotus (malli)</title>
+<!--
+  Ulkoasuehdotuksen klikattava malli (docs/UI_PROPOSAL.md). Ei sovelluksen koodia:
+  keksityt reseptit, ei verkkoyhteyksiä, ei tallennusta. Kuvat ovat piirrettyjä
+  paikkamerkkejä. Avaa selaimessa; tietokoneella malli näkyy puhelimen kokoisena.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f1f3ef;
+  --surface: #ffffff;
+  --ink: #1b201c;
+  --secondary: #58625a;
+  --line: #dfe3dd;
+  --accent: #2e5e47;
+  --accent-btn: #2e5e47;
+  --accent-soft: #dde9e0;
+  --danger: #c4161c;
+  --heart: #c4161c;
+  --shadow: 0 1px 2px rgba(27, 32, 28, 0.06), 0 6px 16px rgba(27, 32, 28, 0.06);
+  /* Category tints: the tile of a recipe without a photo */
+  --t-paa: #dce6d5; --t-keitto: #ebddc2; --t-leivonta: #e6dccf; --t-jalki: #eed3d3; --t-salaatti: #d6e0ea; --t-aamu: #e2d7e6;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #111412; --surface: #1c211e; --ink: #e9ede8; --secondary: #a2aca4; --line: #2c332e;
+  --accent: #86c29f; --accent-btn: #3e7a5c; --accent-soft: #23382c; --danger: #ff6961; --heart: #ff6961;
+  --shadow: none;
+  --t-paa: #2a3627; --t-keitto: #3a3122; --t-leivonta: #352d25; --t-jalki: #3a2526; --t-salaatti: #22303a; --t-aamu: #312838;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --bg: #111412; --surface: #1c211e; --ink: #e9ede8; --secondary: #a2aca4; --line: #2c332e;
+    --accent: #86c29f; --accent-btn: #3e7a5c; --accent-soft: #23382c; --danger: #ff6961; --heart: #ff6961;
+    --shadow: none;
+    --t-paa: #2a3627; --t-keitto: #3a3122; --t-leivonta: #352d25; --t-jalki: #3a2526; --t-salaatti: #22303a; --t-aamu: #312838;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font-family: var(--sans); background: #c9cec8; color: var(--ink); -webkit-text-size-adjust: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* The phone: full screen on a phone, a 390 × 844 frame on a computer. */
+.stage { min-height: 100dvh; display: grid; place-items: center; gap: 12px; padding: 16px; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 10px #1d1f1e, 0 20px 60px rgba(0,0,0,.35); }
+.preview-tools { display: flex; gap: 8px; font-size: 14px; color: #1b201c; }
+.preview-tools button { border: 1px solid #8a928b; background: #f6f7f5; border-radius: 8px; padding: 6px 10px; color: #1b201c; }
+@media (max-width: 500px) {
+  body { background: var(--bg); }
+  .stage { padding: 0; display: block; }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .preview-tools { display: none; }
+}
+
+.screen { position: absolute; inset: 0 0 83px; overflow-y: auto; padding: 54px 20px 96px; display: none; }
+.screen.active { display: block; }
+.screen.no-tabs { bottom: 0; }
+
+/* Large title: the one place the serif speaks loudest. */
+.large-title { font-family: var(--serif); font-size: 34px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; margin: 8px 0 16px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 10px; }
+.section-head h2 { font-size: 20px; font-weight: 650; margin: 0; }
+.section-head a { color: var(--accent); text-decoration: none; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; }
+.muted { color: var(--secondary); }
+
+/* Search with the filter button (HS-01–HS-08 stay; the tag menu moves into the sheet). */
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 4px 0 12px; min-height: 48px; }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 17px; outline: none; min-height: 44px; }
+.icon-btn { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--accent); border-radius: 10px; }
+.badge { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent-btn); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+
+.categories { display: flex; gap: 8px; overflow-x: auto; margin: 14px -20px 4px; padding: 0 20px 4px; scrollbar-width: none; }
+.cat { flex: none; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.cat[aria-pressed="true"] { background: var(--accent-btn); border-color: var(--accent-btn); color: #fff; }
+
+.count-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 15px; }
+.view-toggle { display: inline-flex; border-radius: 10px; background: var(--line); padding: 2px; }
+.view-toggle button { width: 44px; height: 36px; border: 0; background: transparent; border-radius: 8px; display: grid; place-items: center; color: var(--secondary); }
+.view-toggle button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+/* Recipe cards */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { position: relative; background: var(--surface); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+:root[data-theme="dark"] .card { border: 1px solid var(--line); }
+.media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.card-body { padding: 10px 12px 12px; display: grid; gap: 6px; }
+.card-title { font-family: var(--serif); font-size: 17px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { display: flex; gap: 12px; font-size: 14px; color: var(--secondary); }
+.meta span { display: inline-flex; align-items: center; gap: 4px; }
+.meta svg.i { width: 16px; height: 16px; }
+.tags { font-size: 13px; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heart { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; display: grid; place-items: center; }
+.heart span { width: 32px; height: 32px; border-radius: 16px; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #1b201c; }
+.heart svg.i { width: 18px; height: 18px; }
+.heart[aria-pressed="true"] span { color: var(--heart); }
+.heart[aria-pressed="true"] svg.i { fill: currentColor; }
+
+/* Photo stand-in: a plate seen from above (the real app shows the recipe's photo). */
+.photo { width: 100%; height: 100%; background: radial-gradient(circle at 50% 52%, var(--food) 0 27%, var(--food2) 28% 30%, #f7f5f0 31% 40%, #e9e5dc 41% 43%, var(--table) 44%); }
+/* No photo: the memorable piece. The recipe's initial in large serif on its category's tint. */
+.tile { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 12px; background: var(--tint); }
+.tile .letter { font-family: var(--serif); font-size: 64px; line-height: .9; font-weight: 700; color: var(--ink); opacity: .82; align-self: flex-start; margin-top: auto; }
+.tile .cat-name { font-size: 13px; color: var(--ink); opacity: .75; order: -1; }
+
+.list { display: grid; gap: 1px; background: var(--line); border-radius: 16px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 10px 6px 10px 12px; background: var(--surface); color: inherit; text-decoration: none; min-height: 84px; }
+.row .media { width: 64px; height: 64px; aspect-ratio: auto; border-radius: 10px; }
+.row .tile { padding: 4px 6px; }
+.row .tile .letter { font-size: 34px; }
+.row .tile .cat-name { display: none; }
+.row-text { display: grid; gap: 4px; min-width: 0; }
+.row .card-title { -webkit-line-clamp: 1; }
+.row .heart { position: static; }
+.row .heart span { background: transparent; }
+
+.carousel { display: flex; gap: 12px; overflow-x: auto; margin: 0 -20px; padding: 2px 20px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carousel .card { flex: none; width: 170px; scroll-snap-align: start; }
+
+/* Floating add: within the thumb's reach (EV-06, one hand). */
+.fab { position: absolute; right: 18px; bottom: 99px; width: 58px; height: 58px; border-radius: 29px; border: 0; background: var(--accent-btn); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(30, 60, 45, .35); z-index: 5; }
+.fab svg.i { width: 28px; height: 28px; stroke-width: 2.2; }
+
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 83px; padding-bottom: 26px; display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); border-top: 1px solid var(--line); z-index: 6; }
+.tabbar button { border: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11px; color: var(--secondary); min-height: 49px; }
+.tabbar button[aria-current="page"] { color: var(--accent); }
+.tabbar button[aria-current="page"] svg.i { stroke-width: 2.2; }
+
+/* Recipe view */
+.hero { position: relative; margin: -54px -20px 0; height: 330px; }
+.hero .photo { border-radius: 0; }
+.floating-bar { position: absolute; top: 50px; left: 12px; right: 12px; display: flex; justify-content: space-between; }
+.round { width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,.92); color: #1b201c; display: grid; place-items: center; }
+.round[aria-pressed="true"] { color: var(--heart); }
+.round[aria-pressed="true"] svg.i { fill: currentColor; }
+.recipe-head { position: relative; margin: -24px -20px 0; padding: 22px 20px 0; background: var(--bg); border-radius: 24px 24px 0 0; }
+.recipe-title { font-family: var(--serif); font-size: 30px; line-height: 1.15; font-weight: 700; margin: 0 0 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.fact { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--surface); font-size: 15px; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--surface); border-radius: 12px; padding: 2px; }
+.stepper button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--accent); font-size: 22px; }
+.stepper output { min-width: 84px; text-align: center; font-size: 16px; }
+.panel { background: var(--surface); border-radius: 16px; padding: 14px 16px; margin-top: 14px; }
+.panel h2 { font-size: 20px; margin: 0 0 8px; font-weight: 650; }
+.panel h3 { font-size: 15px; color: var(--secondary); font-weight: 600; margin: 14px 0 4px; }
+.ingredients { list-style: none; margin: 0; padding: 0; font-size: 17px; }
+.ingredients li { display: grid; grid-template-columns: 76px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.ingredients li:last-child { border-bottom: 0; }
+.ingredients .amt { font-weight: 600; font-variant-numeric: tabular-nums; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; font-size: 17px; line-height: 1.5; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 8px; padding: 8px 0; }
+.steps li::before { content: counter(s); font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.source { font-size: 15px; margin-top: 16px; }
+
+/* Form */
+.form-bar { position: sticky; top: -54px; margin: -54px -20px 12px; padding: 50px 8px 6px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(12px); z-index: 4; border-bottom: 1px solid var(--line); }
+.form-bar button { min-height: 44px; border: 0; background: transparent; color: var(--accent); font-size: 17px; padding: 0 12px; }
+.form-bar .save { justify-self: end; font-weight: 650; }
+.form-bar .cancel { justify-self: start; }
+.form-bar h1 { font-size: 17px; margin: 0; font-weight: 650; }
+.drop { border: 1.5px dashed var(--secondary); border-radius: 16px; aspect-ratio: 16 / 9; display: grid; place-items: center; align-content: center; gap: 6px; color: var(--accent); background: var(--surface); }
+.field { display: grid; gap: 6px; margin-top: 16px; font-size: 15px; color: var(--secondary); }
+.field input, .field textarea, .field select { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 48px; padding: 10px 12px; font-size: 17px; color: var(--ink); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two > *, .field input { min-width: 0; }
+.hint { font-size: 13px; color: var(--secondary); }
+.ing-rows { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ing-row { background: var(--surface); display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding: 0 0 0 12px; }
+.ing-row input { border: 0; padding: 0; min-height: 48px; font-size: 17px; background: transparent; outline: none; color: var(--ink); width: 100%; }
+.ing-row.heading input { font-weight: 650; }
+.ing-row .parsed { font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 3px 8px; white-space: nowrap; }
+.ing-row .remove { width: 44px; height: 44px; border: 0; background: transparent; color: var(--secondary); display: grid; place-items: center; }
+
+/* Filter sheet */
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 10; display: none; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 20px 20px 0 0; padding: 8px 20px 34px; z-index: 11; transform: translateY(105%); transition: transform .25s ease; max-height: 80%; overflow-y: auto; }
+.sheet.open { transform: none; }
+.sheet.open + .scrim, .scrim.open { display: block; }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet h2 { font-size: 20px; margin: 6px 0 12px; }
+.sheet h3 { font-size: 15px; color: var(--secondary); font-weight: 600; margin: 18px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.chip small { color: var(--secondary); font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 12px; padding: 2px; }
+.segmented button { min-height: 40px; border: 0; background: transparent; border-radius: 10px; font-size: 15px; }
+.segmented button[aria-pressed="true"] { background: var(--surface); font-weight: 600; box-shadow: var(--shadow); }
+.sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 22px; }
+.btn { min-height: 50px; border-radius: 14px; border: 0; font-size: 17px; font-weight: 600; }
+.btn.primary { background: var(--accent-btn); color: #fff; }
+.btn.secondary { background: var(--line); color: var(--ink); }
+.settings-list { background: var(--surface); border-radius: 16px; overflow: hidden; }
+.settings-list div { min-height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.settings-list div:last-child { border-bottom: 0; }
+.settings-list .theme-row { gap: 12px; padding: 8px 8px 8px 16px; }
+.theme-choice { grid-template-columns: repeat(3, auto); }
+.theme-choice button { padding: 0 10px; min-height: 36px; font-size: 14px; }
+.empty { text-align: center; padding: 40px 16px; color: var(--secondary); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-5h3v5h5V10"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M16 5.8a3 3 0 0 1 0 5.6M17.5 14.4c1.6.6 2.7 2.2 3 4.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="5" width="4" height="4" rx="1"/><rect x="4" y="15" width="4" height="4" rx="1"/><path d="M11 7h9M11 17h9"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5C4 7.7 4.7 7 5.5 7H8l1.5-2h5L16 7h2.5c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-13C4.7 19 4 18.3 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+
+<div class="stage">
+  <div class="preview-tools" role="group" aria-label="Esikatselu">
+    <button type="button" data-theme-set="light">Vaalea</button>
+    <button type="button" data-theme-set="dark">Tumma</button>
+    <button type="button" data-theme-set="system">Järjestelmän mukaan</button>
+  </div>
+  <div class="phone" id="phone">
+
+    <!-- KOTI -->
+    <section class="screen active" id="s-koti" aria-label="Koti">
+      <h1 class="large-title">Reseptikirja</h1>
+      <div class="search" role="search">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" placeholder="Hae reseptejä" aria-label="Hae reseptejä" data-go="reseptit" />
+      </div>
+      <div class="section-head"><h2>Suosikkisi</h2><a href="#" data-go="suosikit">Kaikki</a></div>
+      <div class="carousel" id="home-favorites"></div>
+      <div class="section-head"><h2>Viimeksi katsotut</h2></div>
+      <div class="list" id="home-recent"></div>
+      <div class="section-head"><h2>Uusimmat</h2><a href="#" data-go="reseptit">Kaikki reseptit</a></div>
+      <div class="list" id="home-new"></div>
+    </section>
+
+    <!-- RESEPTIT -->
+    <section class="screen" id="s-reseptit" aria-label="Reseptit">
+      <h1 class="large-title">Reseptit</h1>
+      <div class="search" role="search">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" id="q" placeholder="Hae nimellä, aineksella…" aria-label="Hae reseptejä" />
+        <button class="icon-btn" type="button" id="open-filter" aria-label="Suodata ja järjestä">
+          <svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>
+          <span class="badge" id="filter-badge" hidden></span>
+        </button>
+      </div>
+      <div class="categories" id="categories" role="group" aria-label="Kategoria"></div>
+      <div class="count-row">
+        <span class="muted" id="count" role="status"></span>
+        <div class="view-toggle" role="group" aria-label="Näkymä">
+          <button type="button" id="v-grid" aria-pressed="true" aria-label="Ruudukko"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></button>
+          <button type="button" id="v-list" aria-pressed="false" aria-label="Lista"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button>
+        </div>
+      </div>
+      <div id="results"></div>
+    </section>
+
+    <!-- SUOSIKIT -->
+    <section class="screen" id="s-suosikit" aria-label="Suosikit">
+      <h1 class="large-title">Suosikit</h1>
+      <p class="muted">Omat suosikkisi. Toinen käyttäjä näkee vain omansa.</p>
+      <div class="grid" id="fav-grid"></div>
+    </section>
+
+    <!-- ASETUKSET -->
+    <section class="screen" id="s-asetukset" aria-label="Asetukset">
+      <h1 class="large-title">Asetukset</h1>
+      <div class="settings-list">
+        <div class="theme-row">Ulkoasu
+          <span class="segmented theme-choice" role="group" aria-label="Ulkoasu">
+            <button type="button" data-theme-set="light">Vaalea</button>
+            <button type="button" data-theme-set="dark">Tumma</button>
+            <button type="button" data-theme-set="system">Järjestelmä</button>
+          </span>
+        </div>
+        <div>Kirjautunut<span class="muted">sinä@esimerkki.fi</span></div>
+        <div>Varmuuskopio<svg class="i muted" aria-hidden="true"><use href="#i-chev"/></svg></div>
+        <div>Versio<span class="muted">0.6.0</span></div>
+        <div>Nopeus<svg class="i muted" aria-hidden="true"><use href="#i-chev"/></svg></div>
+      </div>
+      <p class="muted" style="margin-top:16px">Vaalea on oletus. Järjestelmä seuraa puhelimen vaaleaa tai tummaa tilaa. Valinta tallentuu tälle laitteelle.</p>
+    </section>
+
+    <!-- RESEPTI -->
+    <section class="screen no-tabs" id="s-resepti" aria-label="Resepti"></section>
+
+    <!-- LOMAKE -->
+    <section class="screen no-tabs" id="s-lomake" aria-label="Uusi resepti">
+      <div class="form-bar">
+        <button type="button" class="cancel" data-back>Peruuta</button>
+        <h1>Uusi resepti</h1>
+        <button type="button" class="save" data-back>Tallenna</button>
+      </div>
+      <div class="drop"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>Lisää kuva</span></div>
+      <label class="field">Nimi<input type="text" placeholder="Esim. Karjalanpaisti" /></label>
+      <div class="two">
+        <label class="field">Annokset<input type="text" inputmode="numeric" value="4" /></label>
+        <label class="field">Valmistusaika<input type="text" placeholder="esim. 45 min" /></label>
+      </div>
+      <label class="field">Kategoria
+        <select><option>Pääruoat</option><option>Keitot</option><option>Salaatit</option><option>Leivonta</option><option>Jälkiruoat</option><option>Aamupala</option></select>
+      </label>
+      <div class="field">Ainekset
+        <div class="ing-rows" id="ing-rows"></div>
+        <span class="hint">Uusi rivi tulee itsestään. Rivin lopussa näkyy tunnistettu määrä, joka skaalautuu; rivi ilman määrää ei skaalaudu. Kaksoispisteeseen päättyvä rivi on väliotsikko. Usean rivin liittäminen jakaa ne riveiksi.</span>
+      </div>
+      <label class="field">Ohje<textarea rows="5" placeholder="Tyhjä rivi aloittaa uuden vaiheen."></textarea></label>
+      <label class="field">Tagit<input type="text" placeholder="Kirjoita tagi" /></label>
+      <label class="field">Lähde<input type="text" placeholder="Kirja, sivu tai linkki" /></label>
+    </section>
+
+    <button class="fab" type="button" id="fab" aria-label="Lisää resepti"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+
+    <nav class="tabbar" id="tabbar" aria-label="Päävalikko">
+      <button type="button" data-tab="koti" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Koti</button>
+      <button type="button" data-tab="reseptit"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Reseptit</button>
+      <button type="button" data-tab="suosikit"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Suosikit</button>
+      <button type="button" data-tab="asetukset"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg>Asetukset</button>
+    </nav>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="grabber"></div>
+      <h2 id="sheet-title">Suodata ja järjestä</h2>
+      <h3>Järjestys</h3>
+      <div class="segmented" role="group" aria-label="Järjestys">
+        <button type="button" aria-pressed="true" data-order="new">Uusimmat</button>
+        <button type="button" aria-pressed="false" data-order="az">A–Ö</button>
+      </div>
+      <h3>Tagit</h3>
+      <div class="chips" id="tag-chips"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn secondary" id="clear-filter">Tyhjennä</button>
+        <button type="button" class="btn primary" id="close-filter">Näytä</button>
+      </div>
+    </div>
+    <div class="scrim" id="scrim"></div>
+  </div>
+</div>
+
+<script>
+// Made-up recipes for the mockup only.
+const CATS = { paa: 'Pääruoat', keitto: 'Keitot', salaatti: 'Salaatit', leivonta: 'Leivonta', jalki: 'Jälkiruoat', aamu: 'Aamupala' };
+const R = [
+  { id: 1, t: 'Lohikeitto', c: 'keitto', min: 40, s: 4, tags: ['arki', 'kala', 'perinne'], photo: ['#f0b46a', '#e7d3a8', '#8a6a4f'], fav: true },
+  { id: 2, t: 'Karjalanpaisti', c: 'paa', min: 210, s: 6, tags: ['juhla', 'liha', 'perinne', 'uuni'], photo: null, fav: true },
+  { id: 3, t: 'Pinaattiohukaiset', c: 'paa', min: 35, s: 4, tags: ['arki', 'kasvis'], photo: ['#6f8f3f', '#a7bd6b', '#c9b79a'], fav: false },
+  { id: 4, t: 'Mustikkapiirakka', c: 'leivonta', min: 60, s: 8, tags: ['kesä', 'marjat', 'perinne', 'vieraille', 'helppo', 'pakaste'], photo: ['#4b3f6b', '#7d6aa0', '#d9cbb3'], fav: true },
+  { id: 5, t: 'Kaalilaatikko', c: 'paa', min: 120, s: 6, tags: ['arki', 'uuni'], photo: null, fav: false },
+  { id: 6, t: 'Kreikkalainen salaatti', c: 'salaatti', min: 15, s: 2, tags: ['kesä', 'kasvis'], photo: ['#c8452f', '#78a04a', '#dcd6c9'], fav: false },
+  { id: 7, t: 'Kaurapuuro uunissa', c: 'aamu', min: 50, s: 4, tags: ['viikonloppu'], photo: null, fav: false },
+  { id: 8, t: 'Suklaamousse', c: 'jalki', min: null, s: 6, tags: ['juhla', 'jälkkäri'], photo: null, fav: true },
+];
+const recentIds = [4, 1, 3];
+const state = { tab: 'koti', cat: null, q: '', tags: new Set(), order: 'new', view: 'grid', back: 'koti' };
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const icon = (name, cls = 'i') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + name); s.append(u); return s; };
+const time = (m) => m == null ? null : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+
+function media(r) {
+  const m = el('div', 'media');
+  if (r.photo) {
+    const p = el('div', 'photo');
+    p.style.setProperty('--food', r.photo[0]); p.style.setProperty('--food2', r.photo[1]); p.style.setProperty('--table', r.photo[2]);
+    m.append(p);
+  } else {
+    const t = el('div', 'tile');
+    t.style.setProperty('--tint', `var(--t-${r.c})`);
+    t.append(el('span', 'letter', r.t[0]), el('span', 'cat-name', CATS[r.c]));
+    m.append(t);
+  }
+  return m;
+}
+function meta(r) {
+  const m = el('div', 'meta');
+  const t = time(r.min);
+  if (t) { const s = el('span'); s.append(icon('clock'), t); m.append(s); }
+  const s = el('span'); s.append(icon('people'), `${r.s}`); s.setAttribute('aria-label', `${r.s} annosta`); m.append(s);
+  return m;
+}
+function tagLine(r) {
+  const shown = r.tags.slice(0, 2).join(', ');
+  return el('div', 'tags', r.tags.length > 2 ? `${shown} +${r.tags.length - 2}` : shown);
+}
+function heart(r) {
+  const b = el('button', 'heart'); b.type = 'button';
+  b.setAttribute('aria-pressed', String(r.fav)); b.setAttribute('aria-label', r.fav ? 'Poista suosikeista' : 'Lisää suosikkeihin');
+  const s = el('span'); s.append(icon('heart')); b.append(s);
+  b.addEventListener('click', (e) => { e.stopPropagation(); r.fav = !r.fav; renderAll(); });
+  return b;
+}
+function card(r) {
+  const c = el('article', 'card'); c.tabIndex = 0;
+  const body = el('div', 'card-body');
+  body.append(el('div', 'card-title', r.t), meta(r), tagLine(r));
+  c.append(media(r), body, heart(r));
+  c.addEventListener('click', () => openRecipe(r));
+  return c;
+}
+function row(r) {
+  const c = el('article', 'row'); c.tabIndex = 0;
+  const text = el('div', 'row-text');
+  text.append(el('div', 'card-title', r.t), meta(r));
+  c.append(media(r), text, heart(r));
+  c.addEventListener('click', () => openRecipe(r));
+  return c;
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  let list = R.filter((r) => (!state.cat || r.c === state.cat) && [...state.tags].every((t) => r.tags.includes(t)) && (!q || (r.t + ' ' + r.tags.join(' ')).toLowerCase().includes(q)));
+  if (state.order === 'az') list = [...list].sort((a, b) => a.t.localeCompare(b.t, 'fi'));
+  return list;
+}
+
+function renderAll() {
+  const favs = R.filter((r) => r.fav);
+  $('#home-favorites').replaceChildren(...favs.map(card));
+  $('#home-recent').replaceChildren(...recentIds.map((id) => row(R.find((r) => r.id === id))));
+  $('#home-new').replaceChildren(...R.slice(4, 7).map(row));
+  $('#fav-grid').replaceChildren(...(favs.length ? favs.map(card) : [el('p', 'empty', 'Ei vielä suosikkeja. Napauta reseptin sydäntä.')]));
+
+  const cats = [['', 'Kaikki'], ...Object.entries(CATS)];
+  $('#categories').replaceChildren(...cats.map(([k, name]) => {
+    const b = el('button', 'cat', name); b.type = 'button';
+    b.setAttribute('aria-pressed', String((state.cat || '') === k));
+    b.addEventListener('click', () => { state.cat = k || null; renderAll(); });
+    return b;
+  }));
+  const list = filtered();
+  $('#count').textContent = list.length === 1 ? '1 resepti' : `${list.length} reseptiä`;
+  const wrap = el('div', state.view === 'grid' ? 'grid' : 'list');
+  wrap.append(...(list.length ? list.map(state.view === 'grid' ? card : row) : [el('p', 'empty', 'Ei osumia. Kokeile toista hakusanaa tai poista suodattimia.')]));
+  $('#results').replaceChildren(wrap);
+  $('#v-grid').setAttribute('aria-pressed', String(state.view === 'grid'));
+  $('#v-list').setAttribute('aria-pressed', String(state.view === 'list'));
+
+  const counts = new Map();
+  R.forEach((r) => r.tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+  $('#tag-chips').replaceChildren(...[...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fi')).map(([t, n]) => {
+    const b = el('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', String(state.tags.has(t)));
+    b.append(t, el('small', null, String(n)));
+    b.addEventListener('click', () => { state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); renderAll(); });
+    return b;
+  }));
+  const active = state.tags.size + (state.order === 'az' ? 1 : 0);
+  $('#filter-badge').hidden = active === 0; $('#filter-badge').textContent = active;
+  document.querySelectorAll('[data-order]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.order === state.order)));
+  $('#close-filter').textContent = `Näytä ${list.length === 1 ? '1 resepti' : list.length + ' reseptiä'}`;
+}
+
+function show(name) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 's-' + name));
+  const tabbed = ['koti', 'reseptit', 'suosikit', 'asetukset'].includes(name);
+  $('#tabbar').hidden = !tabbed;
+  $('#fab').hidden = !(name === 'koti' || name === 'reseptit');
+  if (tabbed) state.tab = name;
+  document.querySelectorAll('[data-tab]').forEach((b) => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+}
+
+function openRecipe(r) {
+  state.back = state.tab;
+  const s = $('#s-resepti');
+  const hero = el('div', 'hero');
+  const m = media(r); m.style.cssText = 'height:100%;aspect-ratio:auto'; hero.append(m);
+  const bar = el('div', 'floating-bar');
+  const back = el('button', 'round'); back.type = 'button'; back.setAttribute('aria-label', 'Takaisin'); back.append(icon('back')); back.addEventListener('click', () => show(state.back));
+  const right = el('div'); right.style.cssText = 'display:flex;gap:8px';
+  const fav = el('button', 'round'); fav.type = 'button'; fav.setAttribute('aria-pressed', String(r.fav)); fav.setAttribute('aria-label', 'Suosikki'); fav.append(icon('heart'));
+  fav.addEventListener('click', () => { r.fav = !r.fav; fav.setAttribute('aria-pressed', String(r.fav)); renderAll(); });
+  const edit = el('button', 'round'); edit.type = 'button'; edit.setAttribute('aria-label', 'Muokkaa'); edit.append(icon('edit')); edit.addEventListener('click', () => show('lomake'));
+  right.append(fav, edit); bar.append(back, right); hero.append(bar);
+
+  const head = el('div', 'recipe-head');
+  head.append(el('h1', 'recipe-title', r.t));
+  head.append(el('div', 'tags', `${CATS[r.c]}: ${r.tags.join(', ')}`));
+  const facts = el('div', 'facts');
+  if (r.min) { const f = el('span', 'fact'); f.append(icon('clock'), time(r.min)); facts.append(f); }
+  const st = el('div', 'stepper'); let n = r.s;
+  const minus = el('button', null, '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Vähemmän annoksia');
+  const out = el('output', null, `${n} annosta`);
+  const plus = el('button', null, '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Enemmän annoksia');
+  minus.onclick = () => { n = Math.max(1, n - 1); out.textContent = `${n} annosta`; };
+  plus.onclick = () => { n = Math.min(99, n + 1); out.textContent = `${n} annosta`; };
+  st.append(minus, out, plus); facts.append(st); head.append(facts);
+
+  const ing = el('div', 'panel'); ing.append(el('h2', null, 'Ainekset'));
+  const groups = [['', [['500 g', 'kirjolohifileetä'], ['6', 'perunaa'], ['1', 'sipuli'], ['1 l', 'vettä']]], ['Lopuksi', [['2 dl', 'kuohukermaa'], ['1 nippu', 'tilliä'], ['', 'suolaa ja pippuria']]]];
+  for (const [g, lines] of groups) {
+    if (g) ing.append(el('h3', null, g));
+    const ul = el('ul', 'ingredients');
+    for (const [a, n2] of lines) { const li = el('li'); li.append(el('span', 'amt', a), el('span', null, n2)); ul.append(li); }
+    ing.append(ul);
+  }
+  const steps = el('div', 'panel'); steps.append(el('h2', null, 'Ohje'));
+  const ol = el('ol', 'steps');
+  ['Kuori ja kuutioi perunat ja sipuli. Keitä niitä vedessä 15 minuuttia.', 'Lisää kalakuutiot ja kerma. Anna hautua miedolla lämmöllä 8 minuuttia.', 'Mausta suolalla ja pippurilla ja lisää tilli juuri ennen tarjoilua.'].forEach((t) => ol.append(el('li', null, t)));
+  steps.append(ol);
+  const src = el('p', 'source muted', 'Lähde: Mummon vihko, s. 12');
+  const edited = el('p', 'source muted', 'Muokannut Ville 12.12.2026 klo 18.40');
+  s.replaceChildren(hero, head, ing, steps, src, edited);
+  show('resepti');
+  s.scrollTop = 0;
+}
+
+// Ingredient rows: a new empty row appears by itself; pasting several lines splits them.
+const UNITS = ['g', 'kg', 'ml', 'cl', 'dl', 'l', 'tl', 'rkl', 'mm', 'kpl', 'prk', 'pss', 'pkt', 'rs', 'tlk', 'ripaus'];
+/** The recognised amount and unit (what scales); empty for a heading or a line without an amount. */
+function parsedAmount(v) {
+  if (!v.trim() || v.trim().endsWith(':')) return '';
+  const m = v.trim().match(/^(\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?|½|¼|¾)\s*(\S+)?/);
+  if (!m) return '';
+  return UNITS.includes((m[2] || '').toLowerCase()) ? `${m[1]} ${m[2]}` : m[1];
+}
+function ingRow(value = '') {
+  const r = el('div', 'ing-row');
+  const input = el('input'); input.type = 'text'; input.value = value; input.setAttribute('aria-label', 'Aines'); input.placeholder = 'esim. 2 dl maitoa';
+  const rm = el('button', 'remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Poista rivi'); rm.append(icon('x'));
+  const p = el('span', 'parsed');
+  const update = () => { p.textContent = parsedAmount(input.value); p.hidden = !p.textContent; r.classList.toggle('heading', input.value.trim().endsWith(':')); };
+  input.addEventListener('input', () => { update(); ensureEmptyLast(); });
+  input.addEventListener('paste', (e) => {
+    const text = e.clipboardData.getData('text');
+    if (!text.includes('\n')) return;
+    e.preventDefault();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    input.value = lines.shift() || ''; update();
+    let after = r;
+    for (const l of lines) { const n = ingRow(l); after.after(n); after = n; }
+    ensureEmptyLast();
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const next = r.nextElementSibling?.querySelector('input'); next?.focus(); } });
+  rm.addEventListener('click', () => { r.remove(); ensureEmptyLast(); });
+  r.append(input, p, rm); update();
+  return r;
+}
+function ensureEmptyLast() {
+  const rows = $('#ing-rows');
+  const last = rows.lastElementChild?.querySelector('input');
+  if (!last || last.value.trim()) rows.append(ingRow());
+}
+$('#ing-rows').append(ingRow('Taikina:'), ingRow('5 dl maitoa'), ingRow('2 kananmunaa'), ingRow('1 tl suolaa'));
+ensureEmptyLast();
+
+// Wiring
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener(a.tagName === 'INPUT' ? 'focus' : 'click', (e) => { e.preventDefault(); show(a.dataset.go); if (a.tagName === 'INPUT') $('#q').focus(); }));
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show(state.tab)));
+$('#fab').addEventListener('click', () => { show('lomake'); $('#s-lomake').scrollTop = 0; });
+$('#q').addEventListener('input', (e) => { state.q = e.target.value; renderAll(); });
+$('#v-grid').addEventListener('click', () => { state.view = 'grid'; renderAll(); });
+$('#v-list').addEventListener('click', () => { state.view = 'list'; renderAll(); });
+const sheet = $('#sheet'), scrim = $('#scrim');
+const closeSheet = () => { sheet.classList.remove('open'); scrim.classList.remove('open'); };
+$('#open-filter').addEventListener('click', () => { sheet.classList.add('open'); scrim.classList.add('open'); });
+scrim.addEventListener('click', closeSheet);
+$('#close-filter').addEventListener('click', closeSheet);
+$('#clear-filter').addEventListener('click', () => { state.tags.clear(); renderAll(); });
+document.querySelectorAll('[data-order]').forEach((b) => b.addEventListener('click', () => { state.order = b.dataset.order; renderAll(); }));
+const setTheme = (t) => {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+};
+document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+setTheme('light');
+renderAll();
+show('koti');
+// Direct views for screenshots: #reseptit, #lista, #suodatus, #resepti, #lomake, #suosikit, #asetukset; add -tumma or -vaalea for the theme.
+(() => {
+  const [view, theme] = location.hash.slice(1).split('-');
+  if (theme === 'tumma') setTheme('dark');
+  if (view === 'reseptit' || view === 'suodatus') show('reseptit');
+  if (view === 'lista') { state.view = 'list'; renderAll(); show('reseptit'); }
+  if (view === 'suodatus') { state.tags.add('arki'); renderAll(); $('#open-filter').click(); }
+  if (view === 'resepti') openRecipe(R[0]);
+  if (view === 'lomake') show('lomake');
+  if (view === 'suosikit') show('suosikit');
+  if (view === 'asetukset') show('asetukset');
+})();
+</script>
+</body>
+</html>
