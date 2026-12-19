@@ -1,7 +1,7 @@
 # 0011 V8:n toteutustarkennukset: valmistusaika, kategoriat ja varmuuskopion muoto 2
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu (aikaraja 7 vrk käyttäjän päätös 2026-12-19)
+- Tila: Hyväksytty 2026-12-19 (aikaraja 7 vrk käyttäjän päätös)
 - Vaihe: V8
 - Vaatimukset: VR-03, VR-05, VR-08, VR-16, VR-18, VR-22, VR-23, HS-07, HS-09, HS-10
 

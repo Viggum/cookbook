@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8: 0.8.0 julkaistu, 0.8.1 valmis)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8 hyväksytty, 0.8.1)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8: 0.8.0 julkaistu, 0.8.
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 julkaistu (0.8.0) ja pääkohdat testattu iPhonella; korjaus 0.8.1 valmis, ei julkaistu |
-| **Seuraava vaihe** | V8: julkaisu 0.8.1 luvalla ja sen kohdat 11–12 iPhonella; V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1) |
+| **Seuraava vaihe** | V9 käyttäjän luvalla; V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -28,7 +28,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V5 | Viimeistely | 🟡 | – |
 | V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
 | V7 | Lomake | ✅ | 19.12.2026 |
-| V8 | Valmistusaika ja kategoriat | 🟡 | – |
+| V8 | Valmistusaika ja kategoriat | ✅ | 19.12.2026 |
 | V9 | Suosikit | ⏳ | – |
 
 ## Vaiheiden tarkistuslistat
@@ -139,7 +139,7 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Ehdotus ja malli (`docs/UI_PROPOSAL.md`, `design/mockup/index.html`) käyttäjän referenssien pohjalta; käyttäjän hyväksyntä 19.12.2026 kohtiin 1–5 ja muutokset: vaalea teema oletuksena, ainesrivit yksirivisiksi. Mallin näkymät tarkistettu ruutukaappauksina (Edge, vaalea ja tumma)
 - [x] Vaatimukset (A2, A3, VR-03, VR-08, VR-20–VR-25, A5, HS-10), suunnitelma (B3 SQL 004–005 luonnoksina, B4, B5) ja päätös 0008 päivitetty
 - [x] V7 Lomake (hyväksytty 19.12.2026, ks. alla)
-- [ ] V8 Valmistusaika ja kategoriat (toteutettu, ks. alla)
+- [x] V8 Valmistusaika ja kategoriat (hyväksytty 19.12.2026, ks. alla)
 - [ ] V9 Suosikit
 
 ### V6 Ulkoasu ja navigaatio
@@ -196,16 +196,16 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Versio 0.8.0
 - [x] **T:** typecheck, 499/499 testiä (83 uutta, joista 4 ominaisuustestiä: tulos aina rajoissa tai hylätty, näytetty aika tulkitaan takaisin samaksi, välilyönnit) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 6 tilapäisellä rikkomisella (kategoriasuodatus, Tyhjennä ja kategoria, kategorian tarkistus rivillä, yksikötön luku, muodon 1 luku, vanha luonnos)
 - [x] **T** (selain): tilapäinen esikatselusivu oikeilla näkymillä, keksityillä resepteillä ja korvikerajapinnalla (Edge DevTools-protokollalla 390 × 844 mobiilina, poistettu). 52/52 automaattista tarkistusta: kategoriarivi ja järjestys, valinta ja uudelleenvalinta, haku + kategoria, tagi + kategoria, Tyhjennä, rivin vierityskohta säilyy kirjoitettaessa, ei sivuttaisvuotoa, kortin aika ja kello, ruudun nimi ja sävyt, lista, reseptinäkymän rivi ja aika, lomakkeen kentät, luonnos, välin hylkäys, kenttien lukitus tallennettaessa, tallennettu aika ja kategoria, uusi resepti ilman niitä, V7:n luonnos ja tuntematon kategoria. Kyky kaatua: 3 tilapäistä rikkomista jäivät kiinni. Ruutukaappaukset vaaleana ja tummana (ruudukko, lista, valittu kategoria, resepti kuvatta, lomake, ajan virhe); reseptinäkymän ison ruudun kategorian nimi jäi paluupainikkeen alle, joten se piilotettiin siitä (nimi on otsikon alla). Ei ajettu oikeaa Supabasea vasten eikä Safarissa
-- [x] Päätös 0011 (ehdotettu); `docs/DEVELOPMENT.md`: SQL 004 asetuksiin, V8:n hyväksymistesti (10 kohtaa), varmuuskopion muoto 2; B3 päivitetty
+- [x] Päätös 0011; `docs/DEVELOPMENT.md`: SQL 004 asetuksiin, V8:n hyväksymistesti (10 kohtaa), varmuuskopion muoto 2; B3 päivitetty
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: väli tunnistetaan myös yksikön jälkeen (`30 min – 40 min`, `1h-2h`); `1 h 75 min`, `1 vrk 24 h` ja `1,5 h 30` hylätään; kuvattoman ruudun alkukirjain piilotettu ruudunlukijalta; lomakkeen kaksi saraketta `minmax(0, 1fr)`; päätökseen 0011 kirjattu, että uusi kategoria otetaan käyttöön vasta molempien puhelinten päivityksen jälkeen; ohjeeseen SQL 004:n uudelleenajon virhe ja skeemavälimuistin päivitys. **T** korjausten jälkeen: typecheck, build, 508/508 testiä; 9 uutta ajan tulkinnan testiä, joista 7 kaatuu ilman korjausta. Alkukirjaimen ja sarakkeiden muutosta ei tarkistettu selaimessa (esikatselusivu jo poistettu); ne ovat yhden rivin muutoksia
 - [x] **Käyttäjä:** SQL 004 ajettu SQL-editorissa ennen julkaisua 19.12.2026; tarkistuskysely palautti 2 riviä (`total_minutes`, `category`)
 - [x] Julkaisu (0.8.0): commit `2539507` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.8.0
 - [x] iPhone-testi 0.8.0 (käyttäjä 19.12.2026): pääkohdat toimivat. Toiveet: Enter aikakentässä sulkee näppäimistön (yläpalkki näkyviin), ja kappalemäärät skaalautuvat ¼:n tarkkuudella (1 kpl neljälle → ¾ kpl kolmelle; ennen pyöristyi 1 kpl:ksi)
 - [x] Korjaus 0.8.1: aikakentän Enter (näppäimistön Valmis) sulkee näppäimistön eikä tallenna (`src/views/edit.ts`, `index.html`); kappalemäärät pyöristetään lähimpään ¼:aan kuten lusikkamitat (`src/core/scale.ts`), A5 muutettu käyttäjän pyynnöstä (taulukko, pienin askel, esimerkit "1 kpl sipulia 4 → 1 = ¼ kpl" ja "4 → 3 = ¾ kpl"), päätökseen 0003 merkintä. **T:** typecheck, build, 511/511 testiä; uusi "0,75 kpl → ¾" -testi korvaa vanhan "→ 1" -testin, joten se kaatuu vanhalla säännöllä. Enter-käsittelyä ei testattu selaimessa (näppäimistö on tarkistettava iPhonella). Testiohjeeseen kohdat 11–12
-- [ ] Julkaisu (0.8.1) käyttäjän luvalla
-- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V8:n hyväksymistesti": aika ja kategoria tallentuvat ja näkyvät molemmille, kategoriasuodatus toimii, varmuuskopion vienti ja palautus onnistuvat
-- [ ] Päätös 0011 hyväksytty
-- [ ] Käyttäjän hyväksyntä
+- [x] Julkaisu (0.8.1): commit `deb3873` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.8.1
+- [x] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V8:n hyväksymistesti": aika ja kategoria tallentuvat ja näkyvät molemmille, kategoriasuodatus toimii, varmuuskopion vienti ja palautus onnistuvat. Täyttyy (käyttäjä 19.12.2026): kohtien 1–10 pääkohdat toimivat 0.8.0:lla (yksittäisiä kohtia ei raportoitu erikseen), kohdat 11–12 toimivat 0.8.1:llä
+- [x] Päätös 0011 hyväksytty 19.12.2026
+- [x] Käyttäjän hyväksyntä 19.12.2026 (versio 0.8.1)
 
 ## Päätökset
 
@@ -229,11 +229,11 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (hyväksytty 19.12.2026) | decisions/0010 |
 | 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
 | 19.12.2026 | A5: kappalemäärät pyöristetään ¼:aan (oli ½), käyttäjän pyyntö V8:n iPhone-testissä | REQUIREMENTS A5, decisions/0003 |
-| 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (ehdotettu) | decisions/0011 |
+| 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (hyväksytty 19.12.2026) | decisions/0011 |
 
 ## Seuraava askel
 
-1. V8: julkaisu 0.8.1 luvalla, sitten iPhonella `docs/DEVELOPMENT.md`, "V8:n hyväksymistesti", kohdat 11–12 (kohtien 1–10 pääkohdat todettu toimiviksi 0.8.0:lla).
+1. V9 (Suosikit) käyttäjän luvalla, uudessa istunnossa. Siinä päätetään myös, korotetaanko varmuuskopion muoto kolmoseen (päätös 0011, kohta 10).
 2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
 3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
@@ -277,3 +277,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V7: 0.7.1:n palkin siirto poistettu (hyppi iPhonella), palkki kuten 0.7.0:ssa, VR-08 tarkennettu; versio 0.7.2 |
 | 19.12.2026 | V8: valmistusaika ja kategoriat (SQL 004, ajan tulkinta, lomake, kortit, resepti, kategoriasuodatin, varmuuskopion muoto 2); päätös 0011 (ehdotettu); versio 0.8.0, ei julkaistu |
 | 19.12.2026 | V8 julkaistu (0.8.0, SQL 004 ajettu); iPhone-testin pääkohdat toimivat; 0.8.1: Enter aikakentässä sulkee näppäimistön, kappalemäärät ¼:n tarkkuudella (A5 muutettu) |
+| 19.12.2026 | V8 hyväksytty (0.8.1); päätös 0011 hyväksytty |
