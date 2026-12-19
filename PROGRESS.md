@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V2)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V3)
 
 ## Yhteenveto
 
@@ -8,8 +8,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V2)
 | --- | --- |
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
-| Ohjelmointi | 🔄 V0–V2 hyväksytty, sovellus käytössä (0.2.0) |
-| **Seuraava vaihe** | **V3 Kuvat** |
+| Ohjelmointi | 🔄 V0–V2 hyväksytty, sovellus käytössä (0.2.0); V3 toteutettu ja katselmoitu (0.3.0), odottaa julkaisua ja iPhone-testiä |
+| **Seuraava vaihe** | **V3 Kuvat: julkaisu ja iPhone-testi** |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -22,7 +22,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V0 | Supabase ja sovelluspohja | ✅ | 19.12.2026 |
 | V1 | Ydinlogiikka | ✅ | 19.12.2026 |
 | V2 | Reseptit ilman kuvia (käyttöönotto) | ✅ | 19.12.2026 |
-| V3 | Kuvat | ⏳ | – |
+| V3 | Kuvat | 🟡 | – |
 | V4 | Haku ja suodatus | ⏳ | – |
 | V5 | Viimeistely | ⏳ | – |
 
@@ -88,11 +88,16 @@ Hyväksyminen:
 
 ### V3 Kuvat
 
-- [ ] Kamera ja kuvakirjasto, pakkaus kahteen kokoon (VR-12, EV-04)
-- [ ] Tallennusjärjestys (EV-01), vaihto ja poisto (VR-13)
-- [ ] Laiska lataus ja laitteen välimuisti (EV-05)
-- [ ] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa
-- [ ] code-reviewer-katselmointi tehty ja havainnot käsitelty
+- [x] Kamera ja kuvakirjasto (yksi tiedostovalitsin, iOS tarjoaa molemmat), pakkaus kahteen kokoon (VR-12, EV-04): koot ja laatuportaat puhtaina funktioina `src/core/images.ts` (**T**, myös ominaisuustesti), selaimen pakkaus `src/views/compress-image.ts` (toteutettu, ei ajettu selaimessa). Lomake näyttää pakatun kuvan pikselit ja kilotavut
+- [x] Tallennusjärjestys (EV-01), vaihto ja poisto (VR-13): `saveRecipe`/`deleteRecipe` (`src/backend/recipes.ts`) ja Storage-rajapinta (`src/backend/images.ts`), **T** korvikerajapinnalla: kuva ensin, tietue sitten, lähetetty kuva poistetaan virheessä ja peruutuksessa, vanha vasta vahvistuksen jälkeen, ristiriidassa tallennushetken kuva, säilytetty kuva ei kirjoita sarakkeita. Reseptin tunniste luodaan puhelimessa (päätös 0005)
+- [x] Laiska lataus ja laitteen välimuisti (EV-05): `src/state/image-cache.ts` (Cache API `cookbook-images`, siivous latauksen jälkeen, muistissa LRU), pikkukuvat `IntersectionObserver`illa (**T**: välimuisti ja URL-hallinta; listan laiska lataus toteutettu, ei ajettu selaimessa)
+- [x] Valittu kuva säilyy luonnoksessa (VR-16): `src/state/draft-images.ts` (`cookbook-draft-images`), V2:n luonnokset luetaan yhä (**T**)
+- [x] CSP `img-src 'self' blob:` ja testi; uuden version service worker ja asetusten "Asenna uusin versio uudelleen" eivät poista kuvavälimuisteja (**T**)
+- [x] **T:** typecheck, 285/285 testiä ja build 19.12.2026. Testien kyky kaatua varmistettu 15 tilapäisellä rikkomisella (mm. vanhan kuvan poisto ennen tallennusta, lähetetyn kuvan jättäminen virheessä ja peruutuksessa, väärät polut korvauksessa, säilytetyn kuvan sarakkeet, välimuistin ohitus ja siivous, LRU, V2-luonnoksen hylkäys, Storage-virheen tulkinta). Yksi rikkominen (korvauksen polut) jäi aluksi kiinni jäämättä, ja siihen lisättiin testi. Katselmoinnin jälkeen lisätyt testit kaatuvat ilman korjausta (kadonnut vastaus, pikkukuvan lähetyksen siivous)
+- [ ] Kuvasäiliön kirjautumaton tarkistus (TS-03, käyttäjä): `docs/DEVELOPMENT.md`, kun säiliössä on kuva
+- [ ] **Hyväksymiskriteeri (i):** iPhonella otettu kuva näkyy molemmilla, koot EV-04:n rajoissa (testivaiheet `docs/DEVELOPMENT.md`, "V3:n hyväksymistesti")
+- [x] code-reviewer-katselmointi tehty (Korjattava, 1 tärkeä) ja havainnot käsitelty: lähetetty kuva poistetaan virheen jälkeen vain, kun tietokanta vahvistaa, ettei rivi käytä sitä (vastaus voi kadota, vaikka kirjoitus onnistui); `upload`-siivoukselle testit; päätökseen 0005 kohta 4, poistetun reseptin kuva ja välimuistin sanamuoto. Ei korjattu (vähäisiä, kirjattu päätökseen): vaihdettujen pikkukuvien muistiosoitteet vapautuvat vasta uloskirjautuessa; 48 megapikselin kuvien muistinkäyttö testataan tarvittaessa
+- [ ] Päätös 0005 (kuvat) hyväksytty
 - [ ] Käyttäjän hyväksyntä
 
 ### V4 Haku ja suodatus
@@ -125,14 +130,14 @@ Hyväksyminen:
 | 18.12.2026 | B7 päivitetty: pysähtyneen projektin palautusaika 1 vuosi (Supabasen ohje), ei 90 päivää | IMPLEMENTATION_PLAN B7 |
 | 18.12.2026 | Supabasen osoite vain `src/config.ts`:ssä; koonti kirjoittaa sen CSP:hen | decisions/0002 |
 | 19.12.2026 | Luonnos laitteelle joka muutoksella, ristiriita luonnoksen `updated_at`-arvolla, välillä poistettu resepti tallennetaan vahvistuksen jälkeen uutena, vain Tallenna-painike tallentaa | decisions/0004 |
+| 19.12.2026 | Kuvat (ehdotettu): reseptin tunniste puhelimessa, säilytetty kuva ei kirjoita sarakkeita, poistettavat polut luetaan juuri ennen tallennusta, Cache API -välimuisti ja `blob:`-kuvat, valittu kuva luonnoksessa | decisions/0005 |
 
 ## Seuraava askel (V3)
 
-Uusi istunto: lue `CLAUDE.md`, tämä tiedosto, `docs/REQUIREMENTS.md` (VR-12, VR-13, EV-01, EV-04, EV-05), `docs/IMPLEMENTATION_PLAN.md` B2–B5 ja `supabase/migrations/002_storage.sql`. Muista CSP:n `img-src` (ks. huomiot alla).
+1. Käyttäjän lupa commitiin ja pushiin (julkaisu 0.3.0), sitten iPhonella päivitys asetusten painikkeesta.
+2. Käyttäjä tekee iPhone-testin (`docs/DEVELOPMENT.md`, "V3:n hyväksymistesti") ja kuvasäiliön kirjautumattoman tarkistuksen, ja hyväksyy päätöksen 0005.
 
-Ensimmäinen toimenpide: kuvan pakkaus kahteen kokoon (`createImageBitmap` → canvas → JPEG, EV-04) testattavaksi funktioksi, sitten tallennusjärjestys `saveRecipe`-ketjuun (EV-01: kuva ensin, tietue sitten, vanha kuva poistetaan vasta onnistumisen jälkeen).
-
-V2:n rakenne: puhtaat funktiot `src/core/`, Supabase ja tallennus `src/backend/recipes.ts` (`RecipeApi`, `saveRecipe`), tila ja luonnokset `src/state/`, näkymät `src/views/` (lomake `edit.ts` täytetään kerran eikä sitä piirretä uudelleen). Julkaisussa nostetaan versio sekä `src/app-version.ts`:ään että `public/sw.js`:ään; käyttäjä voi päivittää asetusten painikkeilla.
+V3:n rakenne: koot ja polut `src/core/images.ts`, pakkaus `src/views/compress-image.ts`, Storage `src/backend/images.ts`, tallennusketju `saveRecipe`/`deleteRecipe` (`src/backend/recipes.ts`), välimuisti `src/state/image-cache.ts`, luonnoksen kuva `src/state/draft-images.ts`, lomakkeen kuvaosio `src/views/edit-image.ts`.
 
 ## Avoimet kysymykset
 
@@ -142,8 +147,8 @@ V2:n rakenne: puhtaat funktiot `src/core/`, Supabase ja tallennus `src/backend/r
 ## Huomiot myöhemmille vaiheille
 
 - V2 (VR-15): `updated_at` säilytetään merkkijonona (mikrosekunnit); JS:n `Date` pyöristäisi ja ehto ei koskaan täsmäisi. B6:n "Ristiriita havaitaan" todentaa ketjun oikeaa Supabasea vasten.
-- V3/V5: uuden reseptin tunniste syntyy tietokannassa; jos kaksoiskappaleita ilmenee, tunniste voidaan luoda selaimessa (katselmoinnin havainto V2).
-- V3: CSP:n `img-src 'self'` estää `blob:`-kuvat; lisäys ja testin päivitys kuvavaiheessa. Kuvasäiliön kirjautumaton tarkistus tehdään V3:ssa.
+- V5: tunniste luodaan V3:sta alkaen puhelimessa mutta jokaisella tallennusyrityksellä uudelleen, joten lisäyksen kaksoiskappaleriski (V2:n katselmointi) on ennallaan. Jos kaksoiskappaleita ilmenee, tunniste voidaan pitää samana koko lomakkeen ajan ja käsitellä pääavainvirhe tallennettuna.
+- V5 (VR-18): varmuuskopio voi lukea kuvat samalla `download`-kutsulla ja laitteen välimuistista (`src/state/image-cache.ts`).
 - V5 (VR-18): `created_by`/`updated_by` viittaavat `auth.users`-tauluun, joten palautus tyhjään testiprojektiin (B6) vaatii käyttäjätunnisteiden vastaavuuden ratkaisun.
 
 ## Muutosloki
@@ -155,3 +160,4 @@ V2:n rakenne: puhtaat funktiot `src/core/`, Supabase ja tallennus `src/backend/r
 | 19.12.2026 | V0: Supabase-projekti käyttöön, kirjautumaton pääsy estetty (42501), iPhone-testi läpi; V0 hyväksytty |
 | 19.12.2026 | V1: jäsennys, skaalaus ja haku testeineen; päätös 0003; katselmoitu; V1 hyväksytty |
 | 19.12.2026 | V2: lista, reseptinäkymä, lisäys ja muokkaus, luonnokset, ristiriitatarkistus, asetusnäkymä ja manuaalinen päivitys; päätös 0004; katselmoitu; iPhone-testi läpi; V2 hyväksytty ja käytössä (0.2.0) |
+| 19.12.2026 | V3: kuvat (pakkaus, tallennusjärjestys, vaihto ja poisto, välimuisti, luonnoksen kuva); päätös 0005 ehdotettu; katselmoitu; versio 0.3.0 |

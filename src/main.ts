@@ -5,14 +5,17 @@ import { APP_VERSION } from './app-version.ts';
 import { createBackend } from './backend/client.ts';
 import { checkSupabaseConfig } from './backend/config-check.ts';
 import { backendErrorMessage, MESSAGES } from './backend/errors.ts';
+import { createImageApi } from './backend/images.ts';
 import { createRecipeApi } from './backend/recipes.ts';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.ts';
 import { setupServiceWorker } from './pwa/service-worker-client.ts';
 import { hashes, parseRoute } from './router.ts';
+import { createDraftImages, DRAFT_IMAGE_CACHE } from './state/draft-images.ts';
 import { listDrafts } from './state/drafts.ts';
+import { createImageStore, createImageUrls, IMAGE_CACHE, openNamedCache } from './state/image-cache.ts';
 import { createStore } from './state/store.ts';
 import { byId, closeQuestion } from './views/dom.ts';
-import { closeEditor, openEditor } from './views/edit.ts';
+import { closeEditor, openEditor, type EditDeps } from './views/edit.ts';
 import { renderList, setupPullToRefresh, showRefreshing } from './views/list.ts';
 import { renderRecipe } from './views/recipe-view.ts';
 
@@ -56,11 +59,32 @@ function startApp(backend: SupabaseClient): void {
   const submit = byId<HTMLButtonElement>('login-submit');
   const api = createRecipeApi(backend);
   const store = createStore(api);
+  const images = createImageApi(backend);
+  const imageStore = createImageStore(openNamedCache(IMAGE_CACHE), (path) => images.download(path));
+  // EV-05: every thumbnail of the list stays in memory; full-size images only a few at a time.
+  const thumbs = createImageUrls(imageStore, Number.POSITIVE_INFINITY);
+  const fullImages = createImageUrls(imageStore, 3);
+  const editDeps: EditDeps = {
+    api,
+    images,
+    imageStore,
+    fullImages,
+    draftImages: createDraftImages(openNamedCache(DRAFT_IMAGE_CACHE)),
+    newId: () => crypto.randomUUID(),
+  };
   let signedInEmail: string | null = null;
   let signingOut = false;
 
+  /** After a successful load: the device cache keeps only images that recipes still use (EV-05). */
+  const pruneImages = (): void => {
+    const { status, error, recipes } = store.state();
+    if (status !== 'ready' || error !== null) return;
+    const used = new Set([...recipes.values()].flatMap((r) => (r.image ? [r.image.imagePath, r.image.thumbPath] : [])));
+    void imageStore.prune(used);
+  };
+
   // Never inside onAuthStateChange: a Supabase request there would wait for the auth lock forever.
-  const refresh = (): void => void setTimeout(() => void store.refresh(), 0);
+  const refresh = (): void => void setTimeout(() => void store.refresh().then(pruneImages), 0);
 
   function render(): void {
     const route = parseRoute(location.hash);
@@ -77,24 +101,24 @@ function startApp(backend: SupabaseClient): void {
     const state = store.state();
     switch (route.name) {
       case 'list':
-        renderList(state, listDrafts(localStorage), { refresh });
+        renderList(state, listDrafts(localStorage), { refresh, thumbs });
         showRefreshing(state.refreshing);
         show('list');
         break;
       case 'recipe':
-        renderRecipe(state, route.id);
+        renderRecipe(state, route.id, fullImages);
         show('recipe');
         break;
       // The form is filled once; later store changes do not touch what is being typed.
       case 'new':
-        openEditor(null, api, store);
+        openEditor(null, editDeps, store);
         show('edit');
         break;
       case 'edit':
-        if (openEditor(route.id, api, store)) {
+        if (openEditor(route.id, editDeps, store)) {
           show('edit');
         } else {
-          renderRecipe(state, route.id); // still loading, or not found
+          renderRecipe(state, route.id, fullImages); // still loading, or not found
           show('recipe');
         }
         break;
@@ -138,7 +162,11 @@ function startApp(backend: SupabaseClient): void {
     signedInEmail = session?.user.email ?? null;
     if (event === 'SIGNED_OUT' && wasSignedIn && !signingOut) loginError.textContent = MESSAGES.sessionExpired;
     if (event === 'SIGNED_OUT') signingOut = false;
-    if (signedInEmail === null) store.clear();
+    if (signedInEmail === null) {
+      store.clear();
+      thumbs.clear();
+      fullImages.clear();
+    }
     else if (!wasSignedIn && event !== 'INITIAL_SESSION') refresh();
     // Never await Supabase calls inside this callback (supabase-js would deadlock); render is synchronous.
     if (event !== 'INITIAL_SESSION') render();

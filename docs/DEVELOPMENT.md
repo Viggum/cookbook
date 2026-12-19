@@ -65,7 +65,18 @@ Tee nämä Supabasen hallintapaneelissa (<https://supabase.com/dashboard>). Hall
 curl -s "https://<projekti>.supabase.co/rest/v1/recipes?select=id" -H "apikey: <julkinen avain>"
 ```
 
-Vastauksen pitää olla virhe, jonka koodi on `42501` (`permission denied for table recipes`): kirjautumattomalla roolilla ei ole tauluun mitään oikeuksia, joten virhe tulee jo ennen RLS:ää. Tyhjä lista `[]` **ei** kelpaa todisteeksi, koska tietokannassa ei vielä ole reseptejä: se tarkoittaisi, että `001_schema.sql`:n `revoke`-lauseet eivät ole voimassa. Kuvasäiliön vastaava tarkistus tehdään vaiheessa V3, kun säiliössä on kuvia.
+Vastauksen pitää olla virhe, jonka koodi on `42501` (`permission denied for table recipes`): kirjautumattomalla roolilla ei ole tauluun mitään oikeuksia, joten virhe tulee jo ennen RLS:ää. Tyhjä lista `[]` **ei** kelpaa todisteeksi, koska tietokannassa ei vielä ole reseptejä: se tarkoittaisi, että `001_schema.sql`:n `revoke`-lauseet eivät ole voimassa. Kuvasäiliön vastaava tarkistus on alla.
+
+**Tarkistus: kirjautumaton ei saa kuvia (TS-03).** Tee tämä, kun sovelluksella on tallennettu ainakin yksi kuva. Hae kuvan polku: Table Editor (<https://supabase.com/dashboard/project/_/editor>) → taulu `recipes` → kuvallisen reseptin sarake `image_path`, esim. `<reseptin id>/<tunniste>.jpg`. Polkua ei tallenneta repositorioon. Aja sitten Git Bashissa omilla arvoillasi:
+
+```sh
+curl -s "https://<projekti>.supabase.co/storage/v1/object/recipe-images/<image_path>" -H "apikey: <julkinen avain>"
+curl -s "https://<projekti>.supabase.co/storage/v1/object/public/recipe-images/<image_path>" -H "apikey: <julkinen avain>"
+curl -s -X POST "https://<projekti>.supabase.co/storage/v1/object/list/recipe-images" -H "apikey: <julkinen avain>" \
+  -H "Content-Type: application/json" -d '{"prefix":""}'
+```
+
+Kahden ensimmäisen vastauksen pitää olla virhe (esim. `Object not found` tai `Bucket not found`), ei kuvatiedosto, vaikka sama kuva näkyy sovelluksessa kirjautuneena. Kolmannen pitää olla tyhjä lista `[]`. Tässä tyhjä lista kelpaa todisteeksi, koska säiliössä tiedetään olevan kuvia.
 
 **Tarkistus: rekisteröityminen on estetty (TS-01).**
 
@@ -106,6 +117,16 @@ Testaus tehdään aina julkaistusta versiosta kotinäytöltä avattuna. Kotinäy
 1. Molemmat kirjautuvat omalla iPhonellaan kotinäytön sovelluksessa: näkymässä lukee "Kirjautunut: <oma sähköposti>".
 2. Sulje sovellus kokonaan (pyyhkäise pois sovellusvalitsimesta) ja avaa uudelleen: kirjautuminen säilyy ilman salasanaa.
 3. Väärä salasana näyttää "Väärä sähköposti tai salasana." Lentokonetilassa kirjautuminen näyttää "Palvelu ei vastaa…".
+
+**V3:n hyväksymistesti (kuvat):**
+
+1. Lisää resepti ja ota kuva kameralla (Lisää kuva → Ota kuva). Lomakkeessa lukee pakkauksen jälkeen "Uusi kuva: … px, … kt · pikkukuva … px, … kt". **Kriteeri (EV-04):** kuvan pidempi sivu on enintään 1600 px ja koko alle 400 kt (tavoite), pikkukuvan pidempi sivu on 400 px ja koko alle 40 kt. Kirjaa luvut.
+2. Tallenna. Kuva näkyy reseptinäkymässä oikein päin, ja listassa on pikkukuva. Toinen käyttäjä päivittää listan omalla iPhonellaan ja näkee saman pikkukuvan ja kuvan.
+3. Toista kuvakirjaston kuvalla (myös pystykuvalla ja, jos mahdollista, kuvakaappauksella).
+4. **Vaihto ja poisto (VR-13):** vaihda kuva ja tallenna, sitten poista kuva ja tallenna. Kun tarkistat hallintapaneelin Storage → `recipe-images` → reseptin kansio (<https://supabase.com/dashboard/project/_/storage/buckets/recipe-images>), siellä on vaihdon jälkeen vain uuden kuvan kaksi tiedostoa ja poiston jälkeen ei yhtään.
+5. **Keskeneräinen lomake (VR-16):** valitse uudelle reseptille kuva, sulje sovellus sovellusvalitsimesta ja avaa uudelleen. "Jatka"-painike palauttaa lomakkeen ja valitun kuvan.
+6. **Tallennusvirhe (EV-01):** valitse kuva, laita lentokonetila päälle ja tallenna. Sovellus näyttää virheen, eikä reseptiä ilmoiteta tallennetuksi. Kun tallennat uudelleen yhteyden palattua, resepti ja kuva tallentuvat.
+7. **Välimuisti (EV-05):** avaa kuvallinen resepti, jotta kuva latautuu. Sulje sovellus kokonaan ja avaa se uudelleen verkon ollessa päällä, jolloin lista latautuu. Laita sitten lentokonetila päälle ja avaa sama resepti: kuva näkyy, vaikka verkkoa ei ole, joten se tuli laitteen välimuistista. Resepti, jonka kuvaa ei ole avattu, näyttää lentokonetilassa "Kuvaa ei voitu ladata".
 
 ## Varmuuskopio
 

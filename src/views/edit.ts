@@ -3,15 +3,30 @@
  * view opens; every change is kept as a draft on the device (VR-16) until the
  * database confirms the save (EV-01) or the user discards the changes.
  */
-import { BackendError, saveRecipe, type RecipeApi } from '../backend/recipes.ts';
+import type { ImageApi } from '../backend/images.ts';
+import { BackendError, deleteRecipe, saveRecipe, type RecipeApi } from '../backend/recipes.ts';
 import { formatIngredientLine, parseIngredients } from '../core/ingredients.ts';
 import { emptyForm, formFromRecipe, recipeInputFromForm, sameForm, uniqueTags, type Recipe, type RecipeForm } from '../core/recipe.ts';
 import { tagCounts } from '../core/search.ts';
 import { splitTagInput, tagSuggestions } from '../core/tags.ts';
 import { hashes } from '../router.ts';
 import { loadDraft, NEW_RECIPE, removeDraft, saveDraft } from '../state/drafts.ts';
+import type { DraftImages } from '../state/draft-images.ts';
+import type { ImageStore, ImageUrls } from '../state/image-cache.ts';
 import type { Store } from '../state/store.ts';
 import { ask, byId, element } from './dom.ts';
+import { closeImage, forgetDraftImage, imageChange, imageChoice, startImage, wireImagePicker } from './edit-image.ts';
+
+/** What the form needs besides the store. */
+export interface EditDeps {
+  api: RecipeApi;
+  images: ImageApi;
+  /** Device cache: a just-uploaded image is kept there (EV-05). */
+  imageStore: ImageStore;
+  fullImages: ImageUrls;
+  draftImages: DraftImages;
+  newId: () => string;
+}
 
 const nameInput = () => byId<HTMLInputElement>('edit-name');
 const servingsInput = () => byId<HTMLInputElement>('edit-servings');
@@ -41,6 +56,7 @@ function readForm(): RecipeForm {
     instructions: instructionsInput().value,
     tags: [...(session?.tags ?? [])],
     source: sourceInput().value,
+    image: imageChoice(),
   };
 }
 
@@ -114,6 +130,12 @@ function takeTypedTags(store: Store, all: boolean): void {
   changed(store);
 }
 
+/** The draft of a form, text and image, is no longer needed. */
+function forgetDraft(key: string): void {
+  removeDraft(localStorage, key);
+  forgetDraftImage(key);
+}
+
 /** Every change: preview, tags and the draft on the device (VR-16). */
 function changed(store: Store): void {
   if (!session) return;
@@ -121,7 +143,7 @@ function changed(store: Store): void {
   renderTags(store);
   const form = readForm();
   if (sameForm(form, session.original)) {
-    removeDraft(localStorage, session.key);
+    forgetDraft(session.key);
   } else {
     saveDraft(localStorage, { recipeId: session.key, form, baseUpdatedAt: session.baseUpdatedAt, savedAt: new Date().toISOString() });
   }
@@ -166,13 +188,15 @@ async function leave(target: string): Promise<void> {
     const discard = await ask('Hylätäänkö tallentamattomat muutokset?', 'Hylkää muutokset', 'Jatka muokkausta', true);
     if (!discard || session !== current) return; // the view changed while the question was open
   }
-  removeDraft(localStorage, current.key);
+  forgetDraft(current.key);
   session = null;
+  closeImage();
   location.replace(target);
 }
 
-async function save(api: RecipeApi, store: Store): Promise<void> {
-  if (!session || session.saving) return;
+async function save(deps: EditDeps, store: Store): Promise<void> {
+  const change = imageChange();
+  if (!session || session.saving || change === null) return;
   takeTypedTags(store, true);
   const { input, errors } = recipeInputFromForm(readForm());
   showErrors(errors);
@@ -188,7 +212,7 @@ async function save(api: RecipeApi, store: Store): Promise<void> {
   button.textContent = 'Tallennetaan…';
   try {
     const target = current.key === NEW_RECIPE || current.baseUpdatedAt === null ? null : { id: current.key, baseUpdatedAt: current.baseUpdatedAt };
-    const outcome = await saveRecipe(api, target, input, () =>
+    const outcome = await saveRecipe(deps, target, input, change, () =>
       ask(
         'Toinen käyttäjä on muuttanut tai poistanut tämän reseptin sen jälkeen, kun aloitit muokkauksen. Tallennetaanko sinun versiosi hänen muutostensa päälle?',
         'Korvaa toisen muutokset',
@@ -200,10 +224,16 @@ async function save(api: RecipeApi, store: Store): Promise<void> {
       showSaveError(failureText('Reseptiä ei tallennettu.', current));
       return;
     }
-    store.put(outcome.recipe);
-    removeDraft(localStorage, current.key);
+    const saved = outcome.recipe;
+    if (change.kind === 'new' && saved.image) {
+      // The uploader already has the files: no download back (EV-05).
+      await Promise.all([deps.imageStore.keep(saved.image.imagePath, change.image.full), deps.imageStore.keep(saved.image.thumbPath, change.image.thumb)]);
+    }
+    store.put(saved);
+    forgetDraft(current.key);
     session = null;
-    location.replace(hashes.recipe(outcome.recipe.id));
+    closeImage();
+    location.replace(hashes.recipe(saved.id));
   } catch (error) {
     showSaveError(failureText(error instanceof BackendError ? error.message : `Tallennus epäonnistui: ${String(error)}.`, current));
   } finally {
@@ -213,7 +243,7 @@ async function save(api: RecipeApi, store: Store): Promise<void> {
   }
 }
 
-async function deleteRecipe(api: RecipeApi, store: Store): Promise<void> {
+async function removeRecipe(deps: EditDeps, store: Store): Promise<void> {
   const current = session;
   if (!current || current.saving || current.key === NEW_RECIPE) return;
   const title = nameInput().value.trim() || 'resepti';
@@ -223,10 +253,11 @@ async function deleteRecipe(api: RecipeApi, store: Store): Promise<void> {
   current.saving = true;
   setBusy(true);
   try {
-    await api.remove(key);
+    await deleteRecipe(deps, key);
     store.delete(key);
-    removeDraft(localStorage, key);
+    forgetDraft(key);
     session = null;
+    closeImage();
     location.replace(hashes.list);
   } catch (error) {
     showSaveError(error instanceof BackendError ? error.message : `Poisto epäonnistui: ${String(error)}.`);
@@ -236,30 +267,32 @@ async function deleteRecipe(api: RecipeApi, store: Store): Promise<void> {
   }
 }
 
-function wire(api: RecipeApi, store: Store): void {
+function wire(deps: EditDeps, store: Store): void {
   if (wired) return;
   wired = true;
   const form = byId<HTMLFormElement>('edit-form');
   form.addEventListener('input', (event) => {
+    if (event.target === byId('edit-image-input')) return; // the image part reports its own changes
     if (event.target === tagInput()) takeTypedTags(store, false);
     changed(store);
   });
+  wireImagePicker({ drafts: deps.draftImages, images: deps.fullImages }, () => changed(store));
   // Only the save button saves: the keyboard's Go key in a field must not save a half-typed recipe.
   form.addEventListener('submit', (event) => event.preventDefault()); // never submitted anywhere (CSP form-action 'none')
-  byId('edit-save').addEventListener('click', () => void save(api, store));
+  byId('edit-save').addEventListener('click', () => void save(deps, store));
   tagInput().addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault(); // Enter adds the tag instead of submitting the form
     takeTypedTags(store, true);
   });
-  byId('edit-delete').addEventListener('click', () => void deleteRecipe(api, store));
+  byId('edit-delete').addEventListener('click', () => void removeRecipe(deps, store));
   byId('edit-cancel').addEventListener('click', () => {
     if (!session) return;
     void leave(session.key === NEW_RECIPE ? hashes.list : hashes.recipe(session.key));
   });
   byId('edit-discard').addEventListener('click', () => {
     if (!session) return;
-    removeDraft(localStorage, session.key);
+    forgetDraft(session.key);
     const key = session.key;
     session = null;
     const recipe = store.state().recipes.get(key);
@@ -279,6 +312,7 @@ function start(key: string, recipe: Recipe | null, store: Store): void {
     saving: false,
   };
   writeForm(draft?.form ?? original);
+  startImage(key, recipe?.image ?? null, draft?.form.image ?? 'keep');
   byId('edit-title').textContent = key === NEW_RECIPE ? 'Uusi resepti' : 'Muokkaa';
   byId('edit-delete').hidden = key === NEW_RECIPE;
   byId('edit-notice').hidden = draft === null;
@@ -294,8 +328,8 @@ function start(key: string, recipe: Recipe | null, store: Store): void {
  * Opens the form for a new recipe (id null) or an existing one. Returns false
  * while the recipe is not loaded yet; the caller tries again after loading.
  */
-export function openEditor(id: string | null, api: RecipeApi, store: Store): boolean {
-  wire(api, store);
+export function openEditor(id: string | null, deps: EditDeps, store: Store): boolean {
+  wire(deps, store);
   const key = id ?? NEW_RECIPE;
   if (session?.key === key) return true; // already open: keep what is typed
   if (id === null) {
@@ -318,4 +352,5 @@ export function openEditor(id: string | null, api: RecipeApi, store: Store): boo
 /** Forget the open form when another view opens (its draft stays on the device). */
 export function closeEditor(): void {
   session = null;
+  closeImage();
 }

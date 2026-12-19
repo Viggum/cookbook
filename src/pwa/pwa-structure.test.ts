@@ -28,7 +28,8 @@ it('has a strict CSP (TS-06)', () => {
   expect(csp).toContain("form-action 'none'");
   expect(csp).not.toContain("'unsafe-inline'");
   expect(csp).not.toContain("'unsafe-eval'");
-  expect(directive('img-src')).toBe("'self'");
+  // Recipe images are shown as object URLs of files fetched signed in (TS-03, EV-05); never other origins.
+  expect(directive('img-src')).toBe("'self' blob:");
 });
 
 it('connects only to its own origin and the Supabase project written in by the build (TS-06)', () => {

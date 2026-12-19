@@ -12,6 +12,7 @@ const recipe = (id: string): Recipe => ({
   instructions: '',
   tags: [],
   source: null,
+  image: null,
   createdBy: 'u1',
   createdAt: '2026-12-19T10:00:00Z',
   updatedBy: 'u1',
@@ -25,7 +26,8 @@ function api(load: () => Promise<Recipe[]>, names = new Map([['u1', 'Testikäytt
     insert: async () => recipe('x'),
     updateIfUnchanged: async () => null,
     overwrite: async () => null,
-    remove: async () => undefined,
+    storedImage: async () => null,
+    remove: async () => null,
   };
 }
 

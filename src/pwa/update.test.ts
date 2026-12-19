@@ -10,6 +10,6 @@ it('reads the version from the published service worker', () => {
 });
 
 it("removes only this app's shell caches on reinstall (A8)", () => {
-  const names = ['cookbook-shell-0.1.0', 'cookbook-shell-0.2.0', 'cookbook-images', 'pwa-apps-shell-1.0.0', 'shell-cookbook'];
+  const names = ['cookbook-shell-0.1.0', 'cookbook-shell-0.2.0', 'cookbook-images', 'cookbook-draft-images', 'pwa-apps-shell-1.0.0', 'shell-cookbook'];
   expect(ownShellCaches(names, 'cookbook')).toEqual(['cookbook-shell-0.1.0', 'cookbook-shell-0.2.0']);
 });

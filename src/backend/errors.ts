@@ -16,6 +16,7 @@ export const MESSAGES = {
     'Palvelu ei vastaa. Tarkista verkkoyhteys ja yritä uudelleen. Jos vika jatkuu, Supabase-projekti voi olla pysähtynyt käyttämättömyyden vuoksi, ja se herätetään hallintapaneelista.',
   sessionExpired: 'Istunto on vanhentunut. Kirjaudu uudelleen.',
   configMissing: 'Sovellusta ei ole vielä yhdistetty Supabaseen: projektin osoite ja julkinen avain puuttuvat asetuksista.',
+  imageTooLarge: 'Kuva on liian suuri tallennettavaksi. Kokeile toista kuvaa.',
   forbidden: 'Tunnuksellasi ei ole oikeutta reseptikirjaan. Kirjaudu ulos ja sisään uudelleen; jos vika jatkuu, tunnusta ei ole lisätty jäseneksi.',
 } as const;
 
@@ -33,6 +34,7 @@ export function backendErrorMessage(error: BackendErrorLike): string {
   }
   // Database rules said no (RLS or missing grant): the user is not in members.
   if (error.code === '42501') return MESSAGES.forbidden;
+  if (error.code === 'image_too_large') return MESSAGES.imageTooLarge;
   // No response (status 0) or a server/gateway error, e.g. a paused project.
   if (error.name === 'AuthRetryableFetchError' || error.status === 0 || (error.status ?? 0) >= 500) {
     return MESSAGES.unreachable;

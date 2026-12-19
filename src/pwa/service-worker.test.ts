@@ -131,7 +131,7 @@ it('serves the response even when storing it fails', async () => {
 });
 
 it('deletes only its own older shell caches on activation', async () => {
-  const others = ['counter-shell-0.1.1', 'receipt-calculator-shell-0.9.0', 'cookbook-images-v1', 'cookbookx-shell-0.0.1'];
+  const others = ['counter-shell-0.1.1', 'receipt-calculator-shell-0.9.0', 'cookbook-images', 'cookbook-draft-images', 'cookbookx-shell-0.0.1'];
   const sw = loadServiceWorker(['cookbook-shell-0.0.0-old', ...others]);
   await sw.fetch(SCOPE, { mode: 'navigate' }); // creates the current shell cache
   const current = [...sw.stores.keys()].find((name) => !name.endsWith('-old') && !others.includes(name));

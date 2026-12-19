@@ -1,16 +1,57 @@
 /**
- * The recipe list (VR-03, VR-04): newest first, name and tags. Search, tag
- * filter and the order choice come in V4, thumbnails in V3.
+ * The recipe list (VR-03, VR-04): newest first, thumbnail, name and tags.
+ * Thumbnails load only when their card comes near the screen (EV-05).
+ * Search, tag filter and the order choice come in V4.
  */
 import { buildSearchIndex, searchRecipes } from '../core/search.ts';
 import type { Draft } from '../state/drafts.ts';
 import { NEW_RECIPE } from '../state/drafts.ts';
+import type { ImageUrls } from '../state/image-cache.ts';
 import type { StoreState } from '../state/store.ts';
 import { hashes } from '../router.ts';
 import { byId, element } from './dom.ts';
 
 export interface ListActions {
   refresh(): void;
+  thumbs: ImageUrls;
+}
+
+/** EV-05: a thumbnail starts loading when its card is within this distance of the screen. */
+const LOAD_MARGIN = '300px 0px';
+let observer: IntersectionObserver | null = null;
+const waiting = new WeakMap<Element, () => void>();
+
+/** Loads the thumbnail into the box when the box comes near the screen (the list is hidden: nothing loads). */
+function thumbnail(path: string, thumbs: ImageUrls): HTMLElement {
+  const box = element('span', '', 'thumb');
+  const image = element('img');
+  image.alt = '';
+  image.decoding = 'async';
+  box.append(image);
+  const ready = thumbs.peek(path);
+  if (ready) {
+    image.src = ready;
+    return box;
+  }
+  waiting.set(box, () => {
+    thumbs
+      .load(path)
+      .then((url) => (image.src = url))
+      .catch(() => box.classList.add('failed')); // stays an empty box; tried again when the list is drawn next
+  });
+  observer ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer!.unobserve(entry.target);
+        waiting.get(entry.target)?.();
+        waiting.delete(entry.target);
+      }
+    },
+    { rootMargin: LOAD_MARGIN },
+  );
+  observer.observe(box);
+  return box;
 }
 
 function notice(text: string, buttonText: string, onClick: () => void, alert = false): HTMLElement {
@@ -40,6 +81,7 @@ export function renderList(state: StoreState, drafts: readonly Draft[], actions:
     notices.append(notice(shown, 'Yritä uudelleen', actions.refresh, true));
   }
 
+  observer?.disconnect(); // the old cards are about to go
   list.replaceChildren();
   if (state.status === 'loading') {
     if (state.error === null) list.append(element('li', 'Ladataan reseptejä…', 'muted'));
@@ -53,12 +95,14 @@ export function renderList(state: StoreState, drafts: readonly Draft[], actions:
   for (const recipe of recipes) {
     const link = element('a', '', 'recipe-card');
     link.href = hashes.recipe(recipe.id);
-    link.append(element('span', recipe.title, 'recipe-card-title'));
+    const text = element('span', '', 'recipe-card-text');
+    text.append(element('span', recipe.title, 'recipe-card-title'));
     if (recipe.tags.length > 0) {
       const tags = element('span', '', 'chips small');
       for (const tag of recipe.tags) tags.append(element('span', tag, 'chip'));
-      link.append(tags);
+      text.append(tags);
     }
+    link.append(recipe.image ? thumbnail(recipe.image.thumbPath, actions.thumbs) : element('span', '', 'thumb empty'), text);
     const item = element('li');
     item.append(link);
     list.append(item);

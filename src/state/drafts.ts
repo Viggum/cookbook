@@ -5,7 +5,7 @@
  *
  * Keys start with the app id (TS-07): "cookbook:draft:<recipe id | new>".
  */
-import type { RecipeForm } from '../core/recipe.ts';
+import type { ImageChoice, RecipeForm } from '../core/recipe.ts';
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
@@ -21,24 +21,39 @@ export interface Draft {
   savedAt: string;
 }
 
-function isForm(value: unknown): value is RecipeForm {
-  if (typeof value !== 'object' || value === null) return false;
+const IMAGE_CHOICES: readonly unknown[] = ['keep', 'remove', 'new'] satisfies ImageChoice[];
+
+/** The stored form, or null if it is not one. A draft written before V3 has no image choice: it kept the image. */
+function formOf(value: unknown): RecipeForm | null {
+  if (typeof value !== 'object' || value === null) return null;
   const form = value as Record<string, unknown>;
-  return (
+  const valid =
     ['title', 'servings', 'ingredients', 'instructions', 'source'].every((key) => typeof form[key] === 'string') &&
     Array.isArray(form.tags) &&
-    form.tags.every((tag) => typeof tag === 'string')
-  );
+    form.tags.every((tag) => typeof tag === 'string') &&
+    (form.image === undefined || IMAGE_CHOICES.includes(form.image));
+  if (!valid) return null;
+  const text = form as Record<'title' | 'servings' | 'ingredients' | 'instructions' | 'source', string>;
+  return {
+    title: text.title,
+    servings: text.servings,
+    ingredients: text.ingredients,
+    instructions: text.instructions,
+    tags: form.tags as string[],
+    source: text.source,
+    image: (form.image ?? 'keep') as ImageChoice,
+  };
 }
 
 function parseDraft(text: string | null): Draft | null {
   if (text === null) return null;
   try {
     const value = JSON.parse(text) as Record<string, unknown>;
-    if (typeof value.recipeId !== 'string' || !isForm(value.form) || typeof value.savedAt !== 'string') return null;
+    const form = formOf(value.form);
+    if (typeof value.recipeId !== 'string' || form === null || typeof value.savedAt !== 'string') return null;
     const base = value.baseUpdatedAt;
     if (base !== null && typeof base !== 'string') return null;
-    return { recipeId: value.recipeId, form: value.form, baseUpdatedAt: base, savedAt: value.savedAt };
+    return { recipeId: value.recipeId, form, baseUpdatedAt: base, savedAt: value.savedAt };
   } catch {
     return null;
   }

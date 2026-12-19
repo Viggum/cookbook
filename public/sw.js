@@ -1,12 +1,14 @@
 // Service worker of the Reseptikirja app (copied from Viggum/pwa-apps). Scope: /cookbook/.
 //
 // Caches only the app's page and the build's hashed JS/CSS (allowlist). Never
-// caches Supabase requests (other origin), recipe images or other user data.
+// caches Supabase requests (other origin), recipe images or other user data:
+// the page itself keeps images in the caches cookbook-images and
+// cookbook-draft-images (EV-05, VR-16), which this worker never deletes.
 // Release a new version: bump VERSION and src/app-version.ts (a test keeps them equal).
 'use strict';
 
 const APP_ID = 'cookbook';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 const SHELL_PREFIX = `${APP_ID}-shell-`;
 const SHELL_CACHE = `${SHELL_PREFIX}${VERSION}`;

@@ -6,7 +6,7 @@
     <!-- The build writes the Supabase project origin in place of __SUPABASE_ORIGIN__ (src/config.ts, TS-06). -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' __SUPABASE_ORIGIN__; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' __SUPABASE_ORIGIN__; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
@@ -110,6 +110,20 @@
             <div id="edit-tags" class="chips"></div>
             <input id="edit-tag-input" type="text" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="Kirjoita tagi ja paina rivinvaihtoa tai pilkkua" aria-label="Uusi tagi" />
             <div id="edit-tag-suggestions" class="chips"></div>
+          </div>
+
+          <!-- VR-12, VR-13: one file input; iOS offers the camera and the photo library. -->
+          <div class="card stack">
+            <span class="field-label">Kuva</span>
+            <img id="edit-image-preview" class="image-preview" alt="Reseptin kuva" hidden />
+            <p id="edit-image-status" class="muted" role="status"></p>
+            <div class="image-actions">
+              <label class="button secondary">
+                <span id="edit-image-pick-text">Lisää kuva</span>
+                <input id="edit-image-input" type="file" accept="image/*" class="visually-hidden" />
+              </label>
+              <button id="edit-image-remove" type="button" class="secondary" hidden>Poista kuva</button>
+            </div>
           </div>
 
           <div class="card stack">

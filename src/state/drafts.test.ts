@@ -52,6 +52,20 @@ describe('drafts (VR-16)', () => {
     expect(listDrafts(store).map((d) => d.form.title)).toEqual(['Uusi', 'Vanha']);
   });
 
+  it('keeps the image choice, and reads a draft written before V3 as keeping the image', () => {
+    const store = memoryStore();
+    const withImage = { ...draft('r1', '2026-12-19T10:00:00Z'), form: { ...emptyForm(), image: 'new' as const } };
+    saveDraft(store, withImage);
+    expect(loadDraft(store, 'r1')?.form.image).toBe('new');
+
+    const { image: _dropped, ...oldForm } = emptyForm();
+    store.data.set('cookbook:draft:r2', JSON.stringify({ ...draft('r2', '2026-12-19T10:00:00Z'), form: oldForm }));
+    expect(loadDraft(store, 'r2')?.form.image).toBe('keep');
+
+    store.data.set('cookbook:draft:r3', JSON.stringify({ ...draft('r3', '2026-12-19T10:00:00Z'), form: { ...emptyForm(), image: 'x' } }));
+    expect(loadDraft(store, 'r3')).toBeNull();
+  });
+
   it('reports a refused write instead of throwing', () => {
     expect(saveDraft(memoryStore(true), draft('r1', '2026-12-19T10:00:00Z'))).toBe(false);
   });

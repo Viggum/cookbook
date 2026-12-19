@@ -7,6 +7,7 @@ import {
   instructionSteps,
   recipeFromRow,
   recipeInputFromForm,
+  recipeToRow,
   sameForm,
   sourceLink,
   uniqueTags,
@@ -44,6 +45,16 @@ describe('recipeFromRow', () => {
     ]);
   });
 
+  it('reads the image only when both files are stored (VR-13)', () => {
+    expect(recipeFromRow(row).image).toBeNull();
+    expect(recipeFromRow({ ...row, image_path: 'r1/a.jpg', thumb_path: 'r1/a_thumb.jpg' }).image).toEqual({
+      imagePath: 'r1/a.jpg',
+      thumbPath: 'r1/a_thumb.jpg',
+    });
+    expect(recipeFromRow({ ...row, image_path: 'r1/a.jpg', thumb_path: null }).image).toBeNull();
+    expect(recipeFromRow({ ...row, image_path: '', thumb_path: 'r1/a_thumb.jpg' }).image).toBeNull();
+  });
+
   it('rejects a row without an id or timestamps', () => {
     expect(() => recipeFromRow({ ...row, id: undefined })).toThrow();
     expect(() => recipeFromRow({ ...row, updated_at: null })).toThrow();
@@ -59,6 +70,7 @@ describe('the edit form', () => {
     instructions: '  Sekoita.\n\nPaista. ',
     tags: ['Jälkiruoka', ' arki', 'jälkiruoka', ''],
     source: '  https://example.com/pannukakku ',
+    image: 'keep',
   };
 
   it('builds the stored recipe (VR-08)', () => {
@@ -105,10 +117,29 @@ describe('the edit form', () => {
     expect(sameForm(form, { ...form })).toBe(true);
     expect(sameForm(form, { ...form, tags: ['jälkiruoka'] })).toBe(false);
     expect(sameForm(form, { ...form, instructions: 'x' })).toBe(false);
+    expect(sameForm(form, { ...form, image: 'new' })).toBe(false);
+    expect(sameForm(form, { ...form, image: 'remove' })).toBe(false);
   });
 
   it('keeps tags lower case and unique (A5, VR-17)', () => {
     expect(uniqueTags(['Kana', 'kana ', 'ARKI', ''])).toEqual(['kana', 'arki']);
+  });
+});
+
+describe('recipeToRow (decision 0005)', () => {
+  const input = recipeInputFromForm({ ...emptyForm(), title: 'Keitto' }).input!;
+
+  it('leaves the image columns out when the image is kept, so an overwrite cannot bring back a removed file', () => {
+    expect(recipeToRow(input)).not.toHaveProperty('image_path');
+    expect(recipeToRow(input)).not.toHaveProperty('thumb_path');
+  });
+
+  it('writes both columns for a new image and nulls for a removed one', () => {
+    expect(recipeToRow({ ...input, image: { imagePath: 'r/a.jpg', thumbPath: 'r/a_thumb.jpg' } })).toMatchObject({
+      image_path: 'r/a.jpg',
+      thumb_path: 'r/a_thumb.jpg',
+    });
+    expect(recipeToRow({ ...input, image: null })).toMatchObject({ image_path: null, thumb_path: null });
   });
 });
 

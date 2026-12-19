@@ -1,11 +1,12 @@
 /**
- * One recipe (VR-05, VR-06): name, servings with scaling, ingredients by group,
- * numbered steps, tags, source and who changed it last. Image in V3, screen
- * wake lock (VR-07) in V5. All recipe text is set as text, never HTML (TS-05).
+ * One recipe (VR-05, VR-06): image, name, servings with scaling, ingredients
+ * by group, numbered steps, tags, source and who changed it last. Screen wake
+ * lock (VR-07) in V5. All recipe text is set as text, never HTML (TS-05).
  */
 import { instructionSteps, SERVINGS_MAX, SERVINGS_MIN, sourceLink, type Recipe } from '../core/recipe.ts';
 import { scaleIngredientLine } from '../core/scale.ts';
 import { hashes } from '../router.ts';
+import type { ImageUrls } from '../state/image-cache.ts';
 import type { StoreState } from '../state/store.ts';
 import { byId, element, formatTime } from './dom.ts';
 
@@ -66,6 +67,24 @@ function ingredientList(recipe: Recipe, servings: number): HTMLElement {
   return box;
 }
 
+/** The full-size image (EV-05: from the device when it is there). */
+function recipeImage(recipe: Recipe, images: ImageUrls): HTMLElement {
+  const box = element('div', '', 'recipe-image');
+  const image = element('img');
+  image.alt = recipe.title;
+  box.append(image);
+  const path = recipe.image!.imagePath;
+  const ready = images.peek(path);
+  if (ready) image.src = ready;
+  else {
+    images
+      .load(path)
+      .then((url) => (image.src = url))
+      .catch(() => box.replaceChildren(element('p', 'Kuvaa ei voitu ladata. Se näkyy, kun yhteys toimii.', 'muted')));
+  }
+  return box;
+}
+
 function metaLine(label: string, who: string | undefined, when: string): HTMLElement {
   return element('p', `${label}: ${who ?? 'tuntematon'}, ${formatTime(when)}`, 'muted');
 }
@@ -75,10 +94,10 @@ let rendered = '';
 
 function signature(state: StoreState, id: string, recipe: Recipe | undefined): string {
   const names = [...state.names].map(([key, name]) => `${key}=${name}`).join(',');
-  return JSON.stringify([id, recipe?.updatedAt ?? null, state.status, state.error, names, shown?.id === id ? shown.servings : null]);
+  return JSON.stringify([id, recipe?.updatedAt ?? null, recipe?.image?.imagePath ?? null, state.status, state.error, names, shown?.id === id ? shown.servings : null]);
 }
 
-export function renderRecipe(state: StoreState, id: string): void {
+export function renderRecipe(state: StoreState, id: string, images: ImageUrls): void {
   const content = byId('recipe-content');
   const edit = byId<HTMLAnchorElement>('recipe-edit');
   const recipe = state.recipes.get(id);
@@ -98,9 +117,10 @@ export function renderRecipe(state: StoreState, id: string): void {
   if (shown?.id !== id) shown = { id, servings: recipe.servings };
   const rerender = (servings: number): void => {
     shown = { id, servings };
-    renderRecipe(state, id);
+    renderRecipe(state, id, images);
   };
 
+  if (recipe.image) content.append(recipeImage(recipe, images));
   content.append(element('h1', recipe.title), servingsControl(recipe, shown.servings, rerender));
 
   const ingredients = element('section', '', 'card stack');

@@ -2,6 +2,7 @@
  * The recipe as the app uses it, its database row form, and the small pure
  * helpers of the recipe and edit views (A5, VR-05, VR-08–VR-11, TS-05).
  */
+import type { ImageFiles } from './images.ts';
 import { parseIngredientLine, parseIngredients, type IngredientLine } from './ingredients.ts';
 import { normalizeTag } from './search.ts';
 
@@ -13,6 +14,8 @@ export interface Recipe {
   instructions: string;
   tags: string[];
   source: string | null;
+  /** Both stored files, or null when the recipe has no image (VR-13). */
+  image: ImageFiles | null;
   createdBy: string;
   createdAt: string;
   updatedBy: string;
@@ -28,6 +31,8 @@ export interface RecipeInput {
   instructions: string;
   tags: string[];
   source: string | null;
+  /** The image columns to write; undefined leaves them as stored (decision 0005), null removes the image. */
+  image?: ImageFiles | null;
 }
 
 export const TITLE_MAX = 200;
@@ -75,6 +80,7 @@ export function recipeFromRow(row: unknown): Recipe {
     instructions: isString(r.instructions) ? r.instructions : '',
     tags: Array.isArray(r.tags) ? r.tags.filter(isString) : [],
     source: isString(r.source) && r.source !== '' ? r.source : null,
+    image: isString(r.image_path) && r.image_path !== '' && isString(r.thumb_path) && r.thumb_path !== '' ? { imagePath: r.image_path, thumbPath: r.thumb_path } : null,
     createdBy: r.created_by as string,
     createdAt: r.created_at as string,
     updatedBy: r.updated_by as string,
@@ -83,7 +89,7 @@ export function recipeFromRow(row: unknown): Recipe {
 }
 
 export function recipeToRow(input: RecipeInput): Record<string, unknown> {
-  return {
+  const row: Record<string, unknown> = {
     title: input.title,
     servings: input.servings,
     ingredients: input.ingredients,
@@ -91,6 +97,11 @@ export function recipeToRow(input: RecipeInput): Record<string, unknown> {
     tags: input.tags,
     source: input.source,
   };
+  if (input.image !== undefined) {
+    row.image_path = input.image?.imagePath ?? null;
+    row.thumb_path = input.image?.thumbPath ?? null;
+  }
+  return row;
 }
 
 /** The ingredients text area of the edit form, rebuilt from the stored lines. */
@@ -117,6 +128,13 @@ export function sourceLink(source: string | null): string | null {
   }
 }
 
+/**
+ * What the form does to the image (VR-13): keep the stored one (or none),
+ * remove it, or replace it with a newly chosen one (whose files are kept
+ * outside the form, src/state/draft-images.ts).
+ */
+export type ImageChoice = 'keep' | 'remove' | 'new';
+
 /** The fields of the edit form as typed. */
 export interface RecipeForm {
   title: string;
@@ -125,6 +143,7 @@ export interface RecipeForm {
   instructions: string;
   tags: string[];
   source: string;
+  image: ImageChoice;
 }
 
 export type FormErrors = Partial<Record<'title' | 'servings', string>>;
@@ -169,11 +188,12 @@ export function formFromRecipe(recipe: Recipe): RecipeForm {
     instructions: recipe.instructions,
     tags: [...recipe.tags],
     source: recipe.source ?? '',
+    image: 'keep',
   };
 }
 
 export function emptyForm(): RecipeForm {
-  return { title: '', servings: String(DEFAULT_SERVINGS), ingredients: '', instructions: '', tags: [], source: '' };
+  return { title: '', servings: String(DEFAULT_SERVINGS), ingredients: '', instructions: '', tags: [], source: '', image: 'keep' };
 }
 
 /** Same content, so leaving the form loses nothing. */
@@ -184,6 +204,7 @@ export function sameForm(a: RecipeForm, b: RecipeForm): boolean {
     a.ingredients === b.ingredients &&
     a.instructions === b.instructions &&
     a.source === b.source &&
+    a.image === b.image &&
     a.tags.join('\n') === b.tags.join('\n')
   );
 }
