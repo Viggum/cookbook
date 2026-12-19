@@ -121,11 +121,11 @@ Kerroin k = valittu annosmäärä / reseptin annosmäärä. Jokainen määrä ke
 | Yksikön tyyppi | Yksiköt | Pyöristys ja näyttö |
 | --- | --- | --- |
 | Lusikka- ja desimitat | tl, rkl, mm, dl, ripaus | Lähimpään ¼; näytetään murtolukuna (¾, 1¼) |
-| Kappalemäärät | kpl, prk, pss, pkt, rs, tlk, ei yksikköä | Lähimpään ½ (1½) |
+| Kappalemäärät | kpl, prk, pss, pkt, rs, tlk, ei yksikköä | Lähimpään ¼; näytetään murtolukuna (¾, 1½) |
 | Paino ja tilavuus | g, kg, ml, cl, l | Alle 10: yksi desimaali; 10–100: kokonaisluku; yli 100: lähimpään 5 |
 
 - Kertoimella 1 näytetään alkuperäinen rivi sellaisenaan.
-- Nollaa suurempi määrä ei koskaan pyöristy nollaksi, vaan näytetään yksikön pienin askel (¼ tai ½). Pyöristys tehdään niin, ettei liukulukuvirhe muuta tulosta (esim. 2,25 → 2,3).
+- Nollaa suurempi määrä ei koskaan pyöristy nollaksi, vaan näytetään yksikön pienin askel (¼, painolla ja tilavuudella 0,1). Pyöristys tehdään niin, ettei liukulukuvirhe muuta tulosta (esim. 2,25 → 2,3).
 - Välin molemmat päät skaalataan.
 - Aineen nimeä ei taivuteta, eikä sulkeissa olevaa lisämäärää skaalata.
 - Desimaalierotin on pilkku, ja turha ",0" jätetään pois.
@@ -139,7 +139,8 @@ Kerroin k = valittu annosmäärä / reseptin annosmäärä. Jokainen määrä ke
 | 1 rkl voita | 4 → 3 | ¾ rkl voita |
 | 0,5 dl kermaa | 4 → 6 | ¾ dl kermaa |
 | 3 kananmunaa | 4 → 6 | 4½ kananmunaa |
-| 1 kpl sipulia | 4 → 1 | ½ kpl sipulia |
+| 1 kpl sipulia | 4 → 1 | ¼ kpl sipulia |
+| 1 kpl sipulia | 4 → 3 | ¾ kpl sipulia |
 | 2–3 valkosipulinkynttä | 2 → 4 | 4–6 valkosipulinkynttä |
 | 250 g jauhelihaa | 4 → 6 | 375 g jauhelihaa |
 | 400 g perunoita | 4 → 3 | 300 g perunoita |
@@ -247,3 +248,4 @@ Taustapalvelun ja repositorion valinnat kirjataan päätösdokumenteiksi hakemis
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus ([UI_PROPOSAL.md](UI_PROPOSAL.md), päätös 0008): A2 suosikit pois rajauksista; A3 oma tyyli ja vaalea oletus; VR-03 ja VR-08 muutettu; uudet VR-20–VR-25; A5 valmistusaika ja kategoria; uusi HS-10. Käyttäjä hyväksyi. |
 | 19.12.2026 | EV-02: sovellus avautuu V6:sta lähtien Kotiin, joten 2 sekunnin raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (päätös 0009, kohta 8). Käyttäjä hyväksyi. |
 | 19.12.2026 | VR-08 tarkennettu: yläpalkki saa olla piilossa näppäimistön ollessa auki (V7:n iPhone-testi, päätös 0010). Käyttäjä hyväksyi. |
+| 19.12.2026 | A5: kappalemäärät pyöristetään lähimpään ¼:aan (oli ½), jotta esim. 1 kpl neljälle on ¾ kpl kolmelle; esimerkki "1 kpl sipulia 4 → 1" on nyt ¼ kpl (V8:n iPhone-testi, versio 0.8.1). Käyttäjän pyyntö. |

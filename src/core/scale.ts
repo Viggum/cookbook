@@ -2,7 +2,7 @@
  * Scaling ingredient amounts to another number of servings (A5, VR-06).
  * Pure functions: scaling never changes the stored recipe.
  *
- * Rounding is done in whole steps (quarters, halves, tenths, ones, fives), so
+ * Rounding is done in whole steps (quarters, tenths, ones, fives), so
  * the shown text is built from integers and floating-point noise never shows.
  */
 import type { IngredientLine } from './ingredients.ts';
@@ -19,7 +19,7 @@ const EPSILON = 1e-9;
 /** A rounded amount as a whole number of steps of a given size. */
 export interface RoundedAmount {
   steps: number;
-  step: 0.25 | 0.5 | 0.1 | 1 | 5;
+  step: 0.25 | 0.1 | 1 | 5;
 }
 
 function roundToSteps(value: number, step: RoundedAmount['step']): RoundedAmount {
@@ -28,10 +28,13 @@ function roundToSteps(value: number, step: RoundedAmount['step']): RoundedAmount
   return { steps, step };
 }
 
-/** Rounds a scaled amount by the unit's type (A5 scaling table). */
+/**
+ * Rounds a scaled amount by the unit's type (A5 scaling table): spoon
+ * measures and counted items to the nearest ¼ (counts since 0.8.1, so that
+ * 1 kpl for 4 is ¾ kpl for 3), weights and volumes by size.
+ */
 export function roundAmount(value: number, kind: UnitKind): RoundedAmount {
-  if (kind === 'spoon') return roundToSteps(value, 0.25);
-  if (kind === 'count') return roundToSteps(value, 0.5);
+  if (kind === 'spoon' || kind === 'count') return roundToSteps(value, 0.25);
   if (value < 10) return roundToSteps(value, 0.1);
   if (value <= 100) return roundToSteps(value, 1);
   return roundToSteps(value, 5);
@@ -40,19 +43,17 @@ export function roundAmount(value: number, kind: UnitKind): RoundedAmount {
 /** The numeric value of a rounded amount (for tests and comparisons). */
 export function roundedValue({ steps, step }: RoundedAmount): number {
   if (step === 0.25) return steps / 4;
-  if (step === 0.5) return steps / 2;
   if (step === 0.1) return steps / 10;
   return steps * step;
 }
 
 const QUARTERS = ['', '¼', '½', '¾'] as const;
 
-/** Text of a rounded amount: quarters and halves as characters (1¼, 4½), tenths with a comma (2,3), no ",0". */
+/** Text of a rounded amount: quarters as characters (1¼, 4½), tenths with a comma (2,3), no ",0". */
 export function formatRounded({ steps, step }: RoundedAmount): string {
-  if (step === 0.25 || step === 0.5) {
-    const quarters = step === 0.25 ? steps : steps * 2;
-    const whole = Math.floor(quarters / 4);
-    const part = QUARTERS[quarters % 4]!;
+  if (step === 0.25) {
+    const whole = Math.floor(steps / 4);
+    const part = QUARTERS[steps % 4]!;
     return whole === 0 && part !== '' ? part : `${whole}${part}`;
   }
   if (step === 0.1) {

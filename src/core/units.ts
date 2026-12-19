@@ -5,7 +5,7 @@
  */
 import units from './units.json' with { type: 'json' };
 
-/** spoon: nearest ¼ · count: nearest ½ · metric: by size (A5 scaling table). */
+/** spoon and count: nearest ¼ · metric: by size (A5 scaling table; counts were nearest ½ before 0.8.1). */
 export type UnitKind = 'spoon' | 'count' | 'metric';
 
 const KINDS: readonly UnitKind[] = ['spoon', 'count', 'metric'];

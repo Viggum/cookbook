@@ -251,6 +251,11 @@ Tuloksessa on 2 riviä: `total_minutes` ja `category`. Jos sovellus ilmoittaa ju
 9. **Tumma tila:** vaihda Asetuksista Tumma ja katso Reseptit-välilehti: kategoriarivi, valittu kategoria (vihreä) ja kuvattomien ruutujen sävyt erottuvat.
 10. Poista `V8 testi`.
 
+Versio 0.8.1 (iPhone-testin toiveet, ota käyttöön Asetuksista, "Versio 0.8.1"):
+
+11. **Enter aikakentässä:** muokkaa reseptiä, napauta Valmistusaika-kenttää ja paina näppäimistön **Valmis**-painiketta (Enter). Näppäimistö sulkeutuu, ja yläpalkki (Peruuta, Tallenna) näkyy taas. Lomake ei tallennu itsestään.
+12. **Kappaleet ¼:n tarkkuudella (A5):** avaa resepti, jonka annosmäärä on 4 ja jossa on rivi `1 kpl …` (tai lisää testiresepti, jossa on rivi `1 kpl sipulia`). Valitse 3 annosta: rivillä lukee `¾ kpl`. Valitse 1 annos: `¼ kpl`. Valitse 6 annosta: `1½ kpl`.
+
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 
 ```sql

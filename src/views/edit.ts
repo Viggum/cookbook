@@ -281,6 +281,12 @@ function wire(deps: EditDeps, store: Store): void {
   // Only the save button saves: the keyboard's Go key in a field must not save a half-typed recipe.
   form.addEventListener('submit', (event) => event.preventDefault()); // never submitted anywhere (CSP form-action 'none')
   byId('edit-save').addEventListener('click', () => void save(deps, store));
+  // The keyboard's Valmis (Enter) in the time field closes the keyboard, so the top bar shows again (VR-08).
+  timeInput().addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return; // 229: the key that ends a composition
+    event.preventDefault();
+    timeInput().blur();
+  });
   tagInput().addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     event.preventDefault(); // Enter adds the tag instead of submitting the form

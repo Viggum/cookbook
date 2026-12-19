@@ -14,7 +14,8 @@ describe('A5 scaling examples', () => {
     ['1 rkl voita', 4, 3, '¾ rkl voita'],
     ['0,5 dl kermaa', 4, 6, '¾ dl kermaa'],
     ['3 kananmunaa', 4, 6, '4½ kananmunaa'],
-    ['1 kpl sipulia', 4, 1, '½ kpl sipulia'],
+    ['1 kpl sipulia', 4, 1, '¼ kpl sipulia'],
+    ['1 kpl sipulia', 4, 3, '¾ kpl sipulia'],
     ['2–3 valkosipulinkynttä', 2, 4, '4–6 valkosipulinkynttä'],
     ['250 g jauhelihaa', 4, 6, '375 g jauhelihaa'],
     ['400 g perunoita', 4, 3, '300 g perunoita'],
@@ -49,8 +50,10 @@ describe('scaling rules (A5)', () => {
     [1.333, 'spoon', '1¼'],
     [1.375, 'spoon', '1½'], // exactly between: halves round up
     [0.1, 'spoon', '¼'], // never zero
-    [0.2, 'count', '½'], // never zero
-    [0.75, 'count', '1'], // between ½ and 1: up
+    [0.1, 'count', '¼'], // never zero
+    [0.75, 'count', '¾'], // counts to quarters too (0.8.1)
+    [0.667, 'count', '¾'],
+    [1.125, 'count', '1¼'], // exactly between: halves round up
     [2.25, 'metric', '2,3'], // A5 example
     [0.35, 'metric', '0,4'], // 0.35 / 0.1 = 3.4999999999999996 in floating point
     [1.45, 'metric', '1,5'],

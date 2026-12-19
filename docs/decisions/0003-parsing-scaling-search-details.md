@@ -28,7 +28,7 @@ A5 ja A6 määrittelevät säännöt ja esimerkit, mutta toteutuksessa tuli vast
 
 **Skaalaus (A5).**
 
-- Pyöristys tehdään kokonaisina askelina (¼, ½, 0,1, 1, 5), ja näytettävä teksti muodostetaan kokonaisluvuista.
+- Pyöristys tehdään kokonaisina askelina (¼, ½, 0,1, 1, 5), ja näytettävä teksti muodostetaan kokonaisluvuista. *Muutettu 19.12.2026 (0.8.1, A5): myös kappalemäärät pyöristetään ¼:aan, joten ½-askelta ei enää käytetä.*
 - Puolikkaan ylöspäin pyöristyksessä on pieni toleranssi (1e-9), jottei liukulukuvirhe muuta tulosta. Esimerkiksi `0.35 / 0.1` on liukulukuna 3,4999999999999996, jolloin tulos olisi väärin 0,3 eikä 0,4.
 - Painon ja tilavuuden kokoluokka (alle 10, 10–100, yli 100) määräytyy pyöristämättömästä arvosta.
 - Nollaa suurempi määrä ei pyöristy nollaksi (A5). A5 nimeää pienimmäksi askeleeksi ¼ tai ½. Paino- ja tilavuusyksiköillä se on 0,1, koska niiden pienin näytettävä tarkkuus on yksi desimaali.
