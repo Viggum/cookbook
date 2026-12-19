@@ -120,7 +120,9 @@ Hyväksyminen:
 - [x] README projektin esittelynä, `docs/DEVELOPMENT.md` täydennetty (rakenne, varmuuskopio, V5:n hyväksymistesti eli B6:n lopputesti); päätös 0007 (ehdotettu); B6:een kirjattu käyttäjän valitsema poikkeama palautustestiin; versio 0.5.0
 - [x] **T:** typecheck, 347/347 testiä (katselmoinnin jälkeen 349/349) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 9 tilapäisellä rikkomisella (vain puuttuvat palautetaan, kuvat ennen riviä, kadonneen vastauksen kuvat säilyvät, tekijät näyttönimellä, kuvapolku reseptin kansiossa, myöhässä saapuva lukko, olemassa oleva tiedosto kelpaa, vienti pysähtyy puuttuvaan kuvaan, ajat säilyvät). V3:n kuvakokojen ominaisuustesti odottaa nyt tuloksensa (`await`)
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty: viennin ja palautuksen virhe nimeää reseptin (tärkeä: puuttuva kuva esti viennin kertomatta, mistä reseptistä on kyse), aikaleimat tarkistetaan ISO-muodosta, näytön lukkoa pyydetään uudelleen, jos sovellus palasi kesken hylätyn pyynnön, EV-02:n mittaus loppuu virheeseen tai muuhun ensimmäiseen näkymään. Kirjattu päätökseen 0007 ilman muutosta: 1 000 rivin rajapintaraja (koskee myös listaa) ja samanaikaisen palautuksen tiedostonpoisto. Uudet testit kaatuvat ilman korjausta (3 tilapäistä rikkomista). **T:** 349/349
-- [ ] Julkaisu (0.5.0): odottaa käyttäjän lupaa commitiin ja pushiin
+- [x] B6:n käyttöoikeustarkistukset skriptiksi `tools/access-check.sh` (käyttäjän palaute: ohjeen kohdat 8–9 epämääräisiä): 12 tarkistusta, joista 3 vertailua jäsenellä, OK/VIRHE-tuloste. **T** vain valekomennolla curlin tilalla (kunnossa 12 × OK, vuoto 4 × VIRHE, ei yhteyttä → lopetus); oikeaa Supabasea vasten ajamatta. Testiohjeen kohdat 3, 5, 8 ja 9 tarkennettu
+- [x] Julkaisu (0.5.0): commit `b74b4a0` käyttäjän luvalla, Actions-ajo onnistui 19.12.2026, julkaistu `sw.js` näyttää version 0.5.0
+- [x] **i** (osittain): käyttäjän raportti 19.12.2026, varmuuskopion teko ja palautus onnistuivat iPhonella. Testiohjeen kohtien 2–4 yksityiskohtia (reseptien ja kuvien määrä, koko, palautettujen muokkaustiedot, toinen puhelin, Storage) ei raportoitu
 - [ ] **Hyväksymiskriteeri (i):** kaikki B6:n kriteerit täyttyvät (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–10). Jo todennettu: Reseptit ovat yhteisiä ja Ristiriita havaitaan (V2), Kuvat toimivat (V3), Laskenta on oikein (**T**, 349/349). Avoinna myös kuvasäiliön kirjautumaton tarkistus (TS-03, kohta 9)
 - [ ] Päätös 0007 hyväksytty
 - [ ] Käyttäjän hyväksyntä
@@ -144,9 +146,8 @@ Hyväksyminen:
 
 ## Seuraava askel (V5)
 
-1. Käyttäjän lupa: commit ja push (julkaisu 0.5.0).
-2. Käyttäjä: `docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–9 iPhonella (kohta 7 vaatii muutaman päivän tauon). Raportoi kirjatut luvut (varmuuskopion koko, EV-02:n ajat).
-3. Claude Code: tulokset tähän tiedostoon, päätös 0007 hyväksytyksi, V5 hyväksytyksi.
+1. Käyttäjä: `docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti", kohdat 1–9 iPhonella (kohta 7 vaatii muutaman päivän tauon). Raportoi kirjatut luvut (varmuuskopion koko, EV-02:n ajat).
+2. Claude Code: tulokset tähän tiedostoon, päätös 0007 hyväksytyksi, V5 hyväksytyksi.
 
 V5:n rakenne: varmuuskopion muoto `src/core/backup.ts`, vienti ja palautus `src/backend/backup.ts`, asetusnäkymä `src/views/backup-view.ts`, näytön lukitus `src/views/wake-lock.ts`, EV-02:n teksti `src/core/startup-time.ts` (mittaus `src/main.ts`).
 

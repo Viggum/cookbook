@@ -16,6 +16,7 @@ src/pwa/                  service workerin rekisteröinti, päivitys sekä PWA-,
 public/                   manifest, service worker (sw.js) ja kuvakkeet
 supabase/migrations/      tietokannan rakenne ja käyttöoikeudet, ajetaan SQL-editorissa
 tools/icons/              kuvakkeiden generointi
+tools/access-check.sh     B6:n käyttöoikeustarkistus rajapinnalta (TS-01–TS-03), ajetaan Git Bashissa
 .github/workflows/        julkaisu GitHub Pagesiin
 ```
 
@@ -166,30 +167,28 @@ Julkaise ensin versio 0.5.0 ja ota se käyttöön molemmissa puhelimissa (Asetuk
     - Kuvallisella on sama kuva ja pikkukuva.
     - Muokkaustiedot ovat samat kuin ennen poistoa (alkuperäinen tekijä ja aika, ei palautushetki).
     - Toinen käyttäjä näkee molemmat listan päivityksen jälkeen.
-    - Hallintapaneelin Storage → `recipe-images` → reseptin kansiossa on taas kaksi tiedostoa.
+    - Kuvatiedostot ovat taas säiliössä. Avaa Table Editor (<https://supabase.com/dashboard/project/_/editor>) → taulu `recipes` → rivi `Palautustesti 1`. Sarakkeen `image_path` alku ennen `/`-merkkiä on reseptin kansio. Avaa Storage → `recipe-images` (<https://supabase.com/dashboard/project/_/storage/buckets/recipe-images>) → tämä kansio: siinä on kaksi tiedostoa, `….jpg` ja `…_thumb.jpg`.
 4. **Palautus uudelleen:** palauta sama tiedosto heti uudelleen. Tila näyttää "Kaikki tiedoston R reseptiä ovat jo reseptikirjassa. Mitään ei palautettu." Poista testireseptit lopuksi.
-5. **Nopeus (EV-02):** aja SQL-editorissa alla oleva lisäyslause. Tarkistuskyselyn pitää palauttaa 200. Sulje sovellus sovellusvalitsimesta, avaa se kotinäytöltä ja odota listan näkymistä. Avaa sitten Asetukset: kohdassa Nopeus lukee "Alle rajan (2 s): lista näkyi … s:n kuluttua avaamisesta, N reseptiä", ja N on vähintään 200. Toista kerran ja kirjaa molemmat ajat. Aja lopuksi poistolause: sen pitää palauttaa 200.
+5. **Nopeus (EV-02):** avaa SQL Editor (<https://supabase.com/dashboard/project/_/sql/new>), liitä kohdan "EV-02:n testireseptit" (alla) ensimmäinen SQL-lohko kokonaan ja paina **Run**. Tuloksena näkyy `count` = 200. Sulje sovellus sovellusvalitsimesta, avaa se kotinäytöltä ja odota listan näkymistä. Avaa sitten Asetukset: kohdassa Nopeus lukee "Alle rajan (2 s): lista näkyi … s:n kuluttua avaamisesta, N reseptiä", ja N on vähintään 200. Toista kerran ja kirjaa molemmat ajat. Aja lopuksi samassa editorissa poistolause (toinen SQL-lohko): tuloksena `count` = 200.
 6. **Tumma tila ja ulkoasu (EV-06):** vaihda tumma tila Ohjauskeskuksesta ja käy läpi lista, resepti, muokkaus, asetukset ja poiston kysymys. Missään ei ole valkoista taustaa, kaikki teksti erottuu, ja Poista resepti -painike on punainen. Käytä sovellusta yhdellä kädellä: avaa resepti, muuta annosmäärää ja palaa listaan.
 7. **Kirjautuminen säilyy (B6):** kun sovellusta ei ole avattu muutamaan päivään, se avautuu kotinäytöltä listaan ilman kirjautumista. Tarkista molemmilla puhelimilla.
-8. **Rekisteröityminen on estetty (B6, TS-01):** aja kohdan "Supabase-projektin asetukset" rekisteröitymistarkistus: vastauksen pitää olla `signup_disabled`.
-9. **Ulkopuolinen ei näe tietoja (B6, TS-02, TS-03):** aja ensin kirjautumattomat tarkistukset kohdasta "Supabase-projektin asetukset", sekä reseptit että kuvat. Tee sitten testitunnus, joka ei ole jäsen: Authentication → Users → Add user → Create new user, esimerkiksi oma osoite plus-liitteellä, Auto Confirm User päälle. Älä lisää sitä `members`-tauluun.
-    1. Kirjaudu testitunnuksella sovellukseen: sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksella takaisin.
-    2. Git Bashissa:
+8. **Rekisteröityminen on estetty ja ulkopuolinen ei näe tietoja (B6, TS-01–TS-03).** Tehdään tietokoneella, noin 10 minuuttia.
+    1. **Testitunnus:** Authentication → Users (<https://supabase.com/dashboard/project/_/auth/users>) → **Add user** → **Create new user**. Email: esimerkiksi oma osoitteesi plus-liitteellä (`nimi+reseptitesti@…`), Password: vähintään 12 merkkiä, **Auto Confirm User** päälle → **Create user**. Älä lisää tunnusta `members`-tauluun.
+    2. **Tarkistusskripti:** VS Codessa Terminal → New Terminal. Valitse terminaalin yläreunan **+**-painikkeen vieressä olevasta nuolesta **Git Bash**. Terminaali avautuu repositorion kansioon. Aja:
 
         ```sh
-        curl -s -X POST "https://<projekti>.supabase.co/auth/v1/token?grant_type=password" -H "apikey: <julkinen avain>" \
-          -H "Content-Type: application/json" -d '{"email":"<testitunnus>","password":"<testisalasana>"}'
+        bash tools/access-check.sh
         ```
 
-        Kopioi vastauksesta `access_token`-arvo ja aja:
+        Skripti kysyy neljä asiaa: oman sähköpostisi ja salasanasi (jäsen) sekä testitunnuksen sähköpostin ja salasanan. Salasanat eivät näy kirjoitettaessa, eikä niitä tallenneta. Projektin osoite ja julkinen avain luetaan tiedostosta `src/config.ts`.
 
-        ```sh
-        curl -s "https://<projekti>.supabase.co/rest/v1/recipes?select=id" -H "apikey: <julkinen avain>" -H "Authorization: Bearer <access_token>"
-        curl -s "https://<projekti>.supabase.co/storage/v1/object/recipe-images/<image_path>" -H "apikey: <julkinen avain>" -H "Authorization: Bearer <access_token>"
-        ```
+        Skripti tekee ensin vertailun omalla tunnuksellasi: jäsen saa reseptit ja yhden kuvallisen reseptin kuvan. Näin kiellot todistavat jotain, eivätkä ne johdu väärästä polusta. Sitten se tarkistaa rajapinnalta sovelluksen ohi seuraavat asiat:
+        - Uuden tilin luonti testitunnuksen osoitteella antaa `signup_disabled`. Tiliä ei synny, koska osoite on jo käytössä.
+        - Kirjautumaton ei saa reseptejä (`42501`), kuvaa, julkista kuvaosoitetta eikä kuvakansion listaa.
+        - Testitunnus ei saa reseptejä, jäsenluetteloa, kuvaa eikä kuvakansion listaa.
 
-        Ensimmäisen vastauksen pitää olla tyhjä lista `[]`. Se kelpaa todisteeksi, koska kannassa on reseptejä. Toisen vastauksen pitää olla virhe (esim. `Object not found`), ei kuvatiedosto.
-    3. Poista testitunnus: Authentication → Users → testitunnus → Delete user.
+        **Kriteeri:** viimeisellä rivillä lukee "Kaikki 12 tarkistusta OK." Jos jokin rivi alkaa sanalla VIRHE, lähetä koko tuloste Claude Codelle.
+9. **Testitunnus sovelluksessa (B6, VR-19):** iPhonella Asetukset → **Kirjaudu ulos**, ja kirjaudu testitunnuksella. Sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksellasi takaisin. Poista lopuksi testitunnus: Authentication → Users → testitunnuksen rivi → **Delete user** ja vahvista. Kerro, jos näkymä on erilainen.
 10. **Aiemmin todennetut:** "Reseptit ovat yhteisiä" ja "Ristiriita havaitaan" (V2, 19.12.2026), "Kuvat toimivat" (V3, 19.12.2026). "Laskenta on oikein" on Claude Coden testiajo (`npm test`).
 
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
