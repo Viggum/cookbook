@@ -2,7 +2,7 @@
 
 Kahden käyttäjän yhteinen reseptikirja PWA-sovelluksena. Sovellus julkaistaan GitHub Pagesiin osoitteeseen `https://viggum.github.io/cookbook/`, ja sen taustapalveluna on Supabase (kirjautuminen, tietokanta ja kuvat). Käyttöliittymässä sovelluksen nimi on **Reseptikirja**, ja repositorio ja tekninen tunniste ovat `cookbook`.
 
-**Nyt työn alla: vaihe V4 (Haku ja suodatus).** Tarkista ajantasainen tilanne aina tiedostosta `PROGRESS.md`.
+**Seuraavaksi: vaihe V7 (Lomake), käyttäjän luvalla.** Tarkista ajantasainen tilanne aina tiedostosta `PROGRESS.md`.
 
 ## Dokumentit
 

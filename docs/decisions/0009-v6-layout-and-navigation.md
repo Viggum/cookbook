@@ -1,7 +1,7 @@
 # 0009 V6:n toteutustarkennukset: navigaatio, teema, suodatinarkki ja reseptinäkymä
 
 - Päivä: 2026-12-19
-- Tila: Ehdotettu
+- Tila: Hyväksytty 2026-12-19 (V6 hyväksyttiin ilman täyttä iPhone-testiä, ks. PROGRESS.md)
 - Vaihe: V6
 - Vaatimukset: VR-03, VR-05–VR-07, VR-20, VR-21, VR-25, HS-05, HS-07–HS-09, EV-02, EV-03
 

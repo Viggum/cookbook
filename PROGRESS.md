@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V6)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V6 hyväksytty)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V6)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 julkaistu (0.6.0), odottaa iPhone-testiä |
-| **Seuraava vaihe** | V6:n iPhone-testi (0.6.0 julkaistu); V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä |
+| **Seuraava vaihe** | V7 Lomake käyttäjän luvalla; V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -26,7 +26,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V3 | Kuvat | ✅ | 19.12.2026 |
 | V4 | Haku ja suodatus | ✅ | 19.12.2026 |
 | V5 | Viimeistely | 🟡 | – |
-| V6 | Ulkoasu ja navigaatio | 🟡 | – |
+| V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
 | V7 | Lomake | ⏳ | – |
 | V8 | Valmistusaika ja kategoriat | ⏳ | – |
 | V9 | Suosikit | ⏳ | – |
@@ -156,9 +156,9 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Päätös 0009 (ehdotettu): V6:n toteutustarkennukset; päätökseen 0006 merkintä muuttuneista kohdista 1 ja 5. `docs/DEVELOPMENT.md`: V6:n hyväksymistesti (9 kohtaa)
 - [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä) ja havainnot käsitelty. Vedä alas -päivitys ei käynnisty, kun suodatinarkki tai kysymys on auki. "Päivitetään…" ei jää reseptiin, lomakkeeseen eikä Asetuksiin. Määräsarake näyttää rivin kokonaisena, jos tallennetun rivin aines on vain sanan loppu. Reseptit-välilehden piirto ajastetaan EV-02:ta varten. Testiohjeeseen lisättiin tilapalkin tarkistus. EV-02: raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (käyttäjä hyväksyi 19.12.2026, EV-02 päivitetty). Tarkistettava iPhonella: Kodin hakukenttä avaa näppäimistön, safe-area-reunat, arkin taustan vieritys, `subgrid`, `theme-color` ja vaalean välähdys
 - [x] Julkaisu (0.6.0) käyttäjän luvalla 19.12.2026, ennen V5:n testejä (käyttäjän valinta, poikkeama B5:n järjestykseen: V5:n testit tehdään myöhemmin, ja mahdollisen vian syy voi silloin olla kummassakin vaiheessa)
-- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V6:n hyväksymistesti": uudet näkymät vaaleana ja tummana, teemavalinta säilyy sulkemisen yli, HS-01–HS-09 lyhyesti, EV-02 ja EV-03 rajojen alla
-- [ ] Päätös 0009 hyväksytty
-- [ ] Käyttäjän hyväksyntä
+- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V6:n hyväksymistesti" (uudet näkymät vaaleana ja tummana, teemavalinta säilyy sulkemisen yli, HS-01–HS-09 lyhyesti, EV-02 ja EV-03 rajojen alla). Ei tehty kokonaan: käyttäjä on käyttänyt versiota 0.6.0 iPhonella ja hyväksyi sen sellaisenaan 19.12.2026 ("tarpeeksi ok"), mutta kohtia ei raportoitu erikseen. **Poikkeama:** V6 hyväksyttiin ilman täyttä **i**-testiä. Tarkistamatta iPhonella: Kodin hakukenttä avaa näppäimistön, safe-area-reunat, arkin taustan vieritys, `subgrid`, `theme-color` ja tilapalkki, vaalean välähdys tummalla teemalla, EV-02:n ja EV-03:n arvot. Jos näissä ilmenee vika, se korjataan erikseen
+- [x] Päätös 0009 hyväksytty 19.12.2026
+- [x] Käyttäjän hyväksyntä 19.12.2026 (versio 0.6.0, ilman täyttä iPhone-testiä)
 
 ## Päätökset
 
@@ -177,14 +177,14 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | Haku: tagivalikon määrät kaikista resepteistä (käyttäjän valinta), hakutila muistissa (ei laitteelle), Tyhjennä säilyttää järjestyksen, EV-03 mitataan sovelluksessa keksityillä resepteillä | decisions/0006 |
 | 19.12.2026 | Varmuuskopio: palautus lisää vain puuttuvat (käyttäjän valinta), tekijät näyttönimellä, tallennus jakovalikolla; B6:n palautustesti iPhonella oikeassa projektissa ilman testiprojektia (käyttäjän valinta, poikkeama B6:een); EV-02 mitataan sovelluksessa SQL-testiresepteillä; hakumittaus säilyy | decisions/0007 |
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus V6–V9: oma tyyli, vaalea oletus ja teemavalinta, alavalikko, Koti, kortit ja ruudukko, 8 pääkategoriaa (yksi/resepti), yksi valmistusaika, käyttäjäkohtaiset suosikit tietokantaan, yksiriviset ainesrivit | decisions/0008, UI_PROPOSAL |
-| 19.12.2026 | V6: Koti `#/` ja Reseptit `#/reseptit`, paluu lähtövälilehteen, teema `light-dark()`-funktiolla, valittu tagi jää arkkiin, Kodissa 3 + 3 reseptiä, kuva rajattu 4:3, EV-02 mitataan Kotiin (ehdotettu); EV-02:n raja erikseen Kodille ja Reseptit-välilehden piirrolle (käyttäjä hyväksyi) | decisions/0009, REQUIREMENTS EV-02 |
+| 19.12.2026 | V6: Koti `#/` ja Reseptit `#/reseptit`, paluu lähtövälilehteen, teema `light-dark()`-funktiolla, valittu tagi jää arkkiin, Kodissa 3 + 3 reseptiä, kuva rajattu 4:3, EV-02 mitataan Kotiin; EV-02:n raja erikseen Kodille ja Reseptit-välilehden piirrolle | decisions/0009, REQUIREMENTS EV-02 |
+| 19.12.2026 | V6 hyväksytty ilman täyttä iPhone-testiä (käyttäjän valinta, poikkeama työskentelysääntöön 4: hyväksymiskriteeri **i** jäi tekemättä) | PROGRESS V6 |
 
 ## Seuraava askel
 
-1. Käyttäjä: `docs/DEVELOPMENT.md`, "V6:n hyväksymistesti" (9 kohtaa) iPhonella versiolla 0.6.0 (Asetukset → Tarkista päivitys); päätöksen 0009 hyväksyntä.
-2. Claude Code: tulokset tähän tiedostoon ja havaittujen vikojen korjaus; V6 hyväksytyksi.
-3. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään nyt versiolla 0.6.0. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
-4. Claude Code: V7 Lomake käyttäjän luvalla, uudessa istunnossa.
+1. Claude Code: V7 Lomake käyttäjän luvalla, uudessa istunnossa.
+2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
+3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
 V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferences.ts`, Koti `src/views/home.ts`, kortit `src/views/cards.ts` ja `src/core/card.ts`, Reseptit ja suodatinarkki `src/views/list.ts`, resepti `src/views/recipe-view.ts`, näkymien vaihto `src/main.ts`.
 
@@ -216,3 +216,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V5 julkaistu (0.5.0), varmuuskopion teko ja palautus onnistuivat iPhonella; B6:n käyttöoikeustarkistukset skriptiksi |
 | 19.12.2026 | Ulkoasu- ja navigaatiouudistus suunniteltu: ehdotus, malli, vaatimusmuutokset, vaiheet V6–V9 ja päätös 0008; käyttäjä hyväksyi |
 | 19.12.2026 | V6: uudet värit ja fontit, teemavalinta, alavalikko, Koti, kortit ja ruudukko/lista, suodatinarkki, uusi reseptinäkymä; päätös 0009 (ehdotettu); versio 0.6.0 julkaistu ennen V5:n testejä (käyttäjän valinta) |
+| 19.12.2026 | V6 hyväksytty ilman täyttä iPhone-testiä (käyttäjän valinta); päätös 0009 hyväksytty |
