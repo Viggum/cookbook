@@ -2,6 +2,8 @@
  * The recipe as the app uses it, its database row form, and the small pure
  * helpers of the recipe and edit views (A5, VR-05, VR-08–VR-11, TS-05).
  */
+import { isCategory } from './categories.ts';
+import { formatCookTime, isCookTime, parseCookTime } from './cook-time.ts';
 import type { ImageFiles } from './images.ts';
 import { parseIngredientLine, parseIngredients, type IngredientLine } from './ingredients.ts';
 import { normalizeTag } from './search.ts';
@@ -10,6 +12,10 @@ export interface Recipe {
   id: string;
   title: string;
   servings: number;
+  /** VR-22: whole minutes, or null when not given. */
+  totalMinutes: number | null;
+  /** VR-23: a category id (src/core/categories.json), or null. */
+  category: string | null;
   ingredients: IngredientLine[];
   instructions: string;
   tags: string[];
@@ -27,6 +33,8 @@ export interface Recipe {
 export interface RecipeInput {
   title: string;
   servings: number;
+  totalMinutes: number | null;
+  category: string | null;
   ingredients: IngredientLine[];
   instructions: string;
   tags: string[];
@@ -76,6 +84,9 @@ export function recipeFromRow(row: unknown): Recipe {
     id: r.id as string,
     title: r.title as string,
     servings: typeof r.servings === 'number' ? r.servings : DEFAULT_SERVINGS,
+    // Missing in rows and backups made before V8; a value this version cannot store is read as none.
+    totalMinutes: isCookTime(r.total_minutes) ? r.total_minutes : null,
+    category: isCategory(r.category) ? r.category : null,
     ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(ingredientFromJson).filter((line) => line !== null) : [],
     instructions: isString(r.instructions) ? r.instructions : '',
     tags: Array.isArray(r.tags) ? r.tags.filter(isString) : [],
@@ -92,6 +103,8 @@ export function recipeToRow(input: RecipeInput): Record<string, unknown> {
   const row: Record<string, unknown> = {
     title: input.title,
     servings: input.servings,
+    total_minutes: input.totalMinutes,
+    category: input.category,
     ingredients: input.ingredients,
     instructions: input.instructions,
     tags: input.tags,
@@ -151,6 +164,10 @@ export type ImageChoice = 'keep' | 'remove' | 'new';
 export interface RecipeForm {
   title: string;
   servings: string;
+  /** VR-22: as typed ("1 h 30 min"); read with parseCookTime. */
+  time: string;
+  /** A category id, or '' for none. */
+  category: string;
   ingredients: string;
   instructions: string;
   tags: string[];
@@ -158,9 +175,9 @@ export interface RecipeForm {
   image: ImageChoice;
 }
 
-export type FormErrors = Partial<Record<'title' | 'servings', string>>;
+export type FormErrors = Partial<Record<'title' | 'servings' | 'time', string>>;
 
-/** VR-08: checks the form and builds the stored recipe; title and servings are required. */
+/** VR-08: checks the form and builds the stored recipe; title and servings are required, a typed time must be readable. */
 export function recipeInputFromForm(form: RecipeForm): { input: RecipeInput; errors: {} } | { input: null; errors: FormErrors } {
   const errors: FormErrors = {};
   const title = form.title.trim();
@@ -172,12 +189,16 @@ export function recipeInputFromForm(form: RecipeForm): { input: RecipeInput; err
   if (!/^\d+$/.test(servingsText) || servings < SERVINGS_MIN || servings > SERVINGS_MAX) {
     errors.servings = `Annosmäärä on kokonaisluku ${SERVINGS_MIN}–${SERVINGS_MAX}.`;
   }
-  if (Object.keys(errors).length > 0) return { input: null, errors };
+  const time = parseCookTime(form.time);
+  if (!time.ok) errors.time = time.error;
+  if (!time.ok || Object.keys(errors).length > 0) return { input: null, errors };
 
   return {
     input: {
       title,
       servings,
+      totalMinutes: time.minutes,
+      category: isCategory(form.category) ? form.category : null,
       ingredients: parseIngredients(form.ingredients),
       instructions: form.instructions.trim(),
       tags: uniqueTags(form.tags),
@@ -196,6 +217,8 @@ export function formFromRecipe(recipe: Recipe): RecipeForm {
   return {
     title: recipe.title,
     servings: String(recipe.servings),
+    time: recipe.totalMinutes === null ? '' : formatCookTime(recipe.totalMinutes),
+    category: recipe.category ?? '',
     ingredients: ingredientsText(recipe.ingredients),
     instructions: recipe.instructions,
     tags: [...recipe.tags],
@@ -205,7 +228,7 @@ export function formFromRecipe(recipe: Recipe): RecipeForm {
 }
 
 export function emptyForm(): RecipeForm {
-  return { title: '', servings: String(DEFAULT_SERVINGS), ingredients: '', instructions: '', tags: [], source: '', image: 'keep' };
+  return { title: '', servings: String(DEFAULT_SERVINGS), time: '', category: '', ingredients: '', instructions: '', tags: [], source: '', image: 'keep' };
 }
 
 /** Same content, so leaving the form loses nothing. */
@@ -213,6 +236,8 @@ export function sameForm(a: RecipeForm, b: RecipeForm): boolean {
   return (
     a.title === b.title &&
     a.servings === b.servings &&
+    a.time === b.time &&
+    a.category === b.category &&
     a.ingredients === b.ingredients &&
     a.instructions === b.instructions &&
     a.source === b.source &&

@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V7 hyväksytty, 0.7.2)
+Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V8 toteutettu, 0.8.0, ei vielä julkaistu)
 
 ## Yhteenveto
 
@@ -9,8 +9,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V7 hyväksytty, 0.7.2)
 | Vaatimusmäärittely (A1–A11) | ✅ Valmis ja hyväksytty |
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
-| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2) |
-| **Seuraava vaihe** | V8 käyttäjän luvalla; V5:n testit myöhemmin |
+| Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 toteutettu ja testattu tietokoneella (0.8.0) |
+| **Seuraava vaihe** | V8: käyttäjä ajaa SQL 004:n, julkaisu luvalla, iPhone-testi; V5:n testit myöhemmin |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -28,7 +28,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V5 | Viimeistely | 🟡 | – |
 | V6 | Ulkoasu ja navigaatio | ✅ | 19.12.2026 |
 | V7 | Lomake | ✅ | 19.12.2026 |
-| V8 | Valmistusaika ja kategoriat | ⏳ | – |
+| V8 | Valmistusaika ja kategoriat | 🟡 | – |
 | V9 | Suosikit | ⏳ | – |
 
 ## Vaiheiden tarkistuslistat
@@ -139,7 +139,7 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Ehdotus ja malli (`docs/UI_PROPOSAL.md`, `design/mockup/index.html`) käyttäjän referenssien pohjalta; käyttäjän hyväksyntä 19.12.2026 kohtiin 1–5 ja muutokset: vaalea teema oletuksena, ainesrivit yksirivisiksi. Mallin näkymät tarkistettu ruutukaappauksina (Edge, vaalea ja tumma)
 - [x] Vaatimukset (A2, A3, VR-03, VR-08, VR-20–VR-25, A5, HS-10), suunnitelma (B3 SQL 004–005 luonnoksina, B4, B5) ja päätös 0008 päivitetty
 - [x] V7 Lomake (hyväksytty 19.12.2026, ks. alla)
-- [ ] V8 Valmistusaika ja kategoriat
+- [ ] V8 Valmistusaika ja kategoriat (toteutettu, ks. alla)
 - [ ] V9 Suosikit
 
 ### V6 Ulkoasu ja navigaatio
@@ -182,6 +182,28 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] Päätös 0010 hyväksytty 19.12.2026
 - [x] Käyttäjän hyväksyntä 19.12.2026 (versio 0.7.2)
 
+### V8 Valmistusaika ja kategoriat
+
+- [x] Ajan yläraja vahvistettu: 7 vrk eli 10080 min (käyttäjän valinta 19.12.2026, luonnoksessa 1440 min); kategorioiden tunnisteet luonnoksen mukaiset
+- [x] SQL `supabase/migrations/004_time_and_category.sql`: `total_minutes` (1–10080) ja `category` (8 tunnistetta), molemmat valinnaisia; oikeudet ja RLS ennallaan (001:n taulutason oikeudet koskevat uusia sarakkeita)
+- [x] Ajan tulkinta ja näyttö puhtaina funktioina (`src/core/cook-time.ts`): "45 min", "1 h 30 min", "1h30", "1,5 h", "1:30", "2 vrk", "90"; väli ja rajojen ulkopuoliset hylätään ilmoituksella; näyttö "1 h 30 min", "2 vrk"
+- [x] Kategoriat JSON-luettelona (`src/core/categories.json`, `src/core/categories.ts`); testi pitää tunnisteet samoina kuin SQL 004:ssä, ja toinen testi aikarajan
+- [x] Tietomalli (`src/core/recipe.ts`): `totalMinutes` ja `category` riviin, lomakkeeseen ja tallennukseen; kelpaamaton arvo luetaan tyhjäksi. Luonnokset: V7:n luonnokset avautuvat tyhjin uusin kentin (`src/state/drafts.ts`)
+- [x] Lomake: Annokset ja Valmistusaika rinnakkain, Kategoria-valikko (`index.html`, `src/views/edit.ts`), ajan virhe kentän alla
+- [x] Kortit ja reseptinäkymä: kello ja aika ennen annosmäärää, kuvattoman ruudun kategorian nimi ja sävy (6 sävyä, lisukkeet ja juomat yhteisellä sävyllä), reseptissä "Keitot · tagit" ja aika annosvalitsimen vieressä (`src/views/cards.ts`, `src/views/recipe-view.ts`, `src/app.css`, `src/base.css`)
+- [x] Reseptit-välilehti (HS-10): kategoriarivi Kaikki + 8, yksi kerrallaan, toimii haun ja tagien kanssa, säilyy kuten haku; Tyhjennä poistaa myös kategorian; merkki ei laske kategoriaa (`src/core/list-filter.ts`, `src/core/search.ts`, `src/views/list.ts`)
+- [x] Varmuuskopion muoto 2 (`src/core/backup.ts`): aika ja kategoria mukana, muoto 1 luetaan edelleen
+- [x] Versio 0.8.0
+- [x] **T:** typecheck, 499/499 testiä (83 uutta, joista 4 ominaisuustestiä: tulos aina rajoissa tai hylätty, näytetty aika tulkitaan takaisin samaksi, välilyönnit) ja build 19.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 6 tilapäisellä rikkomisella (kategoriasuodatus, Tyhjennä ja kategoria, kategorian tarkistus rivillä, yksikötön luku, muodon 1 luku, vanha luonnos)
+- [x] **T** (selain): tilapäinen esikatselusivu oikeilla näkymillä, keksityillä resepteillä ja korvikerajapinnalla (Edge DevTools-protokollalla 390 × 844 mobiilina, poistettu). 52/52 automaattista tarkistusta: kategoriarivi ja järjestys, valinta ja uudelleenvalinta, haku + kategoria, tagi + kategoria, Tyhjennä, rivin vierityskohta säilyy kirjoitettaessa, ei sivuttaisvuotoa, kortin aika ja kello, ruudun nimi ja sävyt, lista, reseptinäkymän rivi ja aika, lomakkeen kentät, luonnos, välin hylkäys, kenttien lukitus tallennettaessa, tallennettu aika ja kategoria, uusi resepti ilman niitä, V7:n luonnos ja tuntematon kategoria. Kyky kaatua: 3 tilapäistä rikkomista jäivät kiinni. Ruutukaappaukset vaaleana ja tummana (ruudukko, lista, valittu kategoria, resepti kuvatta, lomake, ajan virhe); reseptinäkymän ison ruudun kategorian nimi jäi paluupainikkeen alle, joten se piilotettiin siitä (nimi on otsikon alla). Ei ajettu oikeaa Supabasea vasten eikä Safarissa
+- [x] Päätös 0011 (ehdotettu); `docs/DEVELOPMENT.md`: SQL 004 asetuksiin, V8:n hyväksymistesti (10 kohtaa), varmuuskopion muoto 2; B3 päivitetty
+- [x] code-reviewer-katselmointi tehty (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: väli tunnistetaan myös yksikön jälkeen (`30 min – 40 min`, `1h-2h`); `1 h 75 min`, `1 vrk 24 h` ja `1,5 h 30` hylätään; kuvattoman ruudun alkukirjain piilotettu ruudunlukijalta; lomakkeen kaksi saraketta `minmax(0, 1fr)`; päätökseen 0011 kirjattu, että uusi kategoria otetaan käyttöön vasta molempien puhelinten päivityksen jälkeen; ohjeeseen SQL 004:n uudelleenajon virhe ja skeemavälimuistin päivitys. **T** korjausten jälkeen: typecheck, build, 508/508 testiä; 9 uutta ajan tulkinnan testiä, joista 7 kaatuu ilman korjausta. Alkukirjaimen ja sarakkeiden muutosta ei tarkistettu selaimessa (esikatselusivu jo poistettu); ne ovat yhden rivin muutoksia
+- [ ] **Käyttäjä:** SQL 004 SQL-editorissa ennen julkaisua (`docs/DEVELOPMENT.md`, "V8:n hyväksymistesti", alkuosa)
+- [ ] Julkaisu (0.8.0) käyttäjän luvalla
+- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V8:n hyväksymistesti": aika ja kategoria tallentuvat ja näkyvät molemmille, kategoriasuodatus toimii, varmuuskopion vienti ja palautus onnistuvat
+- [ ] Päätös 0011 hyväksytty
+- [ ] Käyttäjän hyväksyntä
+
 ## Päätökset
 
 | Päivä | Päätös | Viite |
@@ -203,12 +225,15 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | V6 hyväksytty ilman täyttä iPhone-testiä (käyttäjän valinta, poikkeama työskentelysääntöön 4: hyväksymiskriteeri **i** jäi tekemättä) | PROGRESS V6 |
 | 19.12.2026 | V7: Tallenna yläpalkissa (sticky), Enter jakaa rivin ja askelpalautin yhdistää, merkki näyttää jäsennetyn muodon, ainekset luonnoksessa yhä tekstinä, kuva 4:3 lomakkeessa (hyväksytty 19.12.2026) | decisions/0010 |
 | 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
+| 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (ehdotettu) | decisions/0011 |
 
 ## Seuraava askel
 
-1. V8 käyttäjän luvalla, uudessa istunnossa.
+1. V8: katselmointi, sitten käyttäjä ajaa SQL 004:n (ennen julkaisua!), julkaisu 0.8.0 luvalla ja iPhone-testi (`docs/DEVELOPMENT.md`, "V8:n hyväksymistesti").
 2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
 3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+
+V8:n rakenne: aika `src/core/cook-time.ts`, kategoriat `src/core/categories.json` ja `src/core/categories.ts`, kategoriasuodatin `src/core/list-filter.ts` ja `src/views/list.ts`, SQL `supabase/migrations/004_time_and_category.sql`.
 
 V7:n rakenne: lomake `src/views/edit.ts`, ainesrivit `src/views/edit-ingredients.ts` ja `src/core/ingredient-rows.ts`, kuva-alue `src/views/edit-image.ts`.
 
@@ -246,3 +271,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | V7: kiinteä yläpalkki, ainesrivit (Enter, askelpalautin, liittäminen, merkki), kuva-alue ylhäällä; päätös 0010 (ehdotettu); versio 0.7.0 |
 | 19.12.2026 | V7: yläpalkki seuraa näkyvää aluetta näppäimistön ollessa auki (iPhone-testin löydös); versio 0.7.1 |
 | 19.12.2026 | V7: 0.7.1:n palkin siirto poistettu (hyppi iPhonella), palkki kuten 0.7.0:ssa, VR-08 tarkennettu; versio 0.7.2 |
+| 19.12.2026 | V8: valmistusaika ja kategoriat (SQL 004, ajan tulkinta, lomake, kortit, resepti, kategoriasuodatin, varmuuskopion muoto 2); päätös 0011 (ehdotettu); versio 0.8.0, ei julkaistu |

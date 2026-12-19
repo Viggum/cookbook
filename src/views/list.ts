@@ -1,11 +1,14 @@
 /**
  * The Reseptit tab (VR-03, VR-04, A6): search with the filter button, the
- * selected tags, the number of hits, grid or list, and the cards. Order and
+ * categories (HS-10), the selected tags, the number of hits, grid or list,
+ * and the cards. Order and
  * tags with their counts are in the filter sheet (V6, decision 0009). The
  * search state stays in memory while the app runs, so it is there when the
  * user comes back from a recipe or another tab (HS-09).
  */
+import { CATEGORIES } from '../core/categories.ts';
 import {
+  chooseCategory,
   clearFilter,
   countText,
   EMPTY_FILTER,
@@ -39,6 +42,8 @@ let view: ListView = readView(localStorage);
 let shown: { state: StoreState; loader: ThumbLoader } | null = null;
 let loader: ThumbLoader | null = null;
 const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
+/** HS-10: Kaikki (null) and the categories, in the order of src/core/categories.json. */
+const CATEGORY_CHOICES: readonly { id: string | null; name: string }[] = [{ id: null, name: 'Kaikki' }, ...CATEGORIES];
 const VIEWS: readonly ListView[] = ['grid', 'list'];
 
 export function renderList(state: StoreState, drafts: readonly Draft[], actions: ListActions): void {
@@ -65,6 +70,16 @@ export function setupListFilter(): void {
     search.blur();
   });
   byId('list-clear').addEventListener('click', () => update(clearFilter(filter)));
+  // Made once: drawing them again on every keystroke would scroll the row back to its start.
+  byId('list-categories').replaceChildren(
+    ...CATEGORY_CHOICES.map(({ id, name }) => {
+      const button = element('button', name);
+      button.type = 'button';
+      button.dataset.category = id ?? '';
+      button.addEventListener('click', () => update(chooseCategory(filter, id)));
+      return button;
+    }),
+  );
   for (const order of ORDERS) byId(`list-order-${order}`).addEventListener('click', () => update({ ...filter, order }));
   for (const choice of VIEWS) {
     byId(`list-view-${choice}`).addEventListener('click', () => {
@@ -117,13 +132,16 @@ function tagButton(text: string, label: string, onClick: () => void): HTMLButton
 function renderTools(all: readonly Recipe[], results: readonly Recipe[]): void {
   const search = byId<HTMLInputElement>('list-search');
   if (search.value !== filter.query) search.value = filter.query; // Tyhjennä
-  byId('list-clear').hidden = filter.query === '' && filter.tags.length === 0; // also clears a field of spaces
+  byId('list-clear').hidden = filter.query === '' && filter.tags.length === 0 && filter.category === null; // also clears a field of spaces
   byId('list-count').textContent = countText(results.length, isFiltering(filter));
   const badge = byId('list-filter-badge');
   badge.textContent = String(filterBadge(filter));
   badge.hidden = filterBadge(filter) === 0;
   for (const order of ORDERS) byId(`list-order-${order}`).setAttribute('aria-pressed', String(filter.order === order));
   for (const choice of VIEWS) byId(`list-view-${choice}`).setAttribute('aria-pressed', String(view === choice));
+  for (const button of byId('list-categories').querySelectorAll<HTMLButtonElement>('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.category === (filter.category ?? '')));
+  }
 
   // HS-05: the selected tags above the list, each removable on its own.
   const selected = byId('list-selected-tags');
@@ -172,7 +190,7 @@ function renderResults(): void {
   const results = searchRecipes(recipeIndex(state.recipes), filter);
   renderTools([...state.recipes.values()], results);
   if (results.length === 0) {
-    list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista tageja.', 'empty'));
+    list.replaceChildren(element('li', 'Ei osumia. Kokeile toista hakusanaa tai poista suodattimia.', 'empty'));
     return;
   }
   list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, view)));

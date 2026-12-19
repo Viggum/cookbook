@@ -1,17 +1,18 @@
 /**
  * One recipe (VR-05–VR-07, V6): the photo from edge to edge with the back and
  * edit buttons on it (or the initial tile when there is no photo), the name,
- * tags, the servings stepper with scaling, ingredients by group with the
+ * category and tags, the time and the servings stepper with scaling, ingredients by group with the
  * amounts in their own column, numbered steps, source and who changed it
  * last. All recipe text is set as text, never HTML (TS-05).
  */
 import { servingsWord } from '../core/card.ts';
+import { categoryName } from '../core/categories.ts';
 import { instructionSteps, SERVINGS_MAX, SERVINGS_MIN, sourceLink, type Recipe } from '../core/recipe.ts';
 import { scaleIngredientParts } from '../core/scale.ts';
 import { hashes } from '../router.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
 import type { StoreState } from '../state/store.ts';
-import { recipeTile } from './cards.ts';
+import { cookTime, recipeTile } from './cards.ts';
 import { byId, element, formatTime, icon } from './dom.ts';
 
 /** Chosen servings, kept while the same recipe stays open (VR-06: never stored). */
@@ -150,8 +151,12 @@ export function renderRecipe(state: StoreState, id: string, images: ImageUrls, b
 
   const head = element('div', '', 'recipe-head');
   head.append(element('h1', recipe.title, 'recipe-title'));
-  if (recipe.tags.length > 0) head.append(element('p', recipe.tags.join(', '), 'recipe-tags'));
-  head.append(servingsControl(recipe, shown.servings, rerender));
+  // VR-23: the category first, then the tags ("Keitot · arki, kala").
+  const kinds = [categoryName(recipe.category), recipe.tags.join(', ')].filter((text) => text !== null && text !== '');
+  if (kinds.length > 0) head.append(element('p', kinds.join(' · '), 'recipe-tags'));
+  const facts = servingsControl(recipe, shown.servings, rerender);
+  if (recipe.totalMinutes !== null) facts.prepend(cookTime(recipe.totalMinutes)); // VR-22
+  head.append(facts);
   content.append(hero(recipe, images, backHash), head, ingredientList(recipe, shown.servings));
 
   const steps = instructionSteps(recipe.instructions);

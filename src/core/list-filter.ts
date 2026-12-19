@@ -5,14 +5,22 @@
  */
 import { buildSearchIndex, normalizeTag, tagCounts, type IndexedRecipe, type SearchableRecipe, type SearchOptions, type TagCount } from './search.ts';
 
-export type ListFilter = SearchOptions;
+export interface ListFilter extends SearchOptions {
+  /** HS-10: the selected category id, or null for every category. */
+  category: string | null;
+}
 
 /** VR-03: newest first by default, nothing typed or selected. */
-export const EMPTY_FILTER: ListFilter = { query: '', tags: [], order: 'newest' };
+export const EMPTY_FILTER: ListFilter = { query: '', tags: [], order: 'newest', category: null };
 
-/** Text or tags narrow the list (HS-07); the order does not. */
+/** Text, tags or a category narrow the list (HS-07, HS-10); the order does not. */
 export function isFiltering(filter: ListFilter): boolean {
-  return filter.query.trim() !== '' || filter.tags.length > 0;
+  return filter.query.trim() !== '' || filter.tags.length > 0 || filter.category !== null;
+}
+
+/** HS-10: one category at a time; choosing the selected one again (or Kaikki, null) shows every category. */
+export function chooseCategory(filter: ListFilter, category: string | null): ListFilter {
+  return { ...filter, category: category === filter.category ? null : category };
 }
 
 /** HS-05: selects a tag (in its stored form); selecting it again changes nothing. */
@@ -28,9 +36,9 @@ export function removeTag(filter: ListFilter, tag: string): ListFilter {
   return { ...filter, tags: filter.tags.filter((selected) => selected !== normalized) };
 }
 
-/** HS-07: Tyhjennä returns the whole list; the chosen order stays. */
+/** HS-07: Tyhjennä returns the whole list (text, tags and category); the chosen order stays. */
 export function clearFilter(filter: ListFilter): ListFilter {
-  return { ...filter, query: '', tags: [] };
+  return { ...filter, query: '', tags: [], category: null };
 }
 
 /** HS-05: the filter sheet's tag button selects a tag, or removes it when it is selected. */
@@ -53,7 +61,10 @@ export function tagChoices(all: readonly Pick<SearchableRecipe, 'tags'>[], selec
   return tagCounts(all).map((entry) => ({ ...entry, selected: chosen.has(entry.tag) }));
 }
 
-/** The number on the filter button: selected tags, and the order when it is not the default (V6). */
+/**
+ * The number on the filter button: selected tags, and the order when it is
+ * not the default (V6). The category is not counted: it shows on its own row.
+ */
 export function filterBadge(filter: ListFilter): number {
   return filter.tags.length + (filter.order === EMPTY_FILTER.order ? 0 : 1);
 }

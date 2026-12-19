@@ -8,6 +8,8 @@ const recipe = (id: string): Recipe => ({
   id,
   title: id,
   servings: 4,
+  totalMinutes: null,
+  category: null,
   ingredients: [],
   instructions: '',
   tags: [],

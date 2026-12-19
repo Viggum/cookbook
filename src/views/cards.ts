@@ -5,6 +5,8 @@
  * screen (EV-05). All recipe text is set as text (TS-05).
  */
 import { cardTagLine, servingsText, titleInitial } from '../core/card.ts';
+import { categoryName } from '../core/categories.ts';
+import { formatCookTime } from '../core/cook-time.ts';
 import type { Recipe } from '../core/recipe.ts';
 import { hashes } from '../router.ts';
 import type { ImageUrls } from '../state/image-cache.ts';
@@ -64,11 +66,22 @@ export function createThumbLoader(thumbs: ImageUrls): ThumbLoader {
   };
 }
 
-/** The picture of a recipe without a photo: the initial in large serif (decision 0008); V8 adds the category name and tint. */
+/** The picture of a recipe without a photo: the initial in large serif on its category's tint, with the category's name (decision 0008). */
 export function recipeTile(recipe: Recipe): HTMLElement {
   const tile = element('span', '', 'tile');
-  tile.append(element('span', '', 'tile-category'), element('span', titleInitial(recipe.title), 'tile-letter'));
+  const name = categoryName(recipe.category);
+  if (name !== null) tile.dataset.category = recipe.category!; // the tint (src/app.css)
+  const letter = element('span', titleInitial(recipe.title), 'tile-letter');
+  letter.setAttribute('aria-hidden', 'true'); // the title is read anyway; the letter alone is noise
+  tile.append(element('span', name ?? '', 'tile-category'), letter);
   return tile;
+}
+
+/** VR-22: the clock and the time; a screen reader hears "valmistusaika 1 h 30 min". */
+export function cookTime(minutes: number): HTMLElement {
+  const time = element('span', '', 'cook-time');
+  time.append(icon('clock'), element('span', 'valmistusaika ', 'visually-hidden'), formatCookTime(minutes));
+  return time;
 }
 
 function picture(recipe: Recipe, loader: ThumbLoader): HTMLElement {
@@ -80,6 +93,7 @@ function picture(recipe: Recipe, loader: ThumbLoader): HTMLElement {
 
 function meta(recipe: Recipe): HTMLElement {
   const line = element('span', '', 'meta');
+  if (recipe.totalMinutes !== null) line.append(cookTime(recipe.totalMinutes)); // VR-22: no time, nothing shown
   const servings = element('span');
   const number = element('span', String(recipe.servings));
   number.setAttribute('aria-hidden', 'true');

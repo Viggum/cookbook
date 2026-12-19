@@ -4,7 +4,7 @@ import type { Recipe, RecipeInput } from '../core/recipe.ts';
 import type { ImageApi } from './images.ts';
 import { deleteRecipe, saveRecipe, type ImageChange, type RecipeApi, type SaveDeps } from './recipes.ts';
 
-const input: RecipeInput = { title: 'Keitto', servings: 4, ingredients: [], instructions: '', tags: [], source: null };
+const input: RecipeInput = { title: 'Keitto', servings: 4, totalMinutes: null, category: null, ingredients: [], instructions: '', tags: [], source: null };
 const OLD = imageFilesFor('r1', 'old');
 const KEEP: ImageChange = { kind: 'keep' };
 const REMOVE: ImageChange = { kind: 'remove' };

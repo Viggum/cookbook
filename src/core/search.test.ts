@@ -13,6 +13,7 @@ function recipe(id: string, fields: Partial<Omit<SearchableRecipe, 'ingredients'
     ingredients: parseIngredients(fields.ingredients ?? ''),
     instructions: fields.instructions ?? '',
     source: fields.source ?? null,
+    category: fields.category ?? null,
     createdAt: fields.createdAt ?? new Date(Date.UTC(2026, 0, 1, 0, created)).toISOString(),
   };
 }
@@ -22,6 +23,37 @@ const ids = (recipes: readonly SearchableRecipe[]): string[] => recipes.map((r) 
 function search(recipes: SearchableRecipe[], query: string, tags: string[] = [], order: SortOrder = 'alphabetical'): string[] {
   return ids(searchRecipes(buildSearchIndex(recipes), { query, tags, order }));
 }
+
+describe('HS-10: category', () => {
+  const recipes = [
+    recipe('a', { title: 'Lohikeitto', category: 'keitot', tags: ['kala'] }),
+    recipe('b', { title: 'Lohipiirakka', category: 'leivonta', tags: ['kala'] }),
+    recipe('c', { title: 'Kesäkeitto', category: 'keitot' }),
+    recipe('d', { title: 'Lohisalaatti' }),
+  ];
+  const find = (options: { query?: string; tags?: string[]; category?: string | null }): string[] =>
+    ids(searchRecipes(buildSearchIndex(recipes), { query: '', tags: [], order: 'alphabetical', ...options }));
+
+  it('shows only the recipes of the selected category', () => {
+    expect(find({ category: 'keitot' })).toEqual(['c', 'a']);
+    expect(find({ category: 'juomat' })).toEqual([]);
+  });
+
+  it('works together with the text and the tags', () => {
+    expect(find({ query: 'lohi', category: 'keitot' })).toEqual(['a']);
+    expect(find({ tags: ['kala'], category: 'leivonta' })).toEqual(['b']);
+    expect(find({ query: 'kesä', tags: ['kala'], category: 'keitot' })).toEqual([]);
+  });
+
+  it('shows every recipe, also those without a category, when none is selected', () => {
+    expect(find({ category: null })).toHaveLength(4);
+    expect(find({})).toHaveLength(4);
+  });
+
+  it('is not searched as text', () => {
+    expect(find({ query: 'keitot' })).toEqual([]);
+  });
+});
 
 describe('HS-01: fields searched', () => {
   const recipes = [

@@ -18,6 +18,8 @@ const row = {
   id: 'r1',
   title: 'Pannukakku',
   servings: 4,
+  total_minutes: 90,
+  category: 'jalkiruoat',
   ingredients: parseIngredients('Taikina:\n5 dl maitoa\n2 kananmunaa'),
   instructions: 'Sekoita.\n\nPaista.',
   tags: ['jälkiruoka'],
@@ -33,7 +35,7 @@ const row = {
 describe('recipeFromRow', () => {
   it('maps a database row and keeps updated_at exactly as given (VR-15)', () => {
     const recipe = recipeFromRow(row);
-    expect(recipe).toMatchObject({ id: 'r1', title: 'Pannukakku', servings: 4, tags: ['jälkiruoka'], source: null, updatedBy: 'u2' });
+    expect(recipe).toMatchObject({ id: 'r1', title: 'Pannukakku', servings: 4, totalMinutes: 90, category: 'jalkiruoat', tags: ['jälkiruoka'], source: null, updatedBy: 'u2' });
     expect(recipe.updatedAt).toBe('2026-12-19T11:00:00.654321+00:00');
     expect(recipe.ingredients).toEqual(row.ingredients);
   });
@@ -55,6 +57,24 @@ describe('recipeFromRow', () => {
     expect(recipeFromRow({ ...row, image_path: '', thumb_path: 'r1/a_thumb.jpg' }).image).toBeNull();
   });
 
+  it('reads a row or backup made before V8 (no time, no category) as having neither (VR-22, VR-23)', () => {
+    const { total_minutes: _time, category: _category, ...old } = row;
+    expect(recipeFromRow(old)).toMatchObject({ totalMinutes: null, category: null });
+  });
+
+  it.each([
+    ['time 0', { total_minutes: 0 }],
+    ['time over 7 days', { total_minutes: 10081 }],
+    ['time 1.5', { total_minutes: 1.5 }],
+    ['time as text', { total_minutes: '90' }],
+    ['an unknown category', { category: 'grilli' }],
+    ['a category name instead of its id', { category: 'Jälkiruoat' }],
+  ])('reads %s as none, so it is never written back', (_label, change) => {
+    const recipe = recipeFromRow({ ...row, ...change });
+    const field = 'category' in change ? 'category' : 'totalMinutes';
+    expect(recipe[field]).toBeNull();
+  });
+
   it('rejects a row without an id or timestamps', () => {
     expect(() => recipeFromRow({ ...row, id: undefined })).toThrow();
     expect(() => recipeFromRow({ ...row, updated_at: null })).toThrow();
@@ -66,6 +86,8 @@ describe('the edit form', () => {
   const form: RecipeForm = {
     title: '  Pannukakku ',
     servings: '6',
+    time: ' 1 h 15 min ',
+    category: 'jalkiruoat',
     ingredients: 'Taikina:\n5 dl maitoa\n\n2 kananmunaa',
     instructions: '  Sekoita.\n\nPaista. ',
     tags: ['Jälkiruoka', ' arki', 'jälkiruoka', ''],
@@ -78,6 +100,8 @@ describe('the edit form', () => {
     expect(input).toEqual({
       title: 'Pannukakku',
       servings: 6,
+      totalMinutes: 75,
+      category: 'jalkiruoat',
       ingredients: parseIngredients(form.ingredients),
       instructions: 'Sekoita.\n\nPaista.',
       tags: ['jälkiruoka', 'arki'],
@@ -92,6 +116,9 @@ describe('the edit form', () => {
     ['servings 100', { servings: '100' }, 'servings'],
     ['servings 2,5', { servings: '2,5' }, 'servings'],
     ['servings empty', { servings: '' }, 'servings'],
+    ['a time range', { time: '30–40 min' }, 'time'],
+    ['an unreadable time', { time: 'puoli tuntia' }, 'time'],
+    ['a time over 7 days', { time: '8 vrk' }, 'time'],
   ])('rejects %s', (_label, change, field) => {
     const result = recipeInputFromForm({ ...form, ...change });
     expect(result.input).toBeNull();
@@ -102,6 +129,16 @@ describe('the edit form', () => {
     expect(emptyForm().servings).toBe('4');
   });
 
+  it('an empty time and no category are stored as null (VR-22, VR-23)', () => {
+    expect(recipeInputFromForm({ ...form, time: '  ', category: '' }).input).toMatchObject({ totalMinutes: null, category: null });
+    expect(recipeInputFromForm({ ...form, category: 'tuntematon' }).input?.category).toBeNull();
+    expect(emptyForm()).toMatchObject({ time: '', category: '' });
+  });
+
+  it('shows the errors of every field at once', () => {
+    expect(Object.keys(recipeInputFromForm({ ...form, title: '', time: '0' }).errors)).toEqual(['title', 'time']);
+  });
+
   it('turns an empty source into null', () => {
     expect(recipeInputFromForm({ ...form, source: '   ' }).input?.source).toBeNull();
   });
@@ -109,7 +146,18 @@ describe('the edit form', () => {
   it('round-trips a stored recipe through the form', () => {
     const recipe = recipeFromRow(row);
     const again = recipeInputFromForm(formFromRecipe(recipe)).input;
-    expect(again).toEqual({ title: recipe.title, servings: 4, ingredients: recipe.ingredients, instructions: recipe.instructions, tags: recipe.tags, source: null });
+    expect(formFromRecipe(recipe)).toMatchObject({ time: '1 h 30 min', category: 'jalkiruoat' });
+    expect(again).toEqual({
+      title: recipe.title,
+      servings: 4,
+      totalMinutes: 90,
+      category: 'jalkiruoat',
+      ingredients: recipe.ingredients,
+      instructions: recipe.instructions,
+      tags: recipe.tags,
+      source: null,
+    });
+    expect(formFromRecipe({ ...recipe, totalMinutes: null, category: null })).toMatchObject({ time: '', category: '' });
     expect(ingredientsText(recipe.ingredients)).toBe('Taikina:\n5 dl maitoa\n2 kananmunaa');
   });
 
@@ -119,6 +167,8 @@ describe('the edit form', () => {
     expect(sameForm(form, { ...form, instructions: 'x' })).toBe(false);
     expect(sameForm(form, { ...form, image: 'new' })).toBe(false);
     expect(sameForm(form, { ...form, image: 'remove' })).toBe(false);
+    expect(sameForm(form, { ...form, time: '75' })).toBe(false);
+    expect(sameForm(form, { ...form, category: '' })).toBe(false);
   });
 
   it('keeps tags lower case and unique (A5, VR-17)', () => {
@@ -132,6 +182,11 @@ describe('recipeToRow (decision 0005)', () => {
   it('leaves the image columns out when the image is kept, so an overwrite cannot bring back a removed file', () => {
     expect(recipeToRow(input)).not.toHaveProperty('image_path');
     expect(recipeToRow(input)).not.toHaveProperty('thumb_path');
+  });
+
+  it('always writes the time and the category, null when empty (VR-22, VR-23)', () => {
+    expect(recipeToRow(input)).toMatchObject({ total_minutes: null, category: null });
+    expect(recipeToRow({ ...input, totalMinutes: 40, category: 'keitot' })).toMatchObject({ total_minutes: 40, category: 'keitot' });
   });
 
   it('writes both columns for a new image and nulls for a removed one', () => {

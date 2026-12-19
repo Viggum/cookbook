@@ -33,6 +33,8 @@
       <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="5" width="4" height="4" rx="1" /><rect x="4" y="15" width="4" height="4" rx="1" /><path d="M11 7h9M11 17h9" /></symbol>
       <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5C4 7.7 4.7 7 5.5 7H8l1.5-2h5L16 7h2.5c.8 0 1.5.7 1.5 1.5v9c0 .8-.7 1.5-1.5 1.5h-13C4.7 19 4 18.3 4 17.5z" /><circle cx="12" cy="13" r="3.2" /></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
     </svg>
 
     <main>
@@ -86,6 +88,8 @@
               <span id="list-filter-badge" class="badge" hidden></span>
             </button>
           </div>
+          <!-- HS-10: Kaikki and the categories of src/core/categories.json, made by src/views/list.ts. -->
+          <div id="list-categories" class="categories" role="group" aria-label="Kategoria"></div>
           <div id="list-selected-tags" class="chips" role="group" aria-label="Valitut tagit"></div>
           <div class="count-row">
             <p id="list-count" class="muted" role="status"></p>
@@ -136,9 +140,23 @@
             <input id="edit-name" type="text" maxlength="200" autocomplete="off" placeholder="Esim. Karjalanpaisti" required />
             <span class="field-error" data-error="title"></span>
           </label>
-          <label class="field">Annokset
-            <input id="edit-servings" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="short" />
-            <span class="field-error" data-error="servings"></span>
+          <div class="two">
+            <label class="field">Annokset
+              <input id="edit-servings" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+              <span class="field-error" data-error="servings"></span>
+            </label>
+            <!-- VR-22: typed freely, read by src/core/cook-time.ts. -->
+            <label class="field">Valmistusaika
+              <input id="edit-time" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="esim. 45 min" />
+              <span class="field-error" data-error="time"></span>
+            </label>
+          </div>
+          <!-- VR-23: the options come from src/core/categories.json (src/views/edit.ts). -->
+          <label class="field">Kategoria
+            <span class="select">
+              <select id="edit-category"><option value="">Ei kategoriaa</option></select>
+              <svg class="icon" aria-hidden="true"><use href="#i-down" /></svg>
+            </span>
           </label>
 
           <!-- VR-09, VR-10: one field per line (src/views/edit-ingredients.ts). -->

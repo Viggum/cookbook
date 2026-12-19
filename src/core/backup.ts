@@ -9,7 +9,9 @@ import { formatKilobytes, UPLOAD_MAX_BYTES } from './images.ts';
 import { recipeFromRow, recipeToStoredRow, SERVINGS_MAX, SERVINGS_MIN, TITLE_MAX, type Recipe } from './recipe.ts';
 
 export const BACKUP_FORMAT = 'cookbook-backup';
-export const BACKUP_VERSION = 1;
+/** 2 (V8) adds total_minutes and category to the rows; version 1 files are still read (decision 0011). */
+export const BACKUP_VERSION = 2;
+const READABLE_VERSIONS: readonly unknown[] = [1, 2];
 export const RECIPES_FILE = 'recipes.json';
 const IMAGES_DIR = 'images/';
 
@@ -124,7 +126,7 @@ export function parseBackup(json: unknown): ParsedBackup {
   if (typeof json !== 'object' || json === null) throw new BackupFormatError();
   const file = json as Record<string, unknown>;
   if (file.format !== BACKUP_FORMAT || !Array.isArray(file.recipes)) throw new BackupFormatError();
-  if (file.version !== BACKUP_VERSION) {
+  if (!READABLE_VERSIONS.includes(file.version)) {
     throw new BackupFormatError('Varmuuskopio on tehty uudemmalla sovelluksen versiolla. Päivitä sovellus asetuksista ja yritä uudelleen.');
   }
   const members = new Map<string, string>();

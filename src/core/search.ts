@@ -12,6 +12,8 @@ export interface SearchableRecipe {
   ingredients: readonly { original: string; group: string }[];
   instructions: string;
   source: string | null;
+  /** HS-10: a category id or null; not searched as text. */
+  category?: string | null;
   /** ISO time from the database. */
   createdAt: string;
 }
@@ -69,6 +71,8 @@ export interface SearchOptions {
   /** Selected tags: a recipe must have all of them (HS-05). */
   tags: readonly string[];
   order: SortOrder;
+  /** HS-10: only the recipes of this category; null or missing = every recipe. */
+  category?: string | null;
 }
 
 const collator = new Intl.Collator('fi', { sensitivity: 'base', numeric: true });
@@ -95,13 +99,15 @@ function rankGroup(fields: readonly string[], words: readonly string[]): number 
   return group;
 }
 
-/** HS-01–HS-06: the recipes that match the text and all selected tags, best matches first. */
+/** HS-01–HS-06, HS-10: the recipes that match the text, all selected tags and the category, best matches first. */
 export function searchRecipes<R extends SearchableRecipe>(index: readonly IndexedRecipe<R>[], options: SearchOptions): R[] {
   const words = normalizeForSearch(options.query).split(' ').filter((word) => word !== '');
   const tags = options.tags.map(normalizeTag);
 
   const hits: { entry: IndexedRecipe<R>; group: number }[] = [];
+  const category = options.category ?? null;
   for (const entry of index) {
+    if (category !== null && entry.recipe.category !== category) continue;
     if (!tags.every((tag) => entry.tagSet.has(tag))) continue;
     const group = rankGroup(entry.fields, words);
     if (group !== -1) hits.push({ entry, group });

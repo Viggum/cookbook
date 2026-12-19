@@ -66,6 +66,20 @@ describe('drafts (VR-16)', () => {
     expect(loadDraft(store, 'r3')).toBeNull();
   });
 
+  it('keeps the time and category, and reads a draft written before V8 as having neither', () => {
+    const store = memoryStore();
+    const filled = { ...draft('r1', '2026-12-19T10:00:00Z'), form: { ...emptyForm(), time: '1 h 30 min', category: 'keitot' } };
+    saveDraft(store, filled);
+    expect(loadDraft(store, 'r1')?.form).toMatchObject({ time: '1 h 30 min', category: 'keitot' });
+
+    const { time: _time, category: _category, ...v7Form } = emptyForm();
+    store.data.set('cookbook:draft:r2', JSON.stringify({ ...draft('r2', '2026-12-19T10:00:00Z'), form: { ...v7Form, title: 'Vanha' } }));
+    expect(loadDraft(store, 'r2')?.form).toMatchObject({ title: 'Vanha', time: '', category: '' });
+
+    store.data.set('cookbook:draft:r3', JSON.stringify({ ...draft('r3', '2026-12-19T10:00:00Z'), form: { ...emptyForm(), time: 90 } }));
+    expect(loadDraft(store, 'r3')).toBeNull();
+  });
+
   it('reports a refused write instead of throwing', () => {
     expect(saveDraft(memoryStore(true), draft('r1', '2026-12-19T10:00:00Z'))).toBe(false);
   });

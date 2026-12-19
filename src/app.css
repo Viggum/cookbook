@@ -51,6 +51,45 @@ svg.icon {
   width: 100%;
 }
 
+/* Two fields side by side (servings and time, mockup). */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); /* the fields never widen the row past the screen */
+  gap: 12px;
+  align-items: start;
+}
+
+/* A native select drawn like the other fields; the arrow is an icon (CSP allows no data: images). */
+.select {
+  position: relative;
+  display: block;
+}
+
+.field select {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 1.0625rem; /* no zoom on focus (EV-06) */
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 44px 10px 12px;
+  min-height: 48px;
+  width: 100%;
+}
+
+.select .icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  color: var(--secondary);
+  pointer-events: none;
+}
+
 .card .field input,
 .card .field textarea {
   background: var(--bg);
@@ -59,10 +98,6 @@ svg.icon {
 .field textarea {
   resize: vertical;
   line-height: 1.4;
-}
-
-.field input.short {
-  width: 6em;
 }
 
 .field-label {
@@ -344,6 +379,39 @@ button.chip.suggestion {
   margin-top: 12px;
 }
 
+/* HS-10: the categories in one row that scrolls sideways, edge to edge (mockup). */
+.categories {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 12px calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding: 0 max(20px, env(safe-area-inset-right)) 2px max(20px, env(safe-area-inset-left));
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.categories button {
+  flex: none;
+  min-height: 44px; /* EV-06 */
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.categories button[aria-pressed='true'] {
+  background: var(--accent-btn);
+  border-color: var(--accent-btn);
+  color: #ffffff;
+  font-weight: 600;
+}
+
 /* --- Recipe cards (VR-03) --- */
 
 .cards {
@@ -403,7 +471,33 @@ button.chip.suggestion {
   visibility: hidden; /* no broken-image mark while loading */
 }
 
-/* No photo: the recipe's initial in large serif on its category's tint (decision 0008). */
+/* No photo: the recipe's initial in large serif on its category's tint (decision 0008). Six tints for eight categories (decision 0011). */
+.tile[data-category='paaruoat'],
+.tile[data-category='lisukkeet'] {
+  --tint: var(--tint-green);
+}
+
+.tile[data-category='keitot'] {
+  --tint: var(--tint-ochre);
+}
+
+.tile[data-category='leivonta'] {
+  --tint: var(--tint-bread);
+}
+
+.tile[data-category='jalkiruoat'] {
+  --tint: var(--tint-lingonberry);
+}
+
+.tile[data-category='salaatit'],
+.tile[data-category='juomat'] {
+  --tint: var(--tint-blue);
+}
+
+.tile[data-category='aamupala'] {
+  --tint: var(--tint-plum);
+}
+
 .tile {
   display: flex;
   flex-direction: column;
@@ -646,6 +740,11 @@ body.has-tabs {
   font-size: 5.5rem;
 }
 
+/* The buttons sit where the name would be; the category shows under the title instead. */
+.hero .tile-category {
+  display: none;
+}
+
 .hero-message {
   display: grid;
   place-items: center;
@@ -705,6 +804,15 @@ body.has-tabs {
   align-items: center;
   gap: 8px;
   margin: 12px 0;
+}
+
+.facts .cook-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 1rem;
+  color: var(--secondary);
 }
 
 .stepper {

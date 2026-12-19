@@ -23,7 +23,11 @@ export interface Draft {
 
 const IMAGE_CHOICES: readonly unknown[] = ['keep', 'remove', 'new'] satisfies ImageChoice[];
 
-/** The stored form, or null if it is not one. A draft written before V3 has no image choice: it kept the image. */
+/**
+ * The stored form, or null if it is not one. A draft written before V3 has no
+ * image choice: it kept the image. One written before V8 has no time or
+ * category: they were empty.
+ */
 function formOf(value: unknown): RecipeForm | null {
   if (typeof value !== 'object' || value === null) return null;
   const form = value as Record<string, unknown>;
@@ -31,12 +35,15 @@ function formOf(value: unknown): RecipeForm | null {
     ['title', 'servings', 'ingredients', 'instructions', 'source'].every((key) => typeof form[key] === 'string') &&
     Array.isArray(form.tags) &&
     form.tags.every((tag) => typeof tag === 'string') &&
-    (form.image === undefined || IMAGE_CHOICES.includes(form.image));
+    (form.image === undefined || IMAGE_CHOICES.includes(form.image)) &&
+    ['time', 'category'].every((key) => form[key] === undefined || typeof form[key] === 'string');
   if (!valid) return null;
   const text = form as Record<'title' | 'servings' | 'ingredients' | 'instructions' | 'source', string>;
   return {
     title: text.title,
     servings: text.servings,
+    time: (form.time as string | undefined) ?? '',
+    category: (form.category as string | undefined) ?? '',
     ingredients: text.ingredients,
     instructions: text.instructions,
     tags: form.tags as string[],

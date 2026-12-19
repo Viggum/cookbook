@@ -5,6 +5,7 @@
  */
 import type { ImageApi } from '../backend/images.ts';
 import { BackendError, deleteRecipe, saveRecipe, type RecipeApi } from '../backend/recipes.ts';
+import { CATEGORIES } from '../core/categories.ts';
 import { rowsFromText, textFromRows } from '../core/ingredient-rows.ts';
 import { emptyForm, formFromRecipe, recipeInputFromForm, sameForm, uniqueTags, type Recipe, type RecipeForm } from '../core/recipe.ts';
 import { tagCounts } from '../core/search.ts';
@@ -33,6 +34,8 @@ export interface EditDeps {
 
 const nameInput = () => byId<HTMLInputElement>('edit-name');
 const servingsInput = () => byId<HTMLInputElement>('edit-servings');
+const timeInput = () => byId<HTMLInputElement>('edit-time');
+const categorySelect = () => byId<HTMLSelectElement>('edit-category');
 const instructionsInput = () => byId<HTMLTextAreaElement>('edit-instructions');
 const tagInput = () => byId<HTMLInputElement>('edit-tag-input');
 const sourceInput = () => byId<HTMLInputElement>('edit-source');
@@ -54,6 +57,8 @@ function readForm(): RecipeForm {
   return {
     title: nameInput().value,
     servings: servingsInput().value,
+    time: timeInput().value,
+    category: categorySelect().value,
     ingredients: ingredientRowsText(),
     instructions: instructionsInput().value,
     tags: [...(session?.tags ?? [])],
@@ -65,6 +70,10 @@ function readForm(): RecipeForm {
 function writeForm(form: RecipeForm): void {
   nameInput().value = form.title;
   servingsInput().value = form.servings;
+  timeInput().value = form.time;
+  // A draft's category that is not in the list reads as none (the select has no such option).
+  categorySelect().value = form.category;
+  if (categorySelect().value !== form.category) categorySelect().value = '';
   setIngredientRows(form.ingredients);
   instructionsInput().value = form.instructions;
   sourceInput().value = form.source;
@@ -157,8 +166,8 @@ function failureText(message: string, current: Session): string {
 
 /** Nothing in the form can change while a save or delete is on its way. */
 function setBusy(busy: boolean): void {
-  for (const control of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
-    '#edit-form input, #edit-form textarea, #edit-form button, #edit-cancel, #edit-save, #edit-discard',
+  for (const control of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement>(
+    '#edit-form input, #edit-form textarea, #edit-form select, #edit-form button, #edit-cancel, #edit-save, #edit-discard',
   )) {
     control.disabled = busy;
   }
@@ -184,7 +193,7 @@ async function save(deps: EditDeps, store: Store): Promise<void> {
   const { input, errors } = recipeInputFromForm(readForm());
   showErrors(errors);
   if (!input) {
-    nameInput().scrollIntoView({ block: 'center' });
+    (errors.title || errors.servings ? nameInput() : timeInput()).scrollIntoView({ block: 'center' });
     return;
   }
   const current = session;
@@ -254,6 +263,14 @@ function wire(deps: EditDeps, store: Store): void {
   if (wired) return;
   wired = true;
   const form = byId<HTMLFormElement>('edit-form');
+  // VR-23: the categories of src/core/categories.json after "Ei kategoriaa".
+  categorySelect().append(
+    ...CATEGORIES.map(({ id, name }) => {
+      const option = element('option', name);
+      option.value = id;
+      return option;
+    }),
+  );
   form.addEventListener('input', (event) => {
     if (event.target === byId('edit-image-input')) return; // the image part reports its own changes
     if (event.target === tagInput()) takeTypedTags(store, false);

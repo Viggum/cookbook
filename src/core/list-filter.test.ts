@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTag, clearFilter, countText, createIndexCache, EMPTY_FILTER, filterBadge, isFiltering, removeTag, showText, tagChoices, toggleTag, type ListFilter } from './list-filter.ts';
+import { addTag, chooseCategory, clearFilter, countText, createIndexCache, EMPTY_FILTER, filterBadge, isFiltering, removeTag, showText, tagChoices, toggleTag, type ListFilter } from './list-filter.ts';
 import { searchRecipes, type SearchableRecipe } from './search.ts';
 
 function recipe(id: string, tags: string[], title = id): SearchableRecipe {
@@ -8,7 +8,7 @@ function recipe(id: string, tags: string[], title = id): SearchableRecipe {
 
 describe('filter state', () => {
   it('starts newest first with nothing selected (VR-03)', () => {
-    expect(EMPTY_FILTER).toEqual({ query: '', tags: [], order: 'newest' });
+    expect(EMPTY_FILTER).toEqual({ query: '', tags: [], order: 'newest', category: null });
     expect(isFiltering(EMPTY_FILTER)).toBe(false);
   });
 
@@ -32,18 +32,42 @@ describe('filter state', () => {
     expect(removeTag(filter, 'pasta').tags).toEqual(['kana', 'arki']);
   });
 
-  it('Tyhjennä clears text and tags but keeps the order (HS-07)', () => {
-    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'alphabetical' };
-    expect(clearFilter(filter)).toEqual({ query: '', tags: [], order: 'alphabetical' });
+  it('Tyhjennä clears text, tags and category but keeps the order (HS-07, HS-10)', () => {
+    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'alphabetical', category: 'keitot' };
+    expect(clearFilter(filter)).toEqual({ query: '', tags: [], order: 'alphabetical', category: null });
   });
 
   it('never changes the filter it was given', () => {
-    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'newest' };
+    const filter: ListFilter = { query: 'kana', tags: ['arki'], order: 'newest', category: 'keitot' };
     const copy = structuredClone(filter);
     addTag(filter, 'pasta');
     removeTag(filter, 'arki');
     clearFilter(filter);
     expect(filter).toEqual(copy);
+  });
+});
+
+describe('category (HS-10)', () => {
+  it('narrows the list, so the count shows hits', () => {
+    expect(isFiltering({ ...EMPTY_FILTER, category: 'keitot' })).toBe(true);
+  });
+
+  it('selects one category; the same again, or Kaikki, shows every category', () => {
+    const soups = chooseCategory(EMPTY_FILTER, 'keitot');
+    expect(soups.category).toBe('keitot');
+    expect(chooseCategory(soups, 'leivonta').category).toBe('leivonta');
+    expect(chooseCategory(soups, 'keitot').category).toBeNull();
+    expect(chooseCategory(soups, null).category).toBeNull();
+    expect(chooseCategory(EMPTY_FILTER, null).category).toBeNull();
+  });
+
+  it('keeps the text, tags and order when the category changes', () => {
+    const filter: ListFilter = { query: 'lohi', tags: ['kala'], order: 'alphabetical', category: null };
+    expect(chooseCategory(filter, 'keitot')).toEqual({ ...filter, category: 'keitot' });
+  });
+
+  it('is not counted on the filter button: it shows on its own row', () => {
+    expect(filterBadge({ ...EMPTY_FILTER, category: 'keitot' })).toBe(0);
   });
 });
 

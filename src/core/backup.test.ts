@@ -33,6 +33,8 @@ function recipe(id: string, extra: Partial<Recipe> = {}): Recipe {
     id,
     title: 'Pannukakku',
     servings: 4,
+    totalMinutes: 45,
+    category: 'jalkiruoat',
     ingredients: parseIngredients('Taikina:\n5 dl maitoa\n2 kananmunaa\nsuolaa'),
     instructions: 'Sekoita.\n\nPaista.',
     tags: ['jälkiruoka', 'arki'],
@@ -81,7 +83,7 @@ describe('backup file (VR-18)', () => {
     const parsed = parseBackup(contents.json);
     expect(parsed).toEqual({ recipes, members, invalid: 0 });
     expect(contents.images).toEqual(images);
-    expect(contents.json).toMatchObject({ format: BACKUP_FORMAT, version: 1, exported_at: '2026-12-19T12:00:00.000Z', app_version: '0.5.0' });
+    expect(contents.json).toMatchObject({ format: BACKUP_FORMAT, version: 2, exported_at: '2026-12-19T12:00:00.000Z', app_version: '0.5.0' });
   });
 
   it('keeps any recipe text exactly (property)', async () => {
@@ -116,7 +118,25 @@ describe('backup file (VR-18)', () => {
   });
 
   it('asks to update the app for a backup of a newer format', () => {
-    expect(() => parseBackup({ format: BACKUP_FORMAT, version: 2, recipes: [] })).toThrow(/uudemmalla/);
+    expect(() => parseBackup({ format: BACKUP_FORMAT, version: 3, recipes: [] })).toThrow(/uudemmalla/);
+  });
+
+  it('version 2 stores the time and the category of each recipe (V8)', () => {
+    const json = backupJson([recipe(R1)], members, NOW, '0.8.0');
+    expect(json.version).toBe(2);
+    expect(json.recipes[0]).toMatchObject({ total_minutes: 45, category: 'jalkiruoat' });
+  });
+
+  it('reads a version 1 file (before V8): its recipes have no time and no category', () => {
+    const old = backupJson([recipe(R1)], members, NOW, '0.5.0');
+    const v1 = { ...old, version: 1, recipes: old.recipes.map(({ total_minutes: _time, category: _category, ...row }) => row) };
+    expect(parseBackup(v1)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0 });
+  });
+
+  it('restores a time or category the database would refuse as none, keeping the recipe', () => {
+    const file = backupJson([recipe(R1)], members, NOW, '0.8.0');
+    const edited = { ...file, recipes: [{ ...file.recipes[0], total_minutes: 99999, category: 'grilli' }] };
+    expect(parseBackup(edited)).toEqual({ recipes: [recipe(R1, { totalMinutes: null, category: null })], members, invalid: 0 });
   });
 
   it('does not unpack other files or images larger than the bucket accepts', () => {

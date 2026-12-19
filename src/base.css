@@ -17,8 +17,14 @@
   /* Red text 6.0:1 / 5.8:1; buttons keep the darker red under white text (6.0:1). */
   --danger: light-dark(#c4161c, #ff6961);
   --danger-btn: #c4161c;
-  /* The tile of a recipe without a photo and without a category (V8 adds the category tints). */
+  /* The tile of a recipe without a photo: its category's tint (V8, mockup), or the accent's tint without a category. */
   --tint-none: var(--accent-soft);
+  --tint-green: light-dark(#dce6d5, #2a3627);
+  --tint-ochre: light-dark(#ebddc2, #3a3122);
+  --tint-bread: light-dark(#e6dccf, #352d25);
+  --tint-lingonberry: light-dark(#eed3d3, #3a2526);
+  --tint-blue: light-dark(#d6e0ea, #22303a);
+  --tint-plum: light-dark(#e2d7e6, #312838);
   /* A shadow only in light mode; in dark mode cards have a thin border instead. */
   --shadow: 0 1px 2px light-dark(rgb(27 32 28 / 0.06), transparent), 0 6px 16px light-dark(rgb(27 32 28 / 0.06), transparent);
   --card-border: light-dark(transparent, #2c332e);

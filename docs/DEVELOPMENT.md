@@ -60,6 +60,7 @@ Tee nämä Supabasen hallintapaneelissa (<https://supabase.com/dashboard>). Hall
     1. `supabase/migrations/001_schema.sql`
     2. `supabase/migrations/002_storage.sql`
     3. `supabase/migrations/003_members.sql`: korvaa editorissa `<nimi 1>`, `<sähköposti 1>`, `<nimi 2>` ja `<sähköposti 2>` oikeilla arvoilla. Lopun tarkistuskyselyn pitää palauttaa 2 riviä. **Älä tallenna täytettyä versiota repositorioon.**
+    4. `supabase/migrations/004_time_and_category.sql` (V8: valmistusaika ja kategoria)
 6. **Osoite ja julkinen avain.** Projektin Connect-painike tai Settings → API Keys (<https://supabase.com/dashboard/project/_/settings/api-keys>): kopioi Project URL ja **Publishable key** (`sb_publishable_…`) tiedostoon `src/config.ts`. **Älä koskaan kopioi Secret keytä** (`sb_secret_…`); testit ja koonti hylkäävät sen.
 
 **Tarkistus: kirjautumaton ei saa reseptejä (TS-02).** Git Bashissa, omilla arvoilla:
@@ -228,6 +229,28 @@ Julkaise versio 0.7.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset �
 11. **Tumma tila:** käy lomake läpi tummana: rivit, merkit ja kuva-alue erottuvat.
 12. Poista `V7 testi` lomakkeen alareunan **Poista resepti** -painikkeella.
 
+**V8:n hyväksymistesti (valmistusaika ja kategoriat):**
+
+Ennen julkaisua (kerran): avaa SQL Editor (<https://supabase.com/dashboard/project/_/sql/new>), liitä tiedoston `supabase/migrations/004_time_and_category.sql` sisältö kokonaan ja paina **Run**. Tuloksena on "Success. No rows returned". Jos tiedosto ajetaan vahingossa toiseen kertaan, tulee virhe "column … already exists": se on vaaraton, eikä mitään muutu. Tarkista samassa editorissa uudella kyselyllä:
+
+```sql
+select column_name from information_schema.columns
+where table_schema = 'public' and table_name = 'recipes' and column_name in ('total_minutes', 'category');
+```
+
+Tuloksessa on 2 riviä: `total_minutes` ja `category`. Jos sovellus ilmoittaa julkaisun jälkeen tallennettaessa, ettei saraketta löydy (esim. "Could not find the 'category' column"), aja editorissa `notify pgrst, 'reload schema';` ja yritä uudelleen. Julkaise vasta tämän jälkeen versio 0.8.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.8.0". Testiresepti on nimeltään `V8 testi`, ja se poistetaan lopuksi.
+
+1. **Lomake (VR-08):** paina +. Nimen alla ovat rinnakkain **Annokset** (4) ja **Valmistusaika** (tyhjä, "esim. 45 min"), ja niiden alla **Kategoria**, jossa lukee "Ei kategoriaa". Kategoriavalikossa on Ei kategoriaa ja kahdeksan kategoriaa: Aamupala, Keitot, Pääruoat, Salaatit, Lisukkeet, Leivonta, Jälkiruoat, Juomat.
+2. **Tallennus (VR-22, VR-23):** kirjoita nimeksi `V8 testi`, valmistusajaksi `1 h 30 min`, valitse kategoriaksi **Keitot** ja paina Tallenna. Reseptinäkymässä lukee nimen alla "Keitot", ja annosvalitsimen vasemmalla puolella on kello ja "1 h 30 min". Kuvattoman reseptin yläosa on okran värinen.
+3. **Ajan tulkinta:** muokkaa reseptiä. Valmistusaika-kentässä lukee "1 h 30 min". Kirjoita `30-40 min` ja paina Tallenna: kentän alla lukee punaisella "Kirjoita yksi aika, ei väliä (esimerkiksi 40 min).", eikä lomake sulkeudu. Kirjoita `90` ja tallenna: reseptissä lukee "1 h 30 min". Muokkaa vielä, kirjoita `2 vrk` ja tallenna: reseptissä lukee "2 vrk". Palauta lopuksi `45 min`.
+4. **Kortti (VR-03):** avaa Reseptit. `V8 testi` -kortin kuvattomassa ruudussa lukee ylhäällä "Keitot" okran värisellä pohjalla, ja nimen alla on kello, "45 min" ja annosmäärä. Vaihda listanäkymään: rivillä on sama aika. Vaihda takaisin ruudukkoon.
+5. **Toinen puhelin:** päivitä Reseptit vetämällä alas. `V8 testi` näkyy samoin: Keitot, 45 min. Avaa se: nimen alla "Keitot" ja kello.
+6. **Kategoriasuodatus (HS-10):** Reseptit-välilehdellä on hakukentän alla rivi Kaikki, Aamupala, Keitot, … , Juomat. Se vierii sivuttain, ja Kaikki on valittuna. Napauta **Keitot**: listassa ovat vain keitot (myös `V8 testi`), ja määrä kertoo osumat ("N osumaa"). Kirjoita hakuun osa jonkin keiton nimestä: kategoria pysyy, ja lista rajautuu. Avaa resepti ja palaa takaisin: haku ja Keitot ovat yhä valittuina (HS-09). Napauta **Tyhjennä**: haku tyhjenee, ja Kaikki on taas valittuna. Valitse Keitot uudelleen ja napauta sitä vielä kerran: kaikki reseptit näkyvät.
+7. **Vanhat reseptit:** V8:aa edeltävällä reseptillä ei ole kortissa kelloa, ja kuvattoman reseptin ruudussa ei ole kategorian nimeä. Muokkaa sellaista: Valmistusaika on tyhjä ja Kategoria "Ei kategoriaa". Paina Peruuta: palaat ilman kysymystä.
+8. **Varmuuskopio (VR-18):** Asetukset → **Tee varmuuskopio** → **Tallenna varmuuskopio** → Tallenna tiedostoihin. Poista sitten `V8 testi` (muokkaa → Poista resepti). Asetukset → **Palauta varmuuskopiosta** → valitse juuri tallennettu tiedosto. Sovellus kertoo "Tiedostossa on N reseptiä, joista 1 puuttuu reseptikirjasta." Palauta: tilana lukee "Palautettiin 1 resepti." `V8 testi` on taas listassa: Keitot ja 45 min.
+9. **Tumma tila:** vaihda Asetuksista Tumma ja katso Reseptit-välilehti: kategoriarivi, valittu kategoria (vihreä) ja kuvattomien ruutujen sävyt erottuvat.
+10. Poista `V8 testi`.
+
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 
 ```sql
@@ -265,6 +288,6 @@ Sovellus vie kaikki reseptit ja kuvat yhteen ZIP-tiedostoon ja palauttaa siitä 
 
 **Palautus.** Asetukset → **Palauta varmuuskopiosta** → valitse tiedosto. Sovellus kertoo, montako tiedoston resepteistä puuttuu reseptikirjasta, ja palauttaa vain ne vahvistuksen jälkeen. Reseptikirjassa jo olevia reseptejä ei muuteta. Näin saa takaisin myös vahingossa poistetun reseptin. Palautetulla reseptillä on alkuperäinen tunniste, kuva, tekijä ja aika. Jos palautus keskeytyy (esim. verkkokatko), palauta sama tiedosto uudelleen, jolloin jo palautetut ohitetaan.
 
-**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–003 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
+**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–004 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
 
-**Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta.
+**Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta. Muoto 2 (V8, versio 0.8.0) lisää riveihin valmistusajan (`total_minutes`) ja kategorian (`category`). Palautus lukee myös muodon 1 tiedostot, ja niiden resepteillä ei ole aikaa eikä kategoriaa ([päätös 0011](decisions/0011-v8-time-and-category.md)).

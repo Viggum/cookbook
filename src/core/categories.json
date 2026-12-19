@@ -1,0 +1,10 @@
+[
+  { "id": "aamupala", "name": "Aamupala" },
+  { "id": "keitot", "name": "Keitot" },
+  { "id": "paaruoat", "name": "Pääruoat" },
+  { "id": "salaatit", "name": "Salaatit" },
+  { "id": "lisukkeet", "name": "Lisukkeet" },
+  { "id": "leivonta", "name": "Leivonta" },
+  { "id": "jalkiruoat", "name": "Jälkiruoat" },
+  { "id": "juomat", "name": "Juomat" }
+]

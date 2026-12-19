@@ -24,6 +24,8 @@ function recipe(id: string, image: ImageFiles | null = null, title = `Resepti ${
     id,
     title,
     servings: 4,
+    totalMinutes: 30,
+    category: 'keitot',
     ingredients: parseIngredients('2 dl maitoa\nsuolaa'),
     instructions: 'Sekoita.',
     tags: ['arki'],

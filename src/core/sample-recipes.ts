@@ -3,6 +3,7 @@
  * in memory only and are never saved; their image paths point to no file. The same count always gives the same
  * recipes, so measurements can be compared.
  */
+import { CATEGORIES } from './categories.ts';
 import { parseIngredients } from './ingredients.ts';
 import type { Recipe } from './recipe.ts';
 import type { SearchOptions } from './search.ts';
@@ -18,6 +19,7 @@ export const BENCHMARK_STEPS: readonly SearchOptions[] = [
   { query: '', tags: ['arki', 'kana'], order: 'newest' },
   { query: '', tags: ['arki'], order: 'alphabetical' },
   { query: '', tags: [], order: 'alphabetical' },
+  { query: '', tags: [], order: 'newest', category: 'paaruoat' },
   { query: '', tags: [], order: 'newest' },
 ];
 
@@ -42,6 +44,8 @@ const STEPS = [
 ];
 const TAGS = ['arki', 'kana', 'kala', 'kasvis', 'vegaani', 'juhla', 'nopea', 'uuniruoka', 'keitto', 'pasta', 'grilli', 'jälkiruoka', 'leivonta', 'salaatti', 'tulinen', 'lapsiperhe', 'pakaste', 'eväs', 'aamiainen', 'sesonki', 'italia', 'aasia', 'meksiko', 'perinne', 'gluteeniton'];
 const SOURCES = [null, null, 'Mummon vihko', 'Kotikokki, s. 42', 'https://example.com/resepti'];
+const TIMES = [null, 15, 30, 45, 60, 90, 150];
+const CATEGORY_IDS = [null, ...CATEGORIES.map((category) => category.id)];
 
 /** A small deterministic random generator (mulberry32). */
 function random(seed: number): () => number {
@@ -84,6 +88,8 @@ export function sampleRecipes(count: number): Recipe[] {
       createdAt: created,
       updatedBy: '',
       updatedAt: created,
+      totalMinutes: pick(TIMES),
+      category: pick(CATEGORY_IDS),
     };
   });
 }
