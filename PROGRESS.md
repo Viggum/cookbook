@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 21.12.2026 · Päivittäjä: Claude Code (V10 toteutettu, 0.10.0, ei julkaistu)
+Päivitetty: 21.12.2026 · Päivittäjä: Claude Code (V10 hyväksytty; 0.10.1 hammasratas)
 
 ## Yhteenveto
 
@@ -10,8 +10,8 @@ Päivitetty: 21.12.2026 · Päivittäjä: Claude Code (V10 toteutettu, 0.10.0, e
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
 | Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 hyväksytty ja käytössä (0.9.1) |
-| Tagit (V10) | 🟡 Käyttäjän pyyntö ja valinnat 21.12.2026 (päätös 0013); toteutettu ja testattu tietokoneella (0.10.0), ei julkaistu |
-| **Seuraava vaihe** | V10: käyttäjä ajaa SQL 006:n, julkaisu luvalla ja iPhone-testi; V5:n muut testit, kun käyttäjä jaksaa |
+| Tagit (V10) | ✅ Hyväksytty 21.12.2026 (päätös 0013); iPhonella toimii (käyttäjän raportti), tarkistusskripti ajamatta (käyttäjän valinta); 0.10.1: hammasratas |
+| **Seuraava vaihe** | Uusia vaiheita ei ole suunniteltu; V5:n muut testit, kun käyttäjä jaksaa |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -31,7 +31,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V7 | Lomake | ✅ | 19.12.2026 |
 | V8 | Valmistusaika ja kategoriat | ✅ | 19.12.2026 |
 | V9 | Suosikit | ✅ | 20.12.2026 |
-| V10 | Tagit | 🟡 | – |
+| V10 | Tagit | ✅ | 21.12.2026 |
 
 ## Vaiheiden tarkistuslistat
 
@@ -250,10 +250,12 @@ Käyttäjän pyyntö 21.12.2026: tagien määrät haun mukaan ("ei hakua: pasta 
 - [x] Vaatimukset HS-08 ja VR-17 (käyttäjän pyyntö), päätös 0013 (ehdotettu), päätösten 0006 ja 0009 tilarivit, B3 ja B5 (kohta 11), README; `docs/DEVELOPMENT.md`: SQL 006 asetuksiin, skriptin kuvaus, V10:n hyväksymistesti (13 kohtaa)
 - [x] code-reviewer-katselmointi (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: kirjautumattoman tarkistus vaatii funktion nimen vastauksessa; uloskirjautuminen kesken poiston ei jätä virhetekstiä seuraavalle; epäonnistuneen poiston jälkeen lista päivitetään (vastaus voi kadota poiston jälkeen); Muokkaa-painikkeesta pois kaksinkertainen tila (`aria-pressed`); kohdistus Valmis-painikkeeseen poiston jälkeen; HS-08:aan valitun tagin poisto valinnoista; päivityksen kilpatilanne kirjattu päätökseen 0013 (sama kuin tallennuksessa). **T** korjausten jälkeen: typecheck, 559/559, build, selaintarkistus 29/29; 2 uutta selaintarkistusta (uloskirjautuminen, kohdistus) kaatuvat ilman korjausta. Muokkaa-tilan logiikalla ei ole pysyvää testiä (vain tilapäinen selainsivu). Tarkistamatta: SQL 006 Supabasessa, kysymysikkunan pinoutuminen arkin päälle iOS:ssä, VoiceOver
 - [x] **Käyttäjä:** SQL 006 ajettu SQL-editorissa ja tarkistuskysely tarkistettu 21.12.2026 (käyttäjän ilmoitus: 1 rivi, false, false, true)
-- [ ] Julkaisu (0.10.0) käyttäjän luvalla
-- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V10:n hyväksymistesti": luvut muuttuvat haun mukaan, poistettu tagi katoaa molempien puhelimista ilman muita muutoksia resepteihin, ja tarkistusskripti vahvistaa, ettei kirjautumaton tai testitunnus voi poistaa tagia
-- [ ] Päätös 0013 hyväksytty
-- [ ] Käyttäjän hyväksyntä
+- [x] Julkaisu (0.10.0): commit `1768b65` käyttäjän luvalla, Actions-ajo onnistui 21.12.2026, julkaistu `sw.js` näyttää version 0.10.0
+- [x] **i** 0.10.0: käyttäjän raportti 21.12.2026 "vaikutti ihan hyvältä puhelimilla" (testiohjeen kohtia 1–11 ja 13 ei raportoitu erikseen)
+- [x] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V10:n hyväksymistesti": luvut muuttuvat haun mukaan ja poistettu tagi katoaa molempien puhelimista ilman muita muutoksia resepteihin (käyttäjän raportti yllä). Tarkistusskriptiä (kohta 12) käyttäjä ei aja (käyttäjän valinta 21.12.2026): kirjautumattoman ja testitunnuksen kielto on todennettu vain SQL-tarkistuskyselyllä (`anon_can` = false) ja valekomennolla, ei oikeaa rajapintaa vasten
+- [x] Asetukset-kuvake hammasrattaaksi (käyttäjän pyyntö 21.12.2026): vanha kuvake (ympyrä ja säteet) muistutti aurinkoa; uusi on 8-hampainen ratas ja keskireikä samalla viivatyylillä (`index.html`, malli `design/mockup/index.html`). Versio 0.10.1. **T:** koonti ja 559/559; kuvake piirretty Edgessä 22 px:n ja 120 px:n koossa vanhan, sydämen ja kodin rinnalla. iPhonella näkemättä
+- [x] Päätös 0013 hyväksytty 21.12.2026
+- [x] Käyttäjän hyväksyntä 21.12.2026 (tarkistusskripti ajamatta käyttäjän valinnasta, poikkeama hyväksymiskriteeriin); 0.10.1:n julkaisu luvalla
 
 ## Päätökset
 
@@ -283,9 +285,8 @@ Käyttäjän pyyntö 21.12.2026: tagien määrät haun mukaan ("ei hakua: pasta 
 
 ## Seuraava askel
 
-1. V10: iPhone-testi (`docs/DEVELOPMENT.md`, "V10:n hyväksymistesti", kohdat 1–13) versiolla 0.10.0.
-2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
-3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+1. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
+2. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
 
 V10:n rakenne: määrät ja kysymys `src/core/list-filter.ts`, arkki ja Muokkaa-tila `src/views/list.ts`, SQL `supabase/migrations/006_remove_tag.sql`, rajapinta `removeTag` `src/backend/recipes.ts`, muisti `putAll` `src/state/store.ts`, tarkistus `tools/access-check.sh`.
 
@@ -340,3 +341,5 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 20.12.2026 | V9 hyväksytty (iPhone-testi 0.9.1 ok) |
 | 21.12.2026 | V10: tagien määrät haun mukaan ja tagin poisto (SQL 006, Muokkaa-tila, tarkistusskriptin laajennus); päätös 0013 (ehdotettu); versio 0.10.0, ei julkaistu |
 | 21.12.2026 | V10: SQL 006 ajettu (käyttäjä); julkaisu 0.10.0 käyttäjän luvalla |
+| 21.12.2026 | V10: iPhonella toimii (käyttäjän raportti), tarkistusskripti ajamatta (käyttäjän valinta); 0.10.1: Asetukset-kuvake hammasrattaaksi, ei julkaistu |
+| 21.12.2026 | V10 hyväksytty (tarkistusskripti ajamatta käyttäjän valinnasta); päätös 0013 hyväksytty; 0.10.1 julkaistaan |
