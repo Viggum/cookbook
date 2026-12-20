@@ -256,6 +256,7 @@ Käyttäjän pyyntö 21.12.2026: tagien määrät haun mukaan ("ei hakua: pasta 
 - [x] Asetukset-kuvake hammasrattaaksi (käyttäjän pyyntö 21.12.2026): vanha kuvake (ympyrä ja säteet) muistutti aurinkoa; uusi on 8-hampainen ratas ja keskireikä samalla viivatyylillä (`index.html`, malli `design/mockup/index.html`). Versio 0.10.1. **T:** koonti ja 559/559; kuvake piirretty Edgessä 22 px:n ja 120 px:n koossa vanhan, sydämen ja kodin rinnalla. iPhonella näkemättä
 - [x] Päätös 0013 hyväksytty 21.12.2026
 - [x] Käyttäjän hyväksyntä 21.12.2026 (tarkistusskripti ajamatta käyttäjän valinnasta, poikkeama hyväksymiskriteeriin); 0.10.1:n julkaisu luvalla
+- [x] Julkaisu (0.10.1): commit `f397b34` käyttäjän luvalla, Actions-ajo onnistui 21.12.2026, julkaistu `sw.js` näyttää version 0.10.1 ja sivulla on uusi hammasratas
 
 ## Päätökset
 
@@ -343,3 +344,4 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 21.12.2026 | V10: SQL 006 ajettu (käyttäjä); julkaisu 0.10.0 käyttäjän luvalla |
 | 21.12.2026 | V10: iPhonella toimii (käyttäjän raportti), tarkistusskripti ajamatta (käyttäjän valinta); 0.10.1: Asetukset-kuvake hammasrattaaksi, ei julkaistu |
 | 21.12.2026 | V10 hyväksytty (tarkistusskripti ajamatta käyttäjän valinnasta); päätös 0013 hyväksytty; 0.10.1 julkaistaan |
+| 21.12.2026 | README englanniksi esittelyksi (käyttäjän pyyntö) ja kuusi esittelykuvaa `docs/screenshots/` ja MIT-lisenssi (`LICENSE`, tekijä Viggum): oikea sovellus kehityspalvelimella Edgessä (390 × 844, mobiili), Supabase korvattu selaimessa valepalvelimella ja keksityillä resepteillä; ei sovelluskoodin muutoksia |
