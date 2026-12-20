@@ -47,18 +47,38 @@ export function toggleTag(filter: ListFilter, tag: string): ListFilter {
 }
 
 export interface TagChoice extends TagCount {
+  /** VR-17: the number of all recipes that have the tag, i.e. those a removal changes. */
+  total: number;
   selected: boolean;
 }
 
 /**
- * HS-08 (decisions 0006, 0009): every tag in use, each with the number of all
- * recipes that use it, most used first; the counts do not change with the
- * search. In the filter sheet the selected tags stay in their place, marked
- * selected; they are also listed above the list (HS-05).
+ * HS-08 (decisions 0006, 0009, 0013): every tag in use, in the order of its use
+ * in all recipes (most used first), so the tags do not jump while the user
+ * selects. Each count is the number of the shown recipes (search, category and
+ * selected tags) that have the tag: the number of hits that selecting it gives.
+ * A tag that no shown recipe has keeps its place with 0 (it cannot be selected,
+ * see `canSelect`). The selected tags stay in their place, marked selected;
+ * they are also listed above the list (HS-05).
  */
-export function tagChoices(all: readonly Pick<SearchableRecipe, 'tags'>[], selected: readonly string[]): TagChoice[] {
+export function tagChoices(
+  all: readonly Pick<SearchableRecipe, 'tags'>[],
+  shown: readonly Pick<SearchableRecipe, 'tags'>[],
+  selected: readonly string[],
+): TagChoice[] {
   const chosen = new Set(selected.map(normalizeTag));
-  return tagCounts(all).map((entry) => ({ ...entry, selected: chosen.has(entry.tag) }));
+  const counts = new Map(tagCounts(shown).map(({ tag, count }) => [tag, count]));
+  return tagCounts(all).map(({ tag, count: total }) => ({ tag, count: counts.get(tag) ?? 0, total, selected: chosen.has(tag) }));
+}
+
+/** Decision 0013: a tag with no hits cannot be selected; a selected one can always be removed. */
+export function canSelect(choice: TagChoice): boolean {
+  return choice.selected || choice.count > 0;
+}
+
+/** VR-17: the question before a tag is removed from every recipe that has it. */
+export function removeTagQuestion(tag: string, total: number): string {
+  return `Poistetaanko tagi ”${tag}” ${total} reseptistä? Reseptit säilyvät, vain tagi poistuu niistä.`;
 }
 
 /**

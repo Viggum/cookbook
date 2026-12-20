@@ -286,7 +286,20 @@ function startApp(backend: SupabaseClient): void {
   // Not while the filter sheet or a question is open: the sheet scrolls on its own (review V6).
   const pullActive = (): boolean => signedInEmail !== null && isCardTab(current) && document.querySelector('dialog[open]') === null;
   setupPullToRefresh(pullActive, refresh);
-  setupListFilter();
+  // VR-17: the changed recipes go to the store, unless the user signed out (or changed) meanwhile.
+  setupListFilter({
+    removeTag: async (tag) => {
+      const user = signedInUserId;
+      try {
+        const changed = await api.removeTag(tag);
+        if (user !== null && signedInUserId === user) store.putAll(changed);
+      } catch (error) {
+        // The answer may have been lost after the database removed the tag: show what is stored.
+        if (user !== null && signedInUserId === user) refresh();
+        throw error;
+      }
+    },
+  });
   // The home view's search field opens Reseptit with the keyboard: the focus must happen within the tap (iOS).
   byId('home-search').addEventListener('click', () => {
     location.assign(hashes.list);

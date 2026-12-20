@@ -62,6 +62,7 @@ Tee nämä Supabasen hallintapaneelissa (<https://supabase.com/dashboard>). Hall
     3. `supabase/migrations/003_members.sql`: korvaa editorissa `<nimi 1>`, `<sähköposti 1>`, `<nimi 2>` ja `<sähköposti 2>` oikeilla arvoilla. Lopun tarkistuskyselyn pitää palauttaa 2 riviä. **Älä tallenna täytettyä versiota repositorioon.**
     4. `supabase/migrations/004_time_and_category.sql` (V8: valmistusaika ja kategoria)
     5. `supabase/migrations/005_favorites.sql` (V9: suosikit)
+    6. `supabase/migrations/006_remove_tag.sql` (V10: tagin poisto)
 6. **Osoite ja julkinen avain.** Projektin Connect-painike tai Settings → API Keys (<https://supabase.com/dashboard/project/_/settings/api-keys>): kopioi Project URL ja **Publishable key** (`sb_publishable_…`) tiedostoon `src/config.ts`. **Älä koskaan kopioi Secret keytä** (`sb_secret_…`); testit ja koonti hylkäävät sen.
 
 **Tarkistus: kirjautumaton ei saa reseptejä (TS-02).** Git Bashissa, omilla arvoilla:
@@ -191,8 +192,9 @@ Julkaise ensin versio 0.5.0 ja ota se käyttöön molemmissa puhelimissa (Asetuk
         - Kirjautumaton ei saa reseptejä (`42501`), kuvaa, julkista kuvaosoitetta eikä kuvakansion listaa.
         - Testitunnus ei saa reseptejä, jäsenluetteloa, kuvaa eikä kuvakansion listaa.
         - Suosikit (SQL 005 ajettu): jäsen ei näe, lisää, muuta eikä poista toisen jäsenen suosikkeja, kirjautumaton ei saa suosikkeja, ja testitunnus ei näe eikä lisää niitä.
+        - Tagin poisto (SQL 006 ajettu, versiosta 0.10.0): jäsen voi kutsua poistoa (vertailu), mutta kirjautumaton ja testitunnus eivät (`42501`). Kaikki kolme kutsua käyttävät tagia, jota millään reseptillä ei ole, joten reseptit eivät muutu.
 
-        **Kriteeri:** viimeisellä rivillä lukee "Kaikki 12 tarkistusta OK." Jos jokin rivi alkaa sanalla VIRHE, lähetä koko tuloste Claude Codelle.
+        **Kriteeri:** viimeisellä rivillä lukee "Kaikki N tarkistusta OK." (N riippuu versiosta ja siitä, kirjautuiko toinen jäsen). Jos jokin rivi alkaa sanalla VIRHE, lähetä koko tuloste Claude Codelle.
 9. **Testitunnus sovelluksessa (B6, VR-19):** iPhonella Asetukset → **Kirjaudu ulos**, ja kirjaudu testitunnuksella. Sovellus näyttää "Tunnuksellasi ei ole oikeutta reseptikirjaan…" eikä yhtään reseptiä. Kirjaudu ulos ja omalla tunnuksellasi takaisin. Poista lopuksi testitunnus: Authentication → Users → testitunnuksen rivi → **Delete user** ja vahvista. Kerro, jos näkymä on erilainen.
 10. **Aiemmin todennetut:** "Reseptit ovat yhteisiä" ja "Ristiriita havaitaan" (V2, 19.12.2026), "Kuvat toimivat" (V3, 19.12.2026). "Laskenta on oikein" on Claude Coden testiajo (`npm test`).
 
@@ -293,6 +295,51 @@ Versio 0.9.1 (iPhone-testin toive, ota käyttöön Asetuksista, "Versio 0.9.1"):
 
 14. **Vedä alas vain pystysuunnassa (VR-04):** avaa Reseptit ja vieritä kategoriariviä sivuttain, myös vinosti alaspäin: ylhäälle ei tule tekstiä "Vedä alas päivittääksesi", eikä lista päivity. Tee sama Kodin Suosikkisi-rivillä. Vedä sitten sivun yläreunasta suoraan alas: teksti tulee, ja vapauttamalla lista päivittyy ("Päivitetään…"). Vedä heti uudelleen alas, kun "Päivitetään…" näkyy: teksti pysyy, kunnes päivitys on valmis.
 
+**V10:n hyväksymistesti (tagit):**
+
+Ennen julkaisua (kerran): avaa SQL Editor (<https://supabase.com/dashboard/project/_/sql/new>), liitä tiedoston `supabase/migrations/006_remove_tag.sql` sisältö kokonaan ja paina **Run**. Tuloksena on "Success. No rows returned". Jos tiedosto ajetaan vahingossa toiseen kertaan, tulee virhe "function "remove_tag" already exists with same argument types". Se on vaaraton, eikä mitään muutu. Tarkista samassa editorissa uudella kyselyllä:
+
+```sql
+select
+  p.prosecdef as runs_as_owner,
+  has_function_privilege('anon', 'public.remove_tag(text)', 'execute') as anon_can,
+  has_function_privilege('authenticated', 'public.remove_tag(text)', 'execute') as signed_in_can
+from pg_proc p
+where p.proname = 'remove_tag' and p.pronamespace = 'public'::regnamespace;
+```
+
+Tuloksessa on 1 rivi: `runs_as_owner` = false, `anon_can` = false ja `signed_in_can` = true. Jos tagin poisto antaa julkaisun jälkeen virheen, jossa mainitaan "Could not find the function", aja editorissa `notify pgrst, 'reload schema';` ja yritä uudelleen.
+
+Julkaise tämän jälkeen versio 0.10.0 ja ota se käyttöön molemmissa puhelimissa (Asetukset → Tarkista päivitys). Asetuksissa lukee "Versio 0.10.0". Puhelin A on sinun ja puhelin B toisen käyttäjän. A lisää ensin kaksi testireseptiä:
+
+- `V10 testi alfa`, tagit `v10-testi` ja `v10-poisto`
+- `V10 testi beeta`, tagi `v10-testi`.
+
+1. **Määrät ilman hakua (HS-08):** A avaa Reseptit ja suodatinpainikkeen. Arkissa lukee `v10-testi 2` ja `v10-poisto 1`. Muiden tagien luvut ovat samat kuin ennen versiota 0.10.0. Yksikään tagi ei ole himmennetty. Tagit-otsikon oikeassa reunassa on **Muokkaa**.
+2. **Määrät haulla:** sulje arkki ja kirjoita hakuun `v10 beeta`. Avaa arkki:
+    - Siinä lukee `v10-testi 1` ja `v10-poisto 0`.
+    - `v10-poisto` ja kaikki muut tagit, joiden luku on 0, ovat haaleita, eikä niiden napautus tee mitään.
+    - Tagit ovat samassa järjestyksessä kuin kohdassa 1.
+    - Alapainikkeessa lukee "Näytä 1 resepti".
+3. **Oikea esimerkki:** tyhjennä haku. Katso arkista jonkin yleisen tagin luku, esimerkiksi `pasta`. Kirjoita hakuun sana, joka on vain osassa sen resepteistä, esimerkiksi `spaghetti`. Arkissa luku on pienempi, ja se on sama kuin listan osumien määrä, kun valitset tagin.
+4. **Valittu tagi ilman osumia:** tyhjennä haku ja valitse arkista `v10-testi`. Lista näyttää 2 reseptiä, ja arkissa muut kuin testireseptien tagit ovat haaleita. Sulje arkki ja kirjoita hakuun `xyzxyz`, jolloin lista näyttää "Ei osumia". Avaa arkki: `v10-testi 0` on valittuna eikä haalea, ja napautus poistaa valinnan. Tyhjennä haku.
+5. **Muokkaa-tila:** napauta arkissa **Muokkaa**:
+    - Painikkeessa lukee **Valmis**, ja otsikon alla on "Napauta tagia, jonka haluat poistaa kaikista resepteistä."
+    - Tagit ovat punareunaisia, ja niissä on ×.
+    - Luvut ovat kaikista resepteistä (`v10-testi 2`).
+
+    Napauta `v10-testi`. Lista ei suodatu, vaan auki tulee kysymys "Poistetaanko tagi ”v10-testi” 2 reseptistä? Reseptit säilyvät, vain tagi poistuu niistä." ja punainen **Poista tagi**. Napauta **Peruuta**: `v10-testi 2` on yhä arkissa.
+6. **Tila päättyy:** sulje arkki ja avaa se uudelleen. Otsikon vieressä lukee **Muokkaa**, ja tagit ovat tavallisia.
+7. **Virhe (VR-19):** ota lentokonetila käyttöön. Arkki → Muokkaa → `v10-poisto` → **Poista tagi**. Arkkiin tulee punainen teksti "Tagia ei poistettu. Palvelu ei vastaa. …", ja `v10-poisto 1` on yhä arkissa. Ota lentokonetila pois.
+8. **Poisto:** sulje arkki ja valitse `v10-poisto` suodattimeksi, jolloin lista näyttää 1 reseptin ja tagi näkyy listan yläpuolella. Arkki → Muokkaa → `v10-poisto` → **Poista tagi**.
+    - `v10-poisto` katoaa arkista ja listan yläpuolelta, ja lista näyttää taas kaikki reseptit.
+    - Avaa `V10 testi alfa`: tageissa on vain `v10-testi`, muut kentät ovat ennallaan, ja viimeisin muokkaaja olet sinä juuri nyt.
+9. **Toinen puhelin:** B päivittää Reseptit vetämällä alas. B:n arkissa ei ole `v10-poisto`a, ja `V10 testi alfa`:ssa on vain `v10-testi`.
+10. **Ristiriita (VR-15):** B avaa `V10 testi beeta` muokattavaksi mutta ei tallenna. A poistaa tagin `v10-testi` (Muokkaa, `v10-testi 2`, Poista tagi). B napauttaa Tallenna. B:lle tulee kysymys "Toinen käyttäjä on muuttanut tai poistanut tämän reseptin…". B napauttaa **Peruuta**, ja tagi ei palaa. B poistuu lomakkeesta hylkäämällä muutokset ja päivittää: `V10 testi beeta`:ssa ei ole tageja.
+11. **Tumma tila:** vaihda Asetuksista Tumma. Haaleat tagit (kohta 2), Muokkaa-tilan punareunaiset tagit ja virheteksti erottuvat.
+12. **Tarkistusskripti:** aja tietokoneella Git Bashissa repositorion kansiossa `bash tools/access-check.sh`, kuten V9:n kohdassa 12. Kaikkien rivien pitää olla OK, myös näiden: "Vertailu: jäsen voi kutsua tagin poistoa ([])", "Kirjautumaton ei voi poistaa tagia (42501)" ja "Testitunnus ei voi poistaa tagia (42501)". Skripti ei muuta reseptejä.
+13. Poista `V10 testi alfa` ja `V10 testi beeta`.
+
 **EV-02:n testireseptit.** Lisäys (SQL Editor → New query → Run). Reseptit ovat tavallisen kokoisia, mutta niissä ei ole kuvia, ja ne tehdään ensimmäisen jäsenen nimissä.
 
 ```sql
@@ -332,6 +379,6 @@ Sovellus vie kaikki reseptit ja kuvat yhteen ZIP-tiedostoon ja palauttaa siitä 
 
 **Suosikit varmuuskopiossa** ([päätös 0012](decisions/0012-v9-favorites.md)). Varmuuskopiossa ovat sen tekijän omat suosikit, koska kukin näkee vain omansa. Palautus antaa palautetun reseptin sydämen takaisin vain tiedoston tekijälle itselleen (sama tunnus tai uudessa projektissa sama näyttönimi). Reseptikirjassa jo olevien reseptien sydämiin palautus ei koske. Jos molempien suosikit halutaan säilyttää, kumpikin tekee oman varmuuskopionsa.
 
-**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–005 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
+**Uuteen Supabase-projektiin** (esim. jos vanhaa ei voi enää herättää, B7): luo projekti ja käyttäjät ja aja SQL-tiedostot 001–006 kuten kohdassa "Supabase-projektin asetukset". Anna jäsenille `003_members.sql`:ssä **samat näyttönimet** kuin vanhassa projektissa, jotta reseptien tekijät löytyvät. Vaihda uuden projektin osoite ja julkinen avain tiedostoon `src/config.ts`, julkaise, kirjaudu ja palauta varmuuskopio. Jos tekijän nimeä ei löydy, tekijäksi merkitään palauttaja.
 
 **Tiedoston muoto.** `recipes.json` sisältää reseptitaulun rivit sellaisinaan (sarakkeiden nimet kuten tietokannassa) sekä jäsenten tunnisteet ja näyttönimet. Kuvat ovat kansiossa `images/` samoilla poluilla kuin kuvasäiliössä (`<resepti-id>/<tunniste>.jpg` ja `…_thumb.jpg`). Tavallisen JSONin ja JPEG-kuvien takia tiedot voi tarvittaessa siirtää muualle ilman tätä sovellusta. Muoto 2 (V8, versio 0.8.0) lisää riveihin valmistusajan (`total_minutes`) ja kategorian (`category`). Palautus lukee myös muodon 1 tiedostot, ja niiden resepteillä ei ole aikaa eikä kategoriaa ([päätös 0011](decisions/0011-v8-time-and-category.md)). Muoto 3 (V9, versio 0.9.0) lisää tekijän käyttäjätunnisteen (`exported_by`) ja hänen suosikkireseptiensä tunnisteet (`favorites`). Muotojen 1 ja 2 tiedostoissa ei ole suosikkeja.

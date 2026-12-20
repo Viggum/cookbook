@@ -27,6 +27,8 @@ export interface Store {
   /** Loads everything again; concurrent calls share one request. */
   refresh(): Promise<void>;
   put(recipe: Recipe): void;
+  /** Several changed recipes at once (VR-17: a removed tag), with one redraw. */
+  putAll(recipes: readonly Recipe[]): void;
   delete(id: string): void;
   /**
    * Marks or unmarks a recipe at once and stores the change. Taps made while
@@ -120,6 +122,12 @@ export function createStore(api: RecipeApi, favoriteApi: FavoriteApi): Store {
     },
     put(recipe) {
       set({ recipes: new Map(state.recipes).set(recipe.id, recipe) });
+    },
+    putAll(changed) {
+      if (changed.length === 0) return;
+      const recipes = new Map(state.recipes);
+      for (const recipe of changed) recipes.set(recipe.id, recipe);
+      set({ recipes });
     },
     delete(id) {
       const recipes = new Map(state.recipes);

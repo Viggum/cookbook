@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addTag, chooseCategory, clearFilter, countText, createIndexCache, EMPTY_FILTER, filterBadge, isFiltering, removeTag, showText, tagChoices, toggleTag, type ListFilter } from './list-filter.ts';
-import { searchRecipes, type SearchableRecipe } from './search.ts';
+import { addTag, canSelect, chooseCategory, clearFilter, countText, createIndexCache, EMPTY_FILTER, filterBadge, isFiltering, removeTag, removeTagQuestion, showText, tagChoices, toggleTag, type ListFilter } from './list-filter.ts';
+import { buildSearchIndex, searchRecipes, type SearchableRecipe } from './search.ts';
 
 function recipe(id: string, tags: string[], title = id): SearchableRecipe {
   return { id, title, tags, ingredients: [], instructions: '', source: null, createdAt: '2026-01-01T00:00:00Z' };
@@ -71,38 +71,71 @@ describe('category (HS-10)', () => {
   });
 });
 
-describe('tag menu of the filter sheet (HS-08, decisions 0006 and 0009)', () => {
-  const recipes = [
+describe('tag menu of the filter sheet (HS-08, decisions 0006, 0009 and 0013)', () => {
+  const [a, b, c, d] = [
     recipe('a', ['kana', 'arki']),
     recipe('b', ['kana', 'juhla']),
     recipe('c', ['kasvis', 'arki']),
     recipe('d', ['kana', 'arki', 'pasta']),
-  ];
+  ] as const;
+  const recipes = [a, b, c, d];
 
-  it('counts all recipes, most used first, ties alphabetically', () => {
-    expect(tagChoices(recipes, [])).toEqual([
-      { tag: 'arki', count: 3, selected: false },
-      { tag: 'kana', count: 3, selected: false },
-      { tag: 'juhla', count: 1, selected: false },
-      { tag: 'kasvis', count: 1, selected: false },
-      { tag: 'pasta', count: 1, selected: false },
+  it('without a search counts all recipes, most used first, ties alphabetically', () => {
+    expect(tagChoices(recipes, recipes, [])).toEqual([
+      { tag: 'arki', count: 3, total: 3, selected: false },
+      { tag: 'kana', count: 3, total: 3, selected: false },
+      { tag: 'juhla', count: 1, total: 1, selected: false },
+      { tag: 'kasvis', count: 1, total: 1, selected: false },
+      { tag: 'pasta', count: 1, total: 1, selected: false },
     ]);
   });
 
-  it('keeps the selected tags in their place, marked, with unchanged counts', () => {
-    expect(tagChoices(recipes, ['KANA', 'pasta'])).toEqual([
-      { tag: 'arki', count: 3, selected: false },
-      { tag: 'kana', count: 3, selected: true },
-      { tag: 'juhla', count: 1, selected: false },
-      { tag: 'kasvis', count: 1, selected: false },
-      { tag: 'pasta', count: 1, selected: true },
+  it('counts only the shown recipes, keeps the order of all recipes and the tags with 0', () => {
+    // e.g. a search that shows b and d: pasta 1, arki 1 (only d), kasvis 0.
+    expect(tagChoices(recipes, [b, d], [])).toEqual([
+      { tag: 'arki', count: 1, total: 3, selected: false },
+      { tag: 'kana', count: 2, total: 3, selected: false },
+      { tag: 'juhla', count: 1, total: 1, selected: false },
+      { tag: 'kasvis', count: 0, total: 1, selected: false },
+      { tag: 'pasta', count: 1, total: 1, selected: false },
     ]);
+  });
+
+  it('the count of an unselected tag is the number of hits selecting it gives', () => {
+    const index = buildSearchIndex(recipes);
+    const filter: ListFilter = { ...EMPTY_FILTER, tags: ['arki'] };
+    const shown = searchRecipes(index, filter);
+    for (const choice of tagChoices(recipes, shown, filter.tags)) {
+      expect(choice.count).toBe(searchRecipes(index, addTag(filter, choice.tag)).length);
+    }
+  });
+
+  it('keeps the selected tags in their place, marked, counted from the shown recipes', () => {
+    const shown = [d]; // kana + pasta selected
+    expect(tagChoices(recipes, shown, ['KANA', 'pasta'])).toEqual([
+      { tag: 'arki', count: 1, total: 3, selected: false },
+      { tag: 'kana', count: 1, total: 3, selected: true },
+      { tag: 'juhla', count: 0, total: 1, selected: false },
+      { tag: 'kasvis', count: 0, total: 1, selected: false },
+      { tag: 'pasta', count: 1, total: 1, selected: true },
+    ]);
+  });
+
+  it('a tag with no hits cannot be selected, a selected one can always be removed', () => {
+    expect(canSelect({ tag: 'kasvis', count: 0, total: 1, selected: false })).toBe(false);
+    expect(canSelect({ tag: 'kasvis', count: 1, total: 1, selected: false })).toBe(true);
+    // A search with no hits: the selected tag shows 0 but is still a way back.
+    expect(canSelect({ tag: 'kana', count: 0, total: 3, selected: true })).toBe(true);
   });
 
   it('a tag button selects the tag and removes it on the second tap (HS-05)', () => {
     const once = toggleTag({ ...EMPTY_FILTER, tags: ['arki'] }, 'Kana');
     expect(once.tags).toEqual(['arki', 'kana']);
     expect(toggleTag(once, 'kana').tags).toEqual(['arki']);
+  });
+
+  it('the removal question names the tag and the number of recipes it changes (VR-17)', () => {
+    expect(removeTagQuestion('pasta', 24)).toBe('Poistetaanko tagi ”pasta” 24 reseptistä? Reseptit säilyvät, vain tagi poistuu niistä.');
   });
 });
 

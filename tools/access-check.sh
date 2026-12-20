@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # B6 "Rekisteröityminen on estetty" ja "Ulkopuolinen ei näe tietoja" (TS-01–TS-03)
-# sekä V9:n suosikit (VR-24): kysyy Supabasen rajapinnalta sovelluksen ohi, ettei
-# kukaan muu kuin jäsen saa reseptejä tai kuvia, eikä jäsen näe tai muuta toisen
-# jäsenen suosikkeja. Ohje: docs/DEVELOPMENT.md, V5:n hyväksymistesti, kohta 8,
-# ja V9:n hyväksymistesti.
+# sekä V9:n suosikit (VR-24) ja V10:n tagin poisto (VR-17): kysyy Supabasen
+# rajapinnalta sovelluksen ohi, ettei kukaan muu kuin jäsen saa reseptejä tai
+# kuvia tai poista tageja, eikä jäsen näe tai muuta toisen jäsenen suosikkeja.
+# Ohje: docs/DEVELOPMENT.md, V5:n hyväksymistesti, kohta 8, sekä V9:n ja V10:n
+# hyväksymistestit. Mikään tarkistus ei muuta reseptejä: tagin poistoa kutsutaan
+# tagilla, jota millään reseptillä ei ole.
 #
 # Aja Git Bashissa repositorion juuresta:  bash tools/access-check.sh
 # Projektin osoite ja julkinen avain luetaan tiedostosta src/config.ts.
@@ -98,6 +100,12 @@ image_status() { # $1 = token (tyhjä = kirjautumaton), $2 = polku → HTTP-tila
   if [ -n "$1" ]; then curl -s -o /dev/null -w "%{http_code}" "$URL/storage/v1/object/$2" -H "apikey: $KEY" -H "Authorization: Bearer $1"
   else curl -s -o /dev/null -w "%{http_code}" "$URL/storage/v1/object/$2" -H "apikey: $KEY"; fi
 }
+# VR-17 (SQL 006): tagin poisto tagille, jota ei ole, joten mitään ei muutu.
+NO_TAG='{"tag_name":"cookbook-access-check-ei-tagia"}'
+remove_tag() { # $1 = token (tyhjä = kirjautumaton)
+  if [ -n "$1" ]; then curl -s -X POST "$URL/rest/v1/rpc/remove_tag" -H "apikey: $KEY" -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "$NO_TAG"
+  else curl -s -X POST "$URL/rest/v1/rpc/remove_tag" -H "apikey: $KEY" -H "Content-Type: application/json" -d "$NO_TAG"; fi
+}
 image_list() { # $1 = token (tyhjä = kirjautumaton), $2 = kansio
   local body="{\"prefix\":\"$2\"}"
   if [ -n "$1" ]; then curl -s -X POST "$URL/storage/v1/object/list/recipe-images" -H "apikey: $KEY" -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "$body"
@@ -137,6 +145,11 @@ else
   [ "$status" = 200 ] && result 0 "Vertailu: jäsen saa kuvan" || result 1 "Vertailu: jäsen saa kuvan" "HTTP $status"
   expect "Vertailu: jäsen näkee kuvakansion" "$(image_list "$member" "$folder/")" '"name"'
 fi
+
+# --- VR-17: jäsen voi kutsua tagin poistoa (SQL 006); olematon tagi ei muuta mitään.
+answer=$(remove_tag "$member")
+[ "$answer" = "[]" ] && result 0 "Vertailu: jäsen voi kutsua tagin poistoa ([])" ||
+  result 1 "Vertailu: jäsen voi kutsua tagin poistoa ([]; onko SQL 006 ajettu?)" "$answer"
 
 # --- VR-24: suosikit ovat jokaisen omia (SQL 005). Toisen jäsenen tunniste luetaan jäsenluettelosta.
 member_id=$(user_id "$member")
@@ -190,6 +203,10 @@ expect "Rekisteröityminen on estetty (signup_disabled)" "$signup" "signup_disab
 
 # --- TS-02, TS-03: kirjautumaton.
 expect "Kirjautumaton ei saa reseptejä (42501)" "$(rest "" "recipes?select=id")" "42501"
+# 42501 ja funktion nimi: SQL 006 on ottanut suoritusoikeuden anonilta (pelkkä is_member-kielto antaisi myös 42501).
+answer=$(remove_tag "")
+case "$answer" in *42501*remove_tag*|*remove_tag*42501*) result 0 "Kirjautumaton ei voi poistaa tagia (42501, ei oikeutta funktioon)" ;;
+  *) result 1 "Kirjautumaton ei voi poistaa tagia (42501, ei oikeutta funktioon)" "$answer" ;; esac
 if [ -n "$image_path" ]; then
   refused_status "Kirjautumaton ei saa kuvaa" "$(image_status "" "recipe-images/$image_path")"
   refused_status "Kuvalla ei ole julkista osoitetta" "$(image_status "" "public/recipe-images/$image_path")"
@@ -209,6 +226,7 @@ else
   [ "$answer" = "[]" ] && result 0 "Testitunnus ei näe jäsenluetteloa ([])" || result 1 "Testitunnus ei näe jäsenluetteloa ([])" "$answer"
   answer=$(rest "$outsider" "favorites?select=recipe_id")
   [ "$answer" = "[]" ] && result 0 "Testitunnus ei näe suosikkeja ([])" || result 1 "Testitunnus ei näe suosikkeja ([])" "$answer"
+  expect "Testitunnus ei voi poistaa tagia (42501)" "$(remove_tag "$outsider")" "42501"
   if [ -n "$recipe_id" ]; then
     expect "Testitunnus ei voi lisätä suosikkia (42501)" "$(rest_write "$outsider" POST "favorites" "{\"recipe_id\":\"$recipe_id\"}")" "42501"
   fi

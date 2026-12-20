@@ -97,7 +97,7 @@ export function setupSearchBenchmark(): void {
       for (const step of BENCHMARK_STEPS) {
         const start = performance.now();
         const results = searchRecipes(index, step);
-        tagChoices(recipes, step.tags); // the real list computes the tag menu on every update too
+        tagChoices(recipes, results, step.tags); // the real list computes the tag menu on every update too
         thumbs.reset(); // as the real list does before replacing its cards
         list.replaceChildren(...results.map((recipe) => recipeCard(recipe, thumbs, 'grid', SAMPLE_FAVORITES)));
         void list.offsetHeight; // lay the list out now, as the browser must before drawing it

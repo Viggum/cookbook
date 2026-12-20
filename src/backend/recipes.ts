@@ -44,6 +44,8 @@ export interface RecipeApi {
   remove(id: string): Promise<ImageFiles | null>;
   /** Inserts a recipe from a backup as it was, its id, times and users included (VR-18). */
   restore(recipe: Recipe): Promise<void>;
+  /** VR-17 (SQL 006): removes a tag from every recipe at once and returns the changed recipes. */
+  removeTag(tag: string): Promise<Recipe[]>;
 }
 
 export function createRecipeApi(client: SupabaseClient): RecipeApi {
@@ -89,6 +91,9 @@ export function createRecipeApi(client: SupabaseClient): RecipeApi {
     async restore(recipe) {
       // No update trigger on insert: created_* and updated_* are stored as given.
       rowsOf(await client.from('recipes').insert(recipeToStoredRow(recipe)));
+    },
+    async removeTag(tag) {
+      return rowsOf(await client.rpc('remove_tag', { tag_name: tag })).map(recipeFromRow);
     },
   };
 }

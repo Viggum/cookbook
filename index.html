@@ -256,9 +256,15 @@
           <button id="list-order-newest" type="button" aria-pressed="true">Uusimmat</button>
           <button id="list-order-alphabetical" type="button" aria-pressed="false">A–Ö</button>
         </div>
-        <h3>Tagit</h3>
+        <!-- VR-17 (decision 0013): Muokkaa turns the tag buttons into removal buttons; each removal is confirmed. -->
+        <div class="sheet-heading">
+          <h3>Tagit</h3>
+          <button id="tag-edit" type="button" class="link">Muokkaa</button>
+        </div>
+        <p id="tag-edit-hint" class="muted" hidden>Napauta tagia, jonka haluat poistaa kaikista resepteistä.</p>
         <div id="list-tag-menu" class="chips" role="group" aria-label="Tagit"></div>
         <p id="list-tag-none" class="muted" hidden>Resepteillä ei ole vielä tageja.</p>
+        <p id="tag-edit-error" class="field-error" role="alert"></p>
         <div class="sheet-actions">
           <button id="filter-clear" type="button" class="secondary">Tyhjennä</button>
           <button id="filter-done" type="button"></button>

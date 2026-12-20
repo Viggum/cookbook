@@ -1,6 +1,6 @@
 # Projektin tilanne
 
-Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 julkaistu, 0.9.0)
+Päivitetty: 21.12.2026 · Päivittäjä: Claude Code (V10 toteutettu, 0.10.0, ei julkaistu)
 
 ## Yhteenveto
 
@@ -10,7 +10,8 @@ Päivitetty: 19.12.2026 · Päivittäjä: Claude Code (V9 julkaistu, 0.9.0)
 | Toteutussuunnitelma (B1–B8) | ✅ Valmis ja hyväksytty |
 | Ohjelmointi | 🔄 V0–V4 hyväksytty; V5 julkaistu ja käytössä (0.5.0), iPhone-testit osittain tehty |
 | Ulkoasu- ja navigaatiouudistus (V6–V9) | 🔄 Suunnitelma ja malli hyväksytty 19.12.2026 (`docs/UI_PROPOSAL.md`, päätös 0008); V6 hyväksytty ja käytössä (0.6.0) ilman täyttä iPhone-testiä; V7 hyväksytty ja käytössä (0.7.2); V8 hyväksytty ja käytössä (0.8.1); V9 hyväksytty ja käytössä (0.9.1) |
-| **Seuraava vaihe** | V5:n muut testit, kun käyttäjä jaksaa; uusia vaiheita ei ole suunniteltu |
+| Tagit (V10) | 🟡 Käyttäjän pyyntö ja valinnat 21.12.2026 (päätös 0013); toteutettu ja testattu tietokoneella (0.10.0), ei julkaistu |
+| **Seuraava vaihe** | V10: käyttäjä ajaa SQL 006:n, julkaisu luvalla ja iPhone-testi; V5:n muut testit, kun käyttäjä jaksaa |
 
 Merkinnät: ✅ valmis ja hyväksytty · 🔄 käynnissä · 🟡 toteutettu, odottaa testausta tai hyväksyntää · ⏳ ei aloitettu · ⏸️ siirretty myöhemmäksi · ❌ hylätty
 
@@ -30,6 +31,7 @@ Testauksen tasot merkitään erikseen: **T** = testattu tietokoneella, **i** = t
 | V7 | Lomake | ✅ | 19.12.2026 |
 | V8 | Valmistusaika ja kategoriat | ✅ | 19.12.2026 |
 | V9 | Suosikit | ✅ | 20.12.2026 |
+| V10 | Tagit | 🟡 | – |
 
 ## Vaiheiden tarkistuslistat
 
@@ -233,6 +235,26 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 - [x] **i** 0.9.1, kohta 14 (vedä alas vain pystysuunnassa): käyttäjän raportti 20.12.2026 "vaikuttaa ihan ok:lta" (alakohtia ei raportoitu erikseen)
 - [x] Käyttäjän hyväksyntä 20.12.2026
 
+### V10 Tagit
+
+Käyttäjän pyyntö 21.12.2026: tagien määrät haun mukaan ("ei hakua: pasta 24 → haku spaghetti: pasta 5") ja tagin poisto kokonaan, ei helposti vahingossa eikä tilaa vieden. Valinnat: tagit, joiden luku on 0, jäävät näkyviin (toteutettu himmennettyinä, ei valittavissa) ja poisto suodatinarkin Muokkaa-tilasta. Päätös 0013.
+
+- [x] Määrät näkyvistä resepteistä (HS-08): `tagChoices(all, shown, selected)` antaa jokaiselle tagille luvun osumista ja kokonaismäärän; järjestys kaikkien reseptien käyttömäärän mukaan; `canSelect`: nollatagia ei voi valita, valitun voi aina poistaa (`src/core/list-filter.ts`)
+- [x] Muokkaa-tila suodatinarkissa (VR-17, `src/views/list.ts`, `index.html`, `src/app.css`): Muokkaa/Valmis otsikon rivillä, ohje, punareunaiset tagit ×:llä ja kokonaismäärillä, kysymys "Poistetaanko tagi ”x” N reseptistä? …" (Poista tagi / Peruuta), odotus poiston ajan, virhe arkissa, poistettu tagi pois suodattimista, tila päättyy arkin sulkeutuessa
+- [x] SQL `supabase/migrations/006_remove_tag.sql`: `remove_tag(tag_name)` poistaa tagin kaikista resepteistä yhdessä transaktiossa ja palauttaa muuttuneet rivit; kutsujan oikeuksin (RLS), muu kuin jäsen → 42501, suoritusoikeus vain `authenticated`. Ei ajettu (ei Postgresia tietokoneella)
+- [x] Rajapinta `removeTag` (`src/backend/recipes.ts`), muistiin yhdellä piirrolla `putAll` (`src/state/store.ts`), uloskirjautuminen kesken poiston ei vie vastausta muistiin (`src/main.ts`); hakumittaus laskee tagit kuten lista
+- [x] `tools/access-check.sh`: jäsen voi kutsua poistoa (vertailu), kirjautumaton ja testitunnus eivät (42501; kirjautumattoman vastauksessa myös funktion nimi, eli SQL 006:n oikeuksien poisto on voimassa); kaikki tagilla, jota ei ole. **T** valekomennolla curlin tilalla: kunnossa 3 × OK, anonin oikeus jäänyt 1 × VIRHE, kaikki saavat kutsua 2 × VIRHE. Valekomento kuvaa oletettua Supabasen vastausta, ei oikeaa; oikeaa Supabasea vasten ajamatta
+- [x] Versio 0.10.0
+- [x] **T:** typecheck, 559/559 testiä (7 uutta) ja build 21.12.2026, CSP ennallaan. Testien kyky kaatua varmistettu 5 tilapäisellä rikkomisella (määrät kaikista, nollatagi valittavissa, valittu nollatagi ei poistettavissa, `putAll` piirtää monesti, väärä parametrin nimi), kaikki jäivät kiinni
+- [x] **T** (selain): tilapäinen esikatselusivu oikealla Reseptit-näkymällä ja keksityillä resepteillä (Edge headless, 390 × 844 mobiilina, poistettu). 26/26 (katselmoinnin jälkeen 29/29) automaattista tarkistusta: luvut ilman hakua ja haulla, järjestys ei muutu, nollatagit himmennettyinä, valitun nollatagin poisto valinnoista, Muokkaa/Valmis ja ohje, kokonaismäärät myös haun aikana, kysymyksen teksti ja Peruuta, poisto resepteistä, valikosta ja suodattimesta, odotus poiston ajan, virheteksti, tila päättyy arkin sulkeutuessa, otsikkorivi ei kasva, ei sivuttaisvuotoa. Ruutukaappaukset vaaleana ja tummana. Ei ajettu oikeaa Supabasea vasten eikä Safarissa
+- [x] Vaatimukset HS-08 ja VR-17 (käyttäjän pyyntö), päätös 0013 (ehdotettu), päätösten 0006 ja 0009 tilarivit, B3 ja B5 (kohta 11), README; `docs/DEVELOPMENT.md`: SQL 006 asetuksiin, skriptin kuvaus, V10:n hyväksymistesti (13 kohtaa)
+- [x] code-reviewer-katselmointi (Hyväksytty huomautuksin, ei kriittisiä eikä tärkeitä) ja havainnot käsitelty: kirjautumattoman tarkistus vaatii funktion nimen vastauksessa; uloskirjautuminen kesken poiston ei jätä virhetekstiä seuraavalle; epäonnistuneen poiston jälkeen lista päivitetään (vastaus voi kadota poiston jälkeen); Muokkaa-painikkeesta pois kaksinkertainen tila (`aria-pressed`); kohdistus Valmis-painikkeeseen poiston jälkeen; HS-08:aan valitun tagin poisto valinnoista; päivityksen kilpatilanne kirjattu päätökseen 0013 (sama kuin tallennuksessa). **T** korjausten jälkeen: typecheck, 559/559, build, selaintarkistus 29/29; 2 uutta selaintarkistusta (uloskirjautuminen, kohdistus) kaatuvat ilman korjausta. Muokkaa-tilan logiikalla ei ole pysyvää testiä (vain tilapäinen selainsivu). Tarkistamatta: SQL 006 Supabasessa, kysymysikkunan pinoutuminen arkin päälle iOS:ssä, VoiceOver
+- [x] **Käyttäjä:** SQL 006 ajettu SQL-editorissa ja tarkistuskysely tarkistettu 21.12.2026 (käyttäjän ilmoitus: 1 rivi, false, false, true)
+- [ ] Julkaisu (0.10.0) käyttäjän luvalla
+- [ ] **Hyväksymiskriteeri (i):** `docs/DEVELOPMENT.md`, "V10:n hyväksymistesti": luvut muuttuvat haun mukaan, poistettu tagi katoaa molempien puhelimista ilman muita muutoksia resepteihin, ja tarkistusskripti vahvistaa, ettei kirjautumaton tai testitunnus voi poistaa tagia
+- [ ] Päätös 0013 hyväksytty
+- [ ] Käyttäjän hyväksyntä
+
 ## Päätökset
 
 | Päivä | Päätös | Viite |
@@ -256,12 +278,16 @@ Sisältö ja valmiuskriteerit: `docs/IMPLEMENTATION_PLAN.md` B5, kohdat 7–10. 
 | 19.12.2026 | Yläpalkki saa olla piilossa näppäimistön ollessa auki; `visualViewport`-siirto (0.7.1) hylätty hyppimisen vuoksi, VR-08 tarkennettu (käyttäjän päätös) | decisions/0010, REQUIREMENTS VR-08 |
 | 19.12.2026 | A5: kappalemäärät pyöristetään ¼:aan (oli ½), käyttäjän pyyntö V8:n iPhone-testissä | REQUIREMENTS A5, decisions/0003 |
 | 19.12.2026 | V9: suosikit näkyvät heti ja palautuvat virheessä, ilmoitus alareunassa, A–Ö, Kodissa kaikki suosikit, varmuuskopion muoto 3 (viejä ja hänen suosikkinsa; VR-24:n tulkinta: varmuuskopiossa sen tekijän suosikit), palautus vain viejälle ja vain palautettaville resepteille, skriptissä valinnainen toisen jäsenen tunnus (hyväksytty 19.12.2026); 0.9.1: vedä alas -päivityksen suuntalukko | decisions/0012 |
+| 21.12.2026 | V10: tagien määrät näkyvistä resepteistä, järjestys kaikkien mukaan, nollatagit himmennettyinä eikä valittavissa (käyttäjän valinta: näkyvissä), poisto suodatinarkin Muokkaa-tilasta vahvistuksella (käyttäjän valinta), SQL-funktio yhdessä transaktiossa, muokkaustiedot päivittyvät; HS-08 ja VR-17 muutettu käyttäjän pyynnöstä | decisions/0013, REQUIREMENTS HS-08, VR-17 |
 | 19.12.2026 | V8: valmistusajan yläraja 7 vrk (käyttäjän valinta), aikaväli hylätään, pelkkä luku on minuutteja, kategoriarivi Kaikki + 8, Tyhjennä poistaa myös kategorian, 6 sävyä 8 kategorialle, kelpaamaton arvo luetaan tyhjäksi, varmuuskopion muoto 2 lukee myös muodon 1, SQL 004 ennen julkaisua (hyväksytty 19.12.2026) | decisions/0011 |
 
 ## Seuraava askel
 
-1. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
-2. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+1. V10: iPhone-testi (`docs/DEVELOPMENT.md`, "V10:n hyväksymistesti", kohdat 1–13) versiolla 0.10.0.
+2. Käyttäjä, kun jaksaa: V5:n testit (`docs/DEVELOPMENT.md`, "V5:n hyväksymistesti eli B6:n lopputesti"). Ne tehdään versiolla 0.6.0 tai uudemmalla. Asetusten EV-02-rivit ovat V6:n muotoiset, ja muuten kohdat pätevät sellaisinaan.
+3. Jos V6:n tarkistamattomissa kohdissa (ks. V6:n hyväksymiskriteeri) huomataan vika käytössä, se kirjataan ja korjataan.
+
+V10:n rakenne: määrät ja kysymys `src/core/list-filter.ts`, arkki ja Muokkaa-tila `src/views/list.ts`, SQL `supabase/migrations/006_remove_tag.sql`, rajapinta `removeTag` `src/backend/recipes.ts`, muisti `putAll` `src/state/store.ts`, tarkistus `tools/access-check.sh`.
 
 V9:n rakenne: SQL `supabase/migrations/005_favorites.sql`, rajapinta `src/backend/favorites.ts`, tila `src/state/store.ts` (`toggleFavorite`), järjestys `src/core/favorites.ts`, sydän `src/views/cards.ts`, välilehti `src/views/favorites-view.ts`, ilmoitus `src/views/toast.ts`, varmuuskopio `src/core/backup.ts` ja `src/backend/backup.ts`, tarkistus `tools/access-check.sh`.
 
@@ -312,3 +338,5 @@ V6:n rakenne: teema `src/views/theme.ts`, laitteen valinnat `src/state/preferenc
 | 19.12.2026 | Tarkistusskripti ajettu oikeaa Supabasea vasten: kaikki OK (V9:n suosikit sekä B6:n TS-01–TS-03); skriptin kysymykset ja virheilmoitukset selkeämmiksi |
 | 19.12.2026 | 0.9.1 julkaistu: commit `d9a269b`, Actions-ajo onnistui, julkaistu `sw.js` näyttää version 0.9.1 |
 | 20.12.2026 | V9 hyväksytty (iPhone-testi 0.9.1 ok) |
+| 21.12.2026 | V10: tagien määrät haun mukaan ja tagin poisto (SQL 006, Muokkaa-tila, tarkistusskriptin laajennus); päätös 0013 (ehdotettu); versio 0.10.0, ei julkaistu |
+| 21.12.2026 | V10: SQL 006 ajettu (käyttäjä); julkaisu 0.10.0 käyttäjän luvalla |

@@ -63,7 +63,7 @@ Ensimmäiseen versioon ei toteuteta:
 | VR-14 | Muokkaus | Kumpi tahansa käyttäjä voi muokata ja poistaa minkä tahansa reseptin. Poisto vahvistetaan erikseen. |
 | VR-15 | Muokkaus | Jos toinen käyttäjä on tallentanut reseptin muokkauksen aloittamisen jälkeen, tallennus pysähtyy ja käyttäjä valitsee, korvataanko toisen muutos vai peruutetaanko. |
 | VR-16 | Muokkaus | Keskeneräinen lomake ei katoa tallennusvirheessä, ja se säilyy laitteella, jos iOS sulkee sovelluksen kesken muokkauksen. |
-| VR-17 | Tagit | Tagit ovat yhteisiä. Uusi tagi syntyy kirjoittamalla, ja olemassa olevia tageja ehdotetaan kirjoitettaessa. Tagi katoaa listalta, kun mikään resepti ei enää käytä sitä. |
+| VR-17 | Tagit | Tagit ovat yhteisiä. Uusi tagi syntyy kirjoittamalla, ja olemassa olevia tageja ehdotetaan kirjoitettaessa. Tagi katoaa listalta, kun mikään resepti ei enää käytä sitä. Tagin voi poistaa kerralla kaikista resepteistä suodatinarkin Muokkaa-tilassa vahvistuksen jälkeen; reseptit säilyvät (päätös 0013). |
 | VR-18 | Varmuuskopio | Kaikki reseptit ja kuvat voi viedä yhteen ZIP-tiedostoon (reseptit JSON-muodossa). Tiedostosta voi palauttaa reseptit tyhjään tietokantaan. |
 | VR-19 | Virheet | Jos taustapalvelu ei vastaa tai istunto on vanhentunut, näytetään selkeä suomenkielinen virheilmoitus, ei tyhjää listaa. |
 | VR-20 | Navigaatio | Alavalikossa ovat Koti, Reseptit, Suosikit ja Asetukset. Uusi resepti lisätään kelluvalla +-painikkeella. |
@@ -162,7 +162,7 @@ Haku tehdään puhelimessa kaikkien reseptien tekstitiedoista, jotka ladataan so
 | HS-05 | Tagisuodattimeen voi valita useita tageja, ja reseptillä on oltava ne kaikki. Valitut tagit näkyvät listan yläosassa, ja niistä voi poistaa yksittäisen tagin. |
 | HS-06 | Tekstihaku ja tagisuodatus toimivat yhdessä. |
 | HS-07 | Tulokset päivittyvät kirjoitettaessa, osumien määrä näytetään, ja Tyhjennä-painike palauttaa koko listan. |
-| HS-08 | Tagivalikossa tagit ovat käyttömäärän mukaisessa järjestyksessä, ja jokaisen kohdalla näkyy reseptien määrä. |
+| HS-08 | Tagivalikossa tagit ovat käyttömäärän mukaisessa järjestyksessä (kaikki reseptit), ja jokaisen kohdalla näkyy, monessako nyt näkyvässä reseptissä tagi on (haku, kategoria ja valitut tagit). Tagi, jota yksikään näkyvä resepti ei käytä, näkyy paikallaan himmennettynä eikä ole valittavissa; valitun tagin voi aina poistaa valinnoista (päätös 0013). |
 | HS-09 | Haku ja valitut tagit säilyvät, kun avaat reseptin ja palaat listaan. |
 | HS-10 | Reseptit-välilehdellä voi rajata yhteen kategoriaan. Kategoria toimii yhdessä haun ja tagien kanssa ja säilyy kuten HS-09. Tagit valitaan suodatinarkista, jossa ovat myös järjestys ja HS-08:n määrät. |
 
@@ -249,3 +249,4 @@ Taustapalvelun ja repositorion valinnat kirjataan päätösdokumenteiksi hakemis
 | 19.12.2026 | EV-02: sovellus avautuu V6:sta lähtien Kotiin, joten 2 sekunnin raja koskee erikseen Kodin näkymistä ja Reseptit-välilehden piirtoa (päätös 0009, kohta 8). Käyttäjä hyväksyi. |
 | 19.12.2026 | VR-08 tarkennettu: yläpalkki saa olla piilossa näppäimistön ollessa auki (V7:n iPhone-testi, päätös 0010). Käyttäjä hyväksyi. |
 | 19.12.2026 | A5: kappalemäärät pyöristetään lähimpään ¼:aan (oli ½), jotta esim. 1 kpl neljälle on ¾ kpl kolmelle; esimerkki "1 kpl sipulia 4 → 1" on nyt ¼ kpl (V8:n iPhone-testi, versio 0.8.1). Käyttäjän pyyntö. |
+| 21.12.2026 | HS-08: tagien määrät lasketaan nyt näkyvistä resepteistä (oli kaikista, päätös 0006), järjestys pysyy kaikkien reseptien mukaan, ja tagi, jonka määrä on 0, näkyy himmennettynä. VR-17: tagin voi poistaa kaikista resepteistä (V10, päätös 0013). Käyttäjän pyyntö. |

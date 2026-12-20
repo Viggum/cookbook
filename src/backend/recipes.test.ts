@@ -1,8 +1,10 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { imageFilesFor, type ImageFiles } from '../core/images.ts';
-import type { Recipe, RecipeInput } from '../core/recipe.ts';
+import { recipeToStoredRow, type Recipe, type RecipeInput } from '../core/recipe.ts';
+import { MESSAGES } from './errors.ts';
 import type { ImageApi } from './images.ts';
-import { deleteRecipe, saveRecipe, type ImageChange, type RecipeApi, type SaveDeps } from './recipes.ts';
+import { createRecipeApi, deleteRecipe, saveRecipe, type ImageChange, type RecipeApi, type SaveDeps } from './recipes.ts';
 
 const input: RecipeInput = { title: 'Keitto', servings: 4, totalMinutes: null, category: null, ingredients: [], instructions: '', tags: [], source: null };
 const OLD = imageFilesFor('r1', 'old');
@@ -57,6 +59,9 @@ function fakeBackend(stored: Map<string, Recipe>) {
       return current?.image ?? null;
     },
     restore: async () => {
+      throw new Error('not used here');
+    },
+    removeTag: async () => {
       throw new Error('not used here');
     },
   };
@@ -293,5 +298,26 @@ describe('deleteRecipe (VR-13, VR-14)', () => {
     };
     await expect(deleteRecipe(deps, 'r1')).rejects.toThrow();
     expect(files.size).toBe(2);
+  });
+});
+
+describe('removing a tag from every recipe (VR-17, SQL 006)', () => {
+  type Answer = { data: unknown; error: { code?: string; message?: string } | null; status: number };
+  function rpcClient(answer: Answer) {
+    const calls: string[] = [];
+    const client = { rpc: async (name: string, args: unknown) => (calls.push(`${name} ${JSON.stringify(args)}`), answer) };
+    return { api: createRecipeApi(client as unknown as SupabaseClient), calls };
+  }
+
+  it('calls the database function once and returns the changed recipes', async () => {
+    const changed = { ...recipe('r1'), tags: ['arki'] };
+    const { api, calls } = rpcClient({ data: [recipeToStoredRow(changed)], error: null, status: 200 });
+    expect(await api.removeTag('pasta')).toEqual([changed]);
+    expect(calls).toEqual(['remove_tag {"tag_name":"pasta"}']);
+  });
+
+  it('a refusal is an error with the Finnish message (VR-19)', async () => {
+    const { api } = rpcClient({ data: null, error: { code: '42501', message: 'not a member' }, status: 403 });
+    await expect(api.removeTag('pasta')).rejects.toThrow(MESSAGES.forbidden);
   });
 });

@@ -2,13 +2,15 @@
  * The Reseptit tab (VR-03, VR-04, A6): search with the filter button, the
  * categories (HS-10), the selected tags, the number of hits, grid or list,
  * and the cards. Order and
- * tags with their counts are in the filter sheet (V6, decision 0009). The
+ * tags with their counts are in the filter sheet (V6, decision 0009); there,
+ * Muokkaa removes a tag from every recipe (VR-17, decision 0013). The
  * search state stays in memory while the app runs, so it is there when the
  * user comes back from a recipe or another tab (HS-09).
  */
 import { CATEGORIES } from '../core/categories.ts';
 import { createPullGesture, PULL_DISTANCE } from '../core/pull-gesture.ts';
 import {
+  canSelect,
   chooseCategory,
   clearFilter,
   countText,
@@ -16,10 +18,12 @@ import {
   filterBadge,
   isFiltering,
   removeTag,
+  removeTagQuestion,
   showText,
   tagChoices,
   toggleTag,
   type ListFilter,
+  type TagChoice,
 } from '../core/list-filter.ts';
 import type { Recipe } from '../core/recipe.ts';
 import { searchRecipes, type SortOrder } from '../core/search.ts';
@@ -28,7 +32,7 @@ import type { ImageUrls } from '../state/image-cache.ts';
 import { readView, saveView, type ListView } from '../state/preferences.ts';
 import type { StoreState } from '../state/store.ts';
 import { createThumbLoader, keepHeartFocus, recipeCard, type Favorites, type ThumbLoader } from './cards.ts';
-import { byId, element } from './dom.ts';
+import { ask, byId, element } from './dom.ts';
 import { renderNotices } from './notices.ts';
 import { recipeIndex } from './recipe-index.ts';
 
@@ -36,6 +40,11 @@ export interface ListActions {
   refresh(): void;
   thumbs: ImageUrls;
   favorites: Favorites;
+}
+
+export interface TagActions {
+  /** VR-17: removes the tag from every recipe; resolves once the store has the changed recipes. */
+  removeTag(tag: string): Promise<void>;
 }
 
 let filter: ListFilter = EMPTY_FILTER;
@@ -47,6 +56,13 @@ const ORDERS: readonly SortOrder[] = ['newest', 'alphabetical'];
 /** HS-10: Kaikki (null) and the categories, in the order of src/core/categories.json. */
 const CATEGORY_CHOICES: readonly { id: string | null; name: string }[] = [{ id: null, name: 'Kaikki' }, ...CATEGORIES];
 const VIEWS: readonly ListView[] = ['grid', 'list'];
+/** VR-17 (decision 0013): the sheet's Muokkaa mode; a tag tap then asks to remove the tag. Ends when the sheet closes. */
+let editingTags = false;
+/** A removal is being stored: the tag buttons wait. */
+let removingTag = false;
+let tagActions: TagActions | null = null;
+/** Bumped on sign-out: a removal that ends after it writes nothing on the next user's sheet. */
+let session = 0;
 
 export function renderList(state: StoreState, drafts: readonly Draft[], actions: ListActions): void {
   renderNotices(byId('list-notices'), state, drafts, actions.refresh);
@@ -61,7 +77,8 @@ function update(next: ListFilter): void {
 }
 
 /** Connects the search field, the filter sheet and the buttons once; HS-07: the list follows every keystroke. */
-export function setupListFilter(): void {
+export function setupListFilter(actions: TagActions): void {
+  tagActions = actions;
   const search = byId<HTMLInputElement>('list-search');
   const sheet = byId<HTMLDialogElement>('filter-sheet');
   search.addEventListener('input', () => update({ ...filter, query: search.value }));
@@ -98,6 +115,18 @@ export function setupListFilter(): void {
   // The sheet's Tyhjennä removes what the sheet selects: the tags (the order stays, decision 0006).
   byId('filter-clear').addEventListener('click', () => update({ ...filter, tags: [] }));
   byId('filter-done').addEventListener('click', () => sheet.close());
+  byId('tag-edit').addEventListener('click', () => {
+    editingTags = !editingTags;
+    byId('tag-edit-error').textContent = '';
+    renderResults();
+  });
+  // Muokkaa never stays on: the next opening of the sheet filters again.
+  sheet.addEventListener('close', () => {
+    if (!editingTags) return;
+    editingTags = false;
+    byId('tag-edit-error').textContent = '';
+    renderResults();
+  });
   // A tap on the dimmed area outside the sheet closes it.
   sheet.addEventListener('click', (event) => {
     if (event.target === sheet && outside(sheet, event)) sheet.close();
@@ -116,8 +145,11 @@ export function focusListSearch(): void {
 
 /** After signing out the next user starts from the whole list, newest first. */
 export function resetListFilter(): void {
+  session += 1;
   filter = EMPTY_FILTER;
   shown = null;
+  editingTags = false;
+  byId('tag-edit-error').textContent = '';
   byId<HTMLDialogElement>('filter-sheet').close();
   byId<HTMLInputElement>('list-search').value = '';
   renderResults(); // the previous user's cards leave the page
@@ -155,19 +187,61 @@ function renderTools(all: readonly Recipe[], results: readonly Recipe[]): void {
     }),
   );
 
-  // HS-08: every tag by its use in all recipes, with the counts (decisions 0006, 0009).
-  const choices = tagChoices(all, filter.tags);
+  // HS-08: every tag in the order of its use in all recipes, counted from the shown ones (decisions 0006, 0009, 0013).
+  const choices = tagChoices(all, results, filter.tags);
+  if (choices.length === 0) editingTags = false;
+  const edit = byId<HTMLButtonElement>('tag-edit');
+  edit.hidden = choices.length === 0;
+  edit.disabled = removingTag;
+  edit.textContent = editingTags ? 'Valmis' : 'Muokkaa';
+  byId('tag-edit-hint').hidden = !editingTags;
   byId('list-tag-none').hidden = choices.length > 0;
-  byId('list-tag-menu').replaceChildren(
-    ...choices.map(({ tag, count, selected: on }) => {
-      const button = tagButton(tag, `${tag}, ${countText(count, false)}`, () => update(toggleTag(filter, tag)));
-      button.setAttribute('aria-pressed', String(on));
-      button.append(element('span', String(count), 'chip-count'));
-      return button;
-    }),
-  );
+  byId('list-tag-menu').replaceChildren(...choices.map((choice) => (editingTags ? removalButton(choice) : choiceButton(choice))));
   byId<HTMLButtonElement>('filter-clear').disabled = filter.tags.length === 0;
   byId('filter-done').textContent = showText(results.length);
+}
+
+/** HS-05, HS-08: selects or unselects; a tag no shown recipe has is dimmed and cannot be selected (decision 0013). */
+function choiceButton(choice: TagChoice): HTMLButtonElement {
+  const { tag, count, selected } = choice;
+  const button = tagButton(tag, `${tag}, ${countText(count, false)}`, () => update(toggleTag(filter, tag)));
+  button.setAttribute('aria-pressed', String(selected));
+  button.disabled = !canSelect(choice);
+  button.append(element('span', String(count), 'chip-count'));
+  return button;
+}
+
+/** VR-17: shows how many recipes the removal changes, and asks before removing. */
+function removalButton({ tag, total }: TagChoice): HTMLButtonElement {
+  const button = tagButton(tag, `Poista tagi ${tag} kaikista resepteistä, ${countText(total, false)}`, () => void confirmRemoval(tag, total));
+  button.classList.add('deletable');
+  button.disabled = removingTag;
+  const remove = element('span', '×', 'chip-remove');
+  remove.setAttribute('aria-hidden', 'true');
+  button.append(element('span', String(total), 'chip-count'), remove);
+  return button;
+}
+
+async function confirmRemoval(tag: string, total: number): Promise<void> {
+  if (removingTag || tagActions === null) return;
+  if (!(await ask(removeTagQuestion(tag, total), 'Poista tagi', 'Peruuta', true))) return;
+  const error = byId('tag-edit-error');
+  const started = session;
+  error.textContent = '';
+  removingTag = true;
+  renderResults();
+  try {
+    await tagActions.removeTag(tag);
+    if (started === session) filter = removeTag(filter, tag); // a removed tag no longer limits the list
+  } catch (failure) {
+    if (started === session) error.textContent = `Tagia ei poistettu. ${failure instanceof Error ? failure.message : String(failure)}`;
+  } finally {
+    removingTag = false;
+    renderResults();
+    // The tag buttons were drawn again: keep the focus in the sheet (VoiceOver, keyboard).
+    const sheet = byId<HTMLDialogElement>('filter-sheet');
+    if (started === session && sheet.open) byId('tag-edit').focus();
+  }
 }
 
 function renderResults(): void {

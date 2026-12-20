@@ -152,6 +152,7 @@ create policy favorites_own on public.favorites
 - Vahvistettu V8:ssa (päätös 0011): ajan yläraja on 10080 min (7 vrk, käyttäjän valinta, luonnoksessa 1440 min), ja kategorioiden tunnisteet ovat luonnoksen mukaiset. Näytettävät nimet (VR-23) ovat sovelluksen JSON-luettelossa `src/core/categories.json`. Lopullinen SQL: `supabase/migrations/004_time_and_category.sql`.
 - Suosikit ovat ainoa taulu, jossa rivit rajataan käyttäjään eikä vain jäsenyyteen. `tools/access-check.sh` laajennetaan V9:ssä tarkistamaan, ettei toisen jäsenen suosikkeja näy.
 - Vahvistettu V9:ssä (päätös 0012): taulu ja sääntö luonnoksen mukaiset. Oikeuksina vain `select`, `insert` ja `delete` roolille `authenticated`, koska suosikkia ei muuteta. Lopullinen SQL: `supabase/migrations/005_favorites.sql`.
+- V10 (päätös 0013): `supabase/migrations/006_remove_tag.sql` lisää funktion `remove_tag(tag_name)`, joka poistaa tagin kaikista resepteistä yhdessä transaktiossa ja palauttaa muuttuneet rivit. Se toimii kutsujan oikeuksin (RLS `recipes_all`), hylkää muun kuin jäsenen koodilla 42501, ja vain roolilla `authenticated` on suoritusoikeus.
 
 ## B4 Näkymät
 
@@ -196,6 +197,11 @@ Sovellus otetaan käyttöön heti V2:n jälkeen, ja V3–V5 tuovat lisää sen p
     - Valmis, kun: iPhonella aika ja kategoria tallentuvat ja näkyvät molemmille, kategoriasuodatus toimii, ja varmuuskopion vienti ja palautus onnistuvat.
 10. **V9 Suosikit.** SQL 005 (käyttäjä ajaa), sydän korteissa ja reseptissä, Suosikit-välilehti, Kodin suosikit, suosikit varmuuskopioon, `tools/access-check.sh`:n laajennus.
     - Valmis, kun: iPhonella kummankin suosikit näkyvät vain hänelle ja säilyvät sovelluksen sulkemisen yli, ja tarkistusskripti vahvistaa, ettei toisen suosikkeja näy.
+
+**Tagit** (lisätty 21.12.2026 käyttäjän pyynnöstä, päätös 0013). Sama kulku kuin V6–V9:ssä.
+
+11. **V10 Tagit.** Suodatinarkin tagimäärät näkyvistä resepteistä (HS-08), järjestys kaikkien reseptien mukaan ja nollatagit himmennettyinä. Tagin poisto kaikista resepteistä arkin Muokkaa-tilasta vahvistuksen jälkeen (VR-17). SQL 006 (käyttäjä ajaa) ja `tools/access-check.sh`:n laajennus.
+    - Valmis, kun: iPhonella tagien luvut muuttuvat haun mukaan, ja poistettu tagi katoaa molempien puhelimista ilman, että reseptit muuttuvat muuten. Lisäksi tarkistusskripti vahvistaa, ettei kirjautumaton tai muu kuin jäsen voi poistaa tagia.
 
 ## B6 Hyväksymiskriteerit
 

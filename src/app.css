@@ -1319,6 +1319,41 @@ dialog.sheet::backdrop {
   color: var(--secondary);
 }
 
+/* VR-17: Muokkaa sits on the heading's row and takes no height of its own. */
+.sheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 8px;
+}
+
+.sheet .sheet-heading h3 {
+  margin: 0;
+}
+
+.sheet-heading button.link {
+  margin: -12px -4px -12px 0;
+}
+
+#tag-edit-hint {
+  margin: 0 0 10px;
+}
+
+#tag-edit-error {
+  margin: 10px 0 0;
+}
+
+/* A tag in Muokkaa mode: a tap asks whether to remove it from every recipe. */
+button.chip.deletable {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.chip-remove {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
 .sheet-actions {
   display: grid;
   grid-template-columns: 1fr 2fr;

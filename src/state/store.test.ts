@@ -32,6 +32,7 @@ function api(load: () => Promise<Recipe[]>, names = new Map([['u1', 'Testikäytt
     storedImage: async () => null,
     remove: async () => null,
     restore: async () => undefined,
+    removeTag: async () => [],
   };
 }
 
@@ -124,6 +125,18 @@ describe('store', () => {
     store.delete('a');
     expect([...store.state().recipes.keys()]).toEqual(['b']);
     expect(notified).toBe(2);
+  });
+
+  it('applies several changed recipes with one notification (VR-17)', async () => {
+    const store = storeOf(api(async () => [recipe('a'), recipe('b'), recipe('c')]));
+    await store.refresh();
+    let notified = 0;
+    store.subscribe(() => (notified += 1));
+    store.putAll([{ ...recipe('a'), title: 'A2' }, { ...recipe('c'), title: 'C2' }]);
+    expect([...store.state().recipes.values()].map((r) => r.title)).toEqual(['A2', 'b', 'C2']);
+    expect(notified).toBe(1);
+    store.putAll([]);
+    expect(notified).toBe(1);
   });
 
   it('reports missing rights when the member list comes back empty: RLS hides everything from a non-member (VR-19)', async () => {

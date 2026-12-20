@@ -9,7 +9,7 @@ Sovellus: <https://viggum.github.io/cookbook/> (vaatii tunnuksen; uusia tilejä 
 - **Reseptit:** nimi, annosmäärä, ainesosat ryhmittäin, numeroidut vaiheet, tagit, lähde ja kuva.
 - **Ainesosarivien jäsennys:** rivi kirjoitetaan tekstinä ("1 1/2 dl sokeria"), ja sovellus tunnistaa määrän, yksikön ja aineen. Alkuperäinen rivi säilyy aina.
 - **Annosskaalaus:** määrät lasketaan uudelle annosmäärälle ja pyöristetään keittiöön sopiviksi (¾ tl, 4½ kpl, 375 g).
-- **Haku ja tagit:** haku kirjoitettaessa nimestä, ainesosista, ohjeesta, tageista ja lähteestä. Tagisuodatin, järjestys uusimmat tai A–Ö.
+- **Haku ja tagit:** haku kirjoitettaessa nimestä, ainesosista, ohjeesta, tageista ja lähteestä. Tagisuodatin, jonka määrät seuraavat hakua, ja järjestys uusimmat tai A–Ö. Tagin voi poistaa kerralla kaikista resepteistä.
 - **Kuvat:** kamera tai kuvakirjasto. Kuva pakataan puhelimessa, ja ladatut kuvat säilyvät laitteella.
 - **Yhteismuokkaus:** jos toinen ehti tallentaa samaa reseptiä, sovellus kysyy ennen kuin hänen muutoksensa korvataan. Keskeneräinen lomake säilyy, vaikka iOS sulkisi sovelluksen.
 - **Keittiökäyttö:** näyttö pysyy päällä reseptin ollessa auki, iso teksti ja kosketusalueet, tumma tila järjestelmän mukaan.
